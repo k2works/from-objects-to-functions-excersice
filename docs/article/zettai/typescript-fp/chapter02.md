@@ -467,6 +467,88 @@ ZETTAI_PORT=18123 npm run start
 
 次の章では、同じ受け入れシナリオを、domain を直接呼ぶ経路と、HTTP を通る経路の両方で実行できるようにします。
 
+## 演習問題
+
+書籍『Kotlinによる関数型プログラミング入門』2.7 節の演習問題です。テーマは関数の組み合わせです。
+
+- 問題文は書籍の要約です。書籍のシグネチャとテストコードは Kotlin で書かれているので、TypeScript（Effect と vitest）に置き換えて載せています（`TODO` の例外を投げている箇所が演習で書く部分です）
+- 開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります（Kotlin）
+- 「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です
+
+### 演習 2.1: 関数をチェーンする
+
+書籍の章の冒頭に出てきた、次のチェーンを読みやすくします。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```typescript
+const response = pipe(request, extractListData, fetchListContent, renderHtml, createResponse)
+```
+
+書籍は Kotlin の中置関数で `::extractListData andThen ::fetchListContent ...` と書きます。TypeScript には中置関数がないので、2 つの関数を合成した関数を返す `andThen` を作ると、次のように書けます。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```typescript
+const processFun = andThen(
+  andThen(andThen(extractListData, fetchListContent), renderHtml),
+  createResponse
+)
+```
+
+`andThen(f, g)` は `g(f(x))` と等価です。型エイリアスを使って定義し、`TODO` の例外を実装に置き換えてください。Effect の `flow` が同じ働きをしますが、ここでは自分で書きます。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```typescript
+type FUN<A, B> = (a: A) => B
+
+export const andThen =
+  <A, B, C>(f: FUN<A, B>, other: FUN<B, C>): FUN<A, C> =>
+  (a) => {
+    throw new Error("TODO")
+  }
+```
+
+### 演習 2.2: 関数型のスタック
+
+- LIFO のスタック `FunStack` を作ります。関数型の原則に従い、不変にします。
+- `push` は新しいスタックを返し、`pop` は「取り出した要素と新しいスタック」の組を返します。
+- 次のテストが通るように実装してください。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```typescript
+it("push into the stack", () => {
+  const stack1 = FunStack.empty<string>()
+  const stack2 = stack1.push("A")
+  expect(stack1.size()).toBe(0)
+  expect(stack2.size()).toBe(1)
+})
+
+it("push push pop", () => {
+  const [b, stack] = FunStack.empty<string>().push("A").push("B").pop()
+  expect(stack.size()).toBe(1)
+  expect(b).toBe("B")
+})
+```
+
+### 演習 2.3: 逆ポーランド記法の計算機
+
+- 逆ポーランド記法（RPN、演算子がオペランドの後に来る記法）の計算機 `calc` を作ります。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```typescript
+calc("4 5 +") // 9
+calc("6 2 /") // 3
+calc("5 6 2 1 + / *") // 10
+calc("2 5 * 4 + 3 2 * 1 + /") // 2
+```
+
+- アルゴリズム：トークンを左から順に読み、数値ならスタックに積みます。演算子なら 2 つ取り出して演算し、結果を積みます。
+- 演習 2.2 の関数型スタックを出発点にするとよいでしょう。
+
 ## この章で書いたコード
 
 - `apps/typescript-fp/zettai/zettai-step2-http-domain/src/domain/todo-list.ts`

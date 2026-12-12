@@ -319,6 +319,98 @@ Kotlin 版は、`ToDoListProjection` に自作の `map` を持たせ、その法
 
 次章では、イベントストアをデータベースに替えます。JDBC を Java 相互運用で呼び、**効果の保証が切れる場所**がもう 1 つ増えます。
 
+## 演習問題
+
+書籍『Kotlinによる関数型プログラミング入門』8.6 節の演習問題です。テーマは遅延シーケンスと射影です。
+
+- 問題文は書籍の要約です。書籍のシグネチャとテストコードは Kotlin で書かれているので、Flix に置き換えて載せています（`???` の箇所が演習で書く部分です）
+- 開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります（Kotlin）
+- 「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です
+
+### 演習 8.1: 遅延計算機
+
+- 遅延評価の演習です。書籍は Kotlin の `Sequence` を使います。Flix では `DelayList` や `Iterator` が遅延評価です。
+- 2 つの正の整数の間にあるすべての奇数について、その二乗の和を求めます。書籍には、次のような for ループによる非関数型の実装が載っています（Flix では、可変の参照 `Ref` を region の中で使って同じ形にしています）。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```flix
+def isOdd(n: Int64): Bool = Int64.remainder(n, 2i64) != 0i64
+
+def sumOfOddSquares(lo: Int64, hi: Int64): Int64 = region rc {
+    let tot = Ref.fresh(rc, 0i64);
+    foreach (i <- Range.Range(lo, hi + 1i64)) {
+        if (isOdd(i)) Ref.put(Ref.get(tot) + i * i, tot) else ()
+    };
+    Ref.get(tot)
+}
+```
+
+- これを `List` で書き直すと、とても遅くなったり、メモリが足りなくなったりします。代わりに遅延評価（`DelayList` か `Iterator`）で実装し直してください。
+- 3 つの実装（ループ、`List`、遅延評価）の性能を比べてもよいでしょう。ただし、ループがやはり最速になりやすい点に注意してください。
+
+※ `sumOfOddSquares` の宣言行は書籍の写真の上端で切れており、引数リストが読めませんでした。本体の `numbers` から、範囲を表す引数があると考えられます。ここでは範囲の両端を受け取る形にしています。
+
+### 演習 8.2: ステートフルな関数
+
+- `nextFunction` を作ります。書籍は Kotlin の呼び出し可能なクラスにしています。Flix では、region の中の `Ref` に状態を持たせた関数を返します。状態を持つことが、効果 `r` として型に出ます。呼び出すたびにリストの次の要素を返す、ステートフルな関数として働きます。
+- ここでの「ステートフル」は、呼び出しをまたいで自分の状態（リスト内の現在位置）を覚えていることです。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```flix
+def nextFunction(rc: Region[r], list: List[t]): (Unit -> Option[t] \ r) \ r = ???
+```
+
+- 次のように使えるように実装してください。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```flix
+region rc {
+    let names = List#{"Ann", "Bob", "Charlie", "Dorothy"};
+    let nextName = nextFunction(rc, names);
+    Assert.assertEq(expected = Some("Ann"), nextName());
+    Assert.assertEq(expected = Some("Bob"), nextName());
+    Assert.assertEq(expected = Some("Charlie"), nextName());
+    Assert.assertEq(expected = Some("Dorothy"), nextName());
+    Assert.assertEq(expected = None, nextName())
+}
+```
+
+※ 書籍の Kotlin コードでは `invoke()` の戻り値が `T` になっていますが、テストでは最後に `null` を返すため `T?` にする必要があります。ここでは最初から `Option[t]` にしています。
+
+### 演習 8.3: エレベータの射影
+
+- 第 6 章の演習のエレベータの続きです。複数のエレベータが同時に動いている前提で、各エレベータの現在の状態を追う射影を作ります。
+- 射影の行は、次のような形になります。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```flix
+type alias ElevatorProjectionRow = {
+    elevatorId = Int32,
+    floor = Int32,
+    state = ElevatorState
+}
+```
+
+- エレベータのイベントに ID を含めるように変え、そのイベントを処理して射影を作ります。射影はエレベータごとに 1 行を持ち、Zettai と同じ形に従います。
+- イベントの永続化は要りません。次のインタフェースを実装すれば十分です。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```flix
+type alias ElevatorProjection = {
+    allRows = Unit -> List[ElevatorProjectionRow],
+    getRow = Int32 -> Option[ElevatorProjectionRow]
+}
+```
+
+- 射影が期待どおりに動くことを確かめるユニットテストを追加します。
+
+※ 書籍の Kotlin コードの `interface ElevatorProjection: {` には、余分なコロンが付いています。
+
 ## この章で書いたコード
 
 - 射影: `apps/flix/zettai/src/Domain.Queries.Projection.flix`

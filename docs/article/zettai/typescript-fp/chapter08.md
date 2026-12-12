@@ -272,6 +272,98 @@ Projection --> Rows
 | command と query の分離 | 自作する（ハブの型と依存） |
 | 画面と、その読み戻し | 自作する |
 
+## 演習問題
+
+書籍『Kotlinによる関数型プログラミング入門』8.6 節の演習問題です。テーマは遅延シーケンスと射影です。
+
+- 問題文は書籍の要約です。書籍のシグネチャとテストコードは Kotlin で書かれているので、TypeScript（Effect と vitest）に置き換えて載せています（`TODO` の例外を投げている箇所が演習で書く部分です）
+- 開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります（Kotlin）
+- 「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です
+
+### 演習 8.1: 遅延計算機
+
+- 遅延評価の演習です。書籍は Kotlin の `Sequence` を使います。TypeScript ではジェネレータ関数（`function*`）と反復子が遅延評価です。
+- 2 つの正の整数の間にあるすべての奇数について、その二乗の和を求めます。書籍には、次のような for ループによる非関数型の実装が載っています。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```typescript
+const isOdd = (n: number): boolean => n % 2 !== 0
+
+export const sumOfOddSquares = (from: number, to: number): number => {
+  let tot = 0
+  for (let i = from; i <= to; i++) {
+    if (isOdd(i)) tot += i * i
+  }
+  return tot
+}
+```
+
+- これを、範囲の配列を作って `filter`・`map`・`reduce` で書き直すと、とても遅くなったり、メモリが足りなくなったりします。代わりにジェネレータで範囲を遅延に作り、実装し直してください。
+- 3 つの実装（for ループ、配列、ジェネレータ）の性能を比べてもよいでしょう。ただし、for ループがやはり最速になりやすい点に注意してください。大きな範囲では `number` の精度（`Number.MAX_SAFE_INTEGER`）にも注意してください（`bigint` で書く手もあります）。
+
+※ `sumOfOddSquares` の宣言行は書籍の写真の上端で切れており、引数リストが読めませんでした。本体の `numbers` から、範囲を表す引数があると考えられます。ここでは範囲の両端を受け取る形にしています。
+
+### 演習 8.2: ステートフルな関数
+
+- `nextFunction` を作ります。書籍は Kotlin の呼び出し可能なクラスにしています。TypeScript では、状態を閉じ込めた関数（クロージャ）を返します。呼び出すたびにリストの次の要素を返す、ステートフルな関数として働きます。
+- ここでの「ステートフル」は、呼び出しをまたいで自分の状態（リスト内の現在位置）を覚えていることです。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```typescript
+export const nextFunction = <T>(list: ReadonlyArray<T>): (() => T | undefined) => {
+  throw new Error("TODO")
+}
+```
+
+- 次のように使えるように実装してください。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```typescript
+const names = ["Ann", "Bob", "Charlie", "Dorothy"]
+const nextName = nextFunction(names)
+expect(nextName()).toBe("Ann")
+expect(nextName()).toBe("Bob")
+expect(nextName()).toBe("Charlie")
+expect(nextName()).toBe("Dorothy")
+expect(nextName()).toBeUndefined()
+```
+
+※ 書籍の Kotlin コードでは `invoke()` の戻り値が `T` になっていますが、テストでは最後に `null` を返すため `T?` にする必要があります。ここでは最初から `T | undefined` にしています。
+
+### 演習 8.3: エレベータの射影
+
+- 第 6 章の演習のエレベータの続きです。複数のエレベータが同時に動いている前提で、各エレベータの現在の状態を追う射影を作ります。
+- 射影の行は、次のような形になります。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```typescript
+interface ElevatorProjectionRow {
+  readonly elevatorId: number
+  readonly floor: number
+  readonly state: ElevatorState
+}
+```
+
+- エレベータのイベントに ID を含めるように変え、そのイベントを処理して射影を作ります。射影はエレベータごとに 1 行を持ち、Zettai と同じ形に従います。
+- イベントの永続化は要りません。次のインタフェースを実装すれば十分です。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```typescript
+export interface ElevatorProjection {
+  readonly allRows: () => ReadonlyArray<ElevatorProjectionRow>
+  readonly getRow: (elevatorId: number) => Option.Option<ElevatorProjectionRow>
+}
+```
+
+- 射影が期待どおりに動くことを確かめるユニットテストを追加します。
+
+※ 書籍の Kotlin コードの `interface ElevatorProjection: {` には、余分なコロンが付いています。
+
 ## この章で書いたコード
 
 - `apps/typescript-fp/zettai/zettai-step6-projection/src/domain/`（`projection.ts`、`hub.ts`、`state.ts`）

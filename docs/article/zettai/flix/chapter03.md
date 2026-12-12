@@ -204,6 +204,105 @@ TestAcceptance.seeTheItemsOfAList   FAIL  (Assertion failed: expected `(http, So
 
 次章では、取得関数を渡すだけだった依存関係を発展させ、ドメインとアダプタのモデリングを進めます。第 2 章の `\ ef` と、この章の `inIO` が、関数型 DI にどうつながるかを見ます。
 
+## 演習問題
+
+書籍『Kotlinによる関数型プログラミング入門』3.7 節の演習問題です。テーマは DDT（ドメイン駆動テスト）と高階関数です。
+
+- 問題文は書籍の要約です。書籍のシグネチャとテストコードは Kotlin で書かれているので、Flix に置き換えて載せています（`???` の箇所が演習で書く部分です）
+- 開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります（Kotlin）
+- 「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です
+
+### 演習 3.1: キャッシャーの DDT
+
+- 第 3 章の `ZettaiActions` と同じ形（操作を関数値のレコードにし、シナリオはレコードだけを使う）で、ドメインだけを通す経路の DDT を作ります。書籍は Pesticide で書いています。
+- 視点は「客がセルフレジで食品を何点か追加し、合計金額が正しいかを確かめる」です。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```flix
+enum Item with Eq, Order {
+    case Carrot,
+    case Milk
+}
+
+type alias CashierActions = {
+    setupPrices = Map[Item, Float64] -> Unit \ IO,
+    totalFor = String -> Float64 \ IO,
+    addItem = (String, Int32, Item) -> Unit \ IO
+}
+
+def customerCanBuyAnItem(actions: CashierActions): Unit \ {Assert, IO} = {
+    actions#setupPrices(Map#{Item.Carrot => 2.0, Item.Milk => 5.0});
+    actions#addItem("alice", 3, Item.Carrot);
+    actions#addItem("alice", 1, Item.Milk);
+    Assert.assertEq(expected = 11.0, actions#totalFor("alice"))
+}
+```
+
+### 演習 3.2: ディスカウントの DDT
+
+- 割引のロジックを確かめる DDT を追加します。
+- 準備の段階でプロモーション（例：ミルク 3 個で 2 個分の値段）を定義し、対象商品を買って割引後の合計を確かめるステップを足します。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```flix
+def customerCanBenefitFrom3x2Offer(actions: CashierActions): Unit \ {Assert, IO} = {
+    actions#setupPrices(Map#{Item.Carrot => 2.0, Item.Milk => 5.0});
+    actions#setup3x2(Item.Milk);
+    actions#addItem("alice", 3, Item.Carrot);
+    actions#addItem("alice", 3, Item.Milk);
+    Assert.assertEq(expected = 16.0, actions#totalFor("alice"))
+}
+```
+
+### 演習 3.3: 結果としての関数
+
+- 文字列を受け取り、「その文字列の指定位置の文字を返す関数」を返す関数を書きます。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```flix
+def buildCharAtPos(s: String): Int32 -> Char = ???
+```
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```flix
+let myCharAtPos = buildCharAtPos("Flix");
+Assert.assertEq(expected = 'F', myCharAtPos(0))
+```
+
+### 演習 3.4: テンプレートエンジン
+
+- 小さなテンプレートエンジンを作ります。次の 2 つの関数の `???` を実装してください。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```flix
+enum StringTag with Eq {
+    case StringTag(String)
+}
+
+def tag(key: String, value: String): (String, StringTag) = ???
+
+def renderTemplate(template: String, data: Map[String, StringTag]): String = ???
+```
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```flix
+let template = "Happy Birthday {name} {surname}!\nfrom {sender}.";
+let data = List.toMap(List#{
+    "name" `tag` "Uberto",
+    "surname" `tag` "Barbini",
+    "sender" `tag` "PragProg"
+});
+let actual = renderTemplate(template, data);
+let expected = "Happy Birthday Uberto Barbini!\nfrom PragProg.";
+Assert.assertEq(expected = expected, actual)
+```
+
 ## この章で書いたコード
 
 - 契約: `apps/flix/zettai/test/ZettaiActions.flix`

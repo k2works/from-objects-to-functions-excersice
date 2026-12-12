@@ -394,6 +394,77 @@ PostgreSQL の実装では、境界は 1 か所だけです。1 つの接続を�
 
 次章では、リスト名の変更を作ります。入力の誤りを最初の 1 つで止めず、すべてまとめて知らせるために、`Result` では足りない場面が出てきます。
 
+## 演習問題
+
+書籍『Kotlinによる関数型プログラミング入門』第 10 章の演習問題です。
+
+- 問題文は書籍の要約です。書籍のシグネチャとテストコードは Kotlin で書かれているので、Flix に置き換えて載せています（`???` の箇所が演習で書く部分です）
+- 開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります（Kotlin）
+- 「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です
+
+※ 書籍の写真には、この章の節番号（「10.x 演習問題」）と冒頭のテーマ説明が写っていませんでした。
+
+> **本連載の実装との対応**: 演習 10.2 は、演習 9.2 で作った `ContextReader` を使います。`bind` の名前は演習 10.1 の `bindLogger` と分けています。演習 10.1 の `Logger` は、第 12 章の標準の `Logger` 効果とは別物です。
+
+### 演習 10.1: Logger モナド
+
+- 書籍の本文では、ファンクタ `TaggedValue` は、タグの型がモノイドのインスタンスを持たない限りモナドにならないことを確かめました。
+- タグの列挙型を、操作ログとして使う文字列のリストに置き換えた、似たものを考えます。
+- `Logger` モナドを実装し、モナド則を満たすことを確かめるテストを追加します。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```flix
+enum Logger[t] with Eq, ToString {
+    case Logger(t, List[String])
+}
+
+def transform(f: t -> u, logger: Logger[t]): Logger[u] = ???
+
+def bindLogger(f: t -> Logger[u], logger: Logger[t]): Logger[u] = ???
+```
+
+### 演習 10.2: Console モナド
+
+- 任意のストリームに読み書きするメソッドを持つインタフェース `ConsoleContext` を考えます。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```flix
+type alias ConsoleContext = {
+    printLine = String -> String \ IO,
+    readLine = Unit -> String \ IO
+}
+```
+
+- `ConsoleContext` を実装する `SystemConsole` を作り、次のプログラムが動くようにします。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```flix
+def contextPrintln(msg: String): ContextReader[ConsoleContext, String] =
+    ContextReader.ContextReader(ctx -> ctx#printLine(msg))
+
+def contextReadln(): ContextReader[ConsoleContext, String] =
+    ContextReader.ContextReader(ctx -> ctx#readLine())
+
+def main(): Unit \ IO = {
+    discard contextPrintln("Hello, what's your name?")
+        |> bind(_ -> contextReadln())
+        |> bind(name -> contextPrintln("Hello, ${name}"))
+        |> runWith(systemConsole());
+    ()
+}
+```
+
+- コマンドラインで動くことを確かめます。
+- 書籍は `System.setOut()` と `System.setIn()` で標準入出力を差し替えてテストします。Flix では、メモリ上のリストに読み書きする `ConsoleContext` のレコードを別に作り、ユニットテストを書きます。
+
+### 演習 10.3: Console モナドを用いた逆ポーランド記法計算機
+
+- 第 2 章の演習 2.3 で作った逆ポーランド記法の計算機を、入出力の管理に `ConsoleContext` を使う形で実装し直します。
+- ボーナス：内部のループを再帰で書き、続けて新しい計算をするかをユーザに尋ねられるようにします。
+
 ## この章で書いたコード
 
 - 文脈の効果とハンドラ: `apps/flix/zettai/src/Application.Process.flix`

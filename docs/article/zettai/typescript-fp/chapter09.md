@@ -330,6 +330,45 @@ export const databaseRoute = httpRouteOn(async (history) => {
 | SQL と driver | `pg` を使い、SQL は自分で書く。Effect の SQL の仕組みは使わない |
 | 依存の組み立て | 引数で渡す。`Layer` は使わない |
 
+## 演習問題
+
+書籍『Kotlinによる関数型プログラミング入門』9.8 節の演習問題です。テーマはモナドの使い方です。
+
+- 問題文は書籍の要約です。書籍のシグネチャとテストコードは Kotlin で書かれているので、TypeScript（Effect と vitest）に置き換えて載せています（`TODO` の例外を投げている箇所が演習で書く部分です）
+- 開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります（Kotlin）
+- 「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です
+
+> **本連載の実装との対応**: 本連載の TypeScript FP 版は、接続とトランザクションを Effect の型と後始末で組み立て、`ContextReader` は作りませんでした（第 10 章）。演習では、上の小さな `ContextReader` を自分で書いてから、Effect の `R`（必要な依存）と見比べてください。書籍の `bind` は `flatMap` にあたります。
+
+### 演習 9.1: ContextReader のモナド則
+
+- 書籍の本文では、`Outcome` と `List` でモナド則を確かめるテストを書きました。
+- 同じ 3 つのテスト（各法則に 1 つずつ）を、モナド `ContextReader` についても書きます。
+
+### 演習 9.2: join から bind を実装する
+
+- 書籍の本文では `bind` を使って `join` を実装しましたが、逆もできます。
+- `ContextReader` の `join` を `bind` を使わずに実装し直し、その `join` を使って `bind` を実装してください。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```typescript
+interface ContextReader<CTX, T> {
+  readonly runWith: (context: CTX) => T
+}
+
+export const bind = <CTX, T, U>(
+  reader: ContextReader<CTX, T>,
+  f: (value: T) => ContextReader<CTX, U>
+): ContextReader<CTX, U> => {
+  throw new Error("TODO")
+}
+
+export const join = <CTX, T>(nested: ContextReader<CTX, ContextReader<CTX, T>>): ContextReader<CTX, T> => {
+  throw new Error("TODO")
+}
+```
+
 ## この章で書いたコード
 
 - `apps/typescript-fp/zettai/zettai-step7-persistence/src/adapter/postgres/`（`event-store.ts`、`codec.ts`）

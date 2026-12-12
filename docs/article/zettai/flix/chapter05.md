@@ -296,6 +296,127 @@ Kotlin FP 版では、`andThen` と `identity` を自分で書き、法則はテ
 
 次章では、命令を実行して出来事を生成します。出来事の列が正しいかをコマンドが検証し、状態遷移を代数的データ型で表します。
 
+## 演習問題
+
+書籍『Kotlinによる関数型プログラミング入門』5.7 節の演習問題です。再帰・畳み込み・ユニオン型・モノイドを 1 つずつ扱います。
+
+- 問題文は書籍の要約です。書籍のシグネチャとテストコードは Kotlin で書かれているので、Flix に置き換えて載せています（`???` の箇所が演習で書く部分です）
+- 開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります（Kotlin）
+- 「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です
+
+### 演習 5.1: 再帰
+
+- コラッツ予想の数列を、再帰で生成します。
+  - 1 より大きい正の整数 n から始めます。
+  - n が偶数なら 2 で割り、奇数なら 3 倍して 1 を足します。これを繰り返します。
+  - 予想では、どの数から始めても最終的に 1 に到達します（例：`6 -> 3 -> 10 -> 5 -> 16 -> 8 -> 4 -> 2 -> 1`）。
+- 次の `???` を実装してください。書籍は Kotlin の `tailrec` で末尾再帰を最適化させます。Flix は末尾呼び出しを最適化するので、注釈は要りません。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```flix
+def collatz(n: Int32): List[Int32] = collatzR(Nil, n)
+
+def collatzR(acc: List[Int32], x: Int32): List[Int32] = ???
+```
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```flix
+Assert.assertEq(expected = List#{13, 40, 20, 10, 5, 16, 8, 4, 2, 1}, collatz(13));
+Assert.assertEq(expected = List#{8, 4, 2, 1}, collatz(8))
+```
+
+### 演習 5.2: 畳み込み
+
+- `fold` を使い、エレベータの移動方向のイベントのリストから現在の階を計算します。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```flix
+enum Elevator with Eq, ToString {
+    case Elevator(Int32)
+}
+
+enum Direction {
+    case Up,
+    case Down
+}
+```
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```flix
+let values = List#{Direction.Up, Direction.Up, Direction.Down, Direction.Up, Direction.Down,
+                   Direction.Down, Direction.Up, Direction.Up, Direction.Up, Direction.Down};
+let tot = List.foldLeft((elevator, direction) -> ???, Elevator.Elevator(0), values);
+Assert.assertEq(expected = Elevator.Elevator(2), tot)
+```
+
+### 演習 5.3: ユニオン型
+
+- `enum` のケースを状態として使い（書籍は Kotlin のシールドクラス）、JSON 文字列から不要なスペースを取り除きます。
+- 引用符の内側のスペースは残し、それ以外のスペースはすべて取り除きます。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```flix
+enum JsonCompactor {
+    case InQuotes(String),
+    case OutQuotes(String),
+    case Escaped(String)
+}
+
+def jsonCompacted(state: JsonCompactor): String = ???
+
+def compact(c: Char, state: JsonCompactor): JsonCompactor = match state {
+    case JsonCompactor.InQuotes(_)  => ???
+    case JsonCompactor.OutQuotes(_) => ???
+    case JsonCompactor.Escaped(_)   => ???
+}
+```
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```flix
+let jsonText = "{ \"my greetings\" : \"hello world! \\\"How are you?\\\"\" }";
+let expected = "{\"my greetings\":\"hello world! \\\"How are you?\\\"\"}";
+Assert.assertEq(expected = expected, compactJson(jsonText))
+```
+
+### 演習 5.4: モノイド
+
+- ジェネリックな型 `MonoidOf[t]` を作ります。単位元と結合用の関数を持ち、`foldWith` で `t` のリストを畳み込めるようにします。Flix の標準には型クラス `Monoid` があるので（第 5 章）、名前を変えています。書き終えたら、標準の `Monoid.fold` と比べてください。
+- 次のテストを通してください。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```flix
+enum MonoidOf[t] {
+    case MonoidOf(t, (t, t) -> t)
+}
+
+def foldWith(m: MonoidOf[t], list: List[t]): t = ???
+
+Assert.assertEq(expected = 20, foldWith(MonoidOf.MonoidOf(0, (a, b) -> a + b), List#{1, 2, 3, 4, 10}));
+Assert.assertEq(expected = "MyFairLady",
+    foldWith(MonoidOf.MonoidOf("", (a, b) -> a + b), List#{"My", "Fair", "Lady"}));
+
+enum Money with Eq, ToString {
+    case Money(Float64)
+}
+
+def sumMoney(a: Money, b: Money): Money = match (a, b) {
+    case (Money.Money(x), Money.Money(y)) => Money.Money(x + y)
+};
+
+let zeroMoney = Money.Money(0.0);
+Assert.assertEq(expected = Money.Money(10.0),
+    foldWith(MonoidOf.MonoidOf(zeroMoney, sumMoney), List#{Money.Money(2.1), Money.Money(3.9), Money.Money(4.0)}))
+```
+
+※ 書籍の Kotlin コードは `with` で `Monoid` を文脈に置き、リストの `fold()` を呼んでいます。書籍のコードでは、2 つ目の `with` ブロックの閉じ括弧が 1 つ多く見えます。
+
 ## この章で書いたコード
 
 - イベントと状態: `apps/flix/zettai/src/Domain.Events.flix`

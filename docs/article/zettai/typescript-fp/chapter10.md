@@ -239,6 +239,81 @@ Projection --> Page
 | 同時実行の制御 | PostgreSQL のアドバイザリロックを、自分で SQL に書く |
 | 接続を捨てる判断 | `Cause.hasDies` と `Cause.hasInterrupts` を使う |
 
+## 演習問題
+
+書籍『Kotlinによる関数型プログラミング入門』第 10 章の演習問題です。
+
+- 問題文は書籍の要約です。書籍のシグネチャとテストコードは Kotlin で書かれているので、TypeScript（Effect と vitest）に置き換えて載せています（`TODO` の例外を投げている箇所が演習で書く部分です）
+- 開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります（Kotlin）
+- 「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です
+
+※ 書籍の写真には、この章の節番号（「10.x 演習問題」）と冒頭のテーマ説明が写っていませんでした。
+
+> **本連載の実装との対応**: 演習 10.2 は、演習 9.2 で作った `ContextReader` を使います。演習 10.1 の `Logger` は、第 12 章の構造化ログとは別物です。
+
+### 演習 10.1: Logger モナド
+
+- 書籍の本文では、ファンクタ `TaggedValue` は、タグの型がモノイドのインスタンスを持たない限りモナドにならないことを確かめました。
+- タグの列挙型を、操作ログとして使う文字列のリストに置き換えた、似たものを考えます。
+- `Logger` モナドを実装し、モナド則を満たすことを確かめるテストを追加します。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```typescript
+interface Logger<T> {
+  readonly value: T
+  readonly log: ReadonlyArray<string>
+}
+
+export const transform = <T, U>(logger: Logger<T>, f: (value: T) => U): Logger<U> => {
+  throw new Error("TODO")
+}
+
+export const bind = <T, U>(logger: Logger<T>, f: (value: T) => Logger<U>): Logger<U> => {
+  throw new Error("TODO")
+}
+```
+
+### 演習 10.2: Console モナド
+
+- 任意のストリームに読み書きするメソッドを持つインタフェース `ConsoleContext` を考えます。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```typescript
+export interface ConsoleContext {
+  readonly printLine: (msg: string) => string
+  readonly readLine: () => string
+}
+```
+
+- `ConsoleContext` を実装する `SystemConsole` を作り、次のプログラムが動くようにします。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```typescript
+const contextPrintln = (msg: string): ContextReader<ConsoleContext, string> => ({
+  runWith: (ctx) => ctx.printLine(msg)
+})
+const contextReadln = (): ContextReader<ConsoleContext, string> => ({
+  runWith: (ctx) => ctx.readLine()
+})
+
+const program = bind(
+  bind(contextPrintln("Hello, what's your name?"), () => contextReadln()),
+  (name) => contextPrintln(`Hello, ${name}`)
+)
+program.runWith(systemConsole)
+```
+
+- コマンドラインで動くことを確かめます。
+- 書籍は `System.setOut()` と `System.setIn()` で標準入出力を差し替えてテストします。TypeScript では、メモリ上の配列に読み書きする `ConsoleContext` の実装を別に作り、ユニットテストを書きます。`systemConsole` で標準入力から 1 行読むには、Node の `fs.readFileSync(0)` などの同期の読み取りが要ります。
+
+### 演習 10.3: Console モナドを用いた逆ポーランド記法計算機
+
+- 第 2 章の演習 2.3 で作った逆ポーランド記法の計算機を、入出力の管理に `ConsoleContext` を使う形で実装し直します。
+- ボーナス：内部のループを再帰で書き、続けて新しい計算をするかをユーザに尋ねられるようにします。
+
 ## この章で書いたコード
 
 - `apps/typescript-fp/zettai/zettai-step8-transaction/src/domain/`（`hub.ts`、`streams.ts`）

@@ -265,6 +265,93 @@ or use the effect in the function body
 
 次章では、この HTTP の詳細を受入仕様から追い出します。同じ業務シナリオを、ドメインと HTTP の 2 経路で実行します。
 
+## 演習問題
+
+書籍『Kotlinによる関数型プログラミング入門』2.7 節の演習問題です。テーマは関数の組み合わせです。
+
+- 問題文は書籍の要約です。書籍のシグネチャとテストコードは Kotlin で書かれているので、Flix に置き換えて載せています（`???` の箇所が演習で書く部分です）
+- 開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります（Kotlin）
+- 「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です
+
+### 演習 2.1: 関数をチェーンする
+
+書籍の章の冒頭に出てきた、次のチェーンを読みやすくします（書籍は Kotlin の `.let` で繋いでいます。Flix ではパイプ `|>` にあたります）。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```flix
+request
+    |> extractListData
+    |> fetchListContent
+    |> renderHtml
+    |> createResponse
+```
+
+書籍は Kotlin の中置関数でこれを書きます。Flix では 2 引数の関数をバッククォートで囲むと中置で呼べるので、同じように書けます。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```flix
+let processFun = extractListData `andThen`
+    fetchListContent `andThen`
+    renderHtml `andThen`
+    createResponse;
+```
+
+``f `andThen` g`` は `g(f(x))` と等価です。型エイリアスを使って定義し、`???` を実装に置き換えてください。Flix の標準の `>>` が同じ働きをしますが、ここでは自分で書きます。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```flix
+type alias FUN[a, b] = a -> b
+
+def andThen(f: FUN[a, b], other: FUN[b, c]): FUN[a, c] = ???
+```
+
+### 演習 2.2: 関数型のスタック
+
+- LIFO のスタック `FunStack` を作ります。関数型の原則に従い、不変にします。書籍のメソッドは、Flix ではモジュール `FunStack` の関数にします。
+- `push` は新しいスタックを返し、`pop` は「取り出した要素と新しいスタック」の組を返します。
+- 次のテストが通るように実装してください。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```flix
+@Test
+def pushIntoTheStack(): Unit \ Assert = {
+    let stack1: FunStack[Char] = FunStack.empty();
+    let stack2 = FunStack.push('A', stack1);
+    Assert.assertEq(expected = 0, FunStack.size(stack1));
+    Assert.assertEq(expected = 1, FunStack.size(stack2))
+}
+
+@Test
+def pushPushPop(): Unit \ Assert = {
+    let (b, stack) = FunStack.empty()
+        |> FunStack.push('A')
+        |> FunStack.push('B')
+        |> FunStack.pop;
+    Assert.assertEq(expected = 1, FunStack.size(stack));
+    Assert.assertEq(expected = 'B', b)
+}
+```
+
+### 演習 2.3: 逆ポーランド記法の計算機
+
+- 逆ポーランド記法（RPN、演算子がオペランドの後に来る記法）の計算機 `calc` を作ります。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```flix
+calc("4 5 +")                 // 9.0
+calc("6 2 /")                 // 3.0
+calc("5 6 2 1 + / *")         // 10.0
+calc("2 5 * 4 + 3 2 * 1 + /") // 2.0
+```
+
+- アルゴリズム：トークンを左から順に読み、数値ならスタックに積みます。演算子なら 2 つ取り出して演算し、結果を積みます。
+- 演習 2.2 の関数型スタックを出発点にするとよいでしょう。
+
 ## この章で書いたコード
 
 - ドメイン: `apps/flix/zettai/src/Domain.flix`

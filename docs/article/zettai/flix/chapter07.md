@@ -247,6 +247,110 @@ Kotlin 版は、この章で `Outcome` を自作しました。Flix では、作
 
 次章では、イベントを読み取り専用のビューに射影します。`map` が、イベントのリストから表示用の値を作る道具になります。
 
+## 演習問題
+
+書籍『Kotlinによる関数型プログラミング入門』7.6 節の演習問題です。テーマはファンクタとエラーです。
+
+- 問題文は書籍の要約です。書籍のシグネチャとテストコードは Kotlin で書かれているので、Flix に置き換えて載せています（`???` の箇所が演習で書く部分です）
+- 開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります（Kotlin）
+- 「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です
+
+> **本連載の実装との対応**: 書籍は失敗を自作の `Outcome` で表します。本連載の Flix 版は標準の `Result` を使い、`Outcome` を作っていません（第 7 章）。書籍の `transform` は `Result.map`、`onFailure` は `forM` の連鎖、`recover` は `Result.getWithDefault` にあたります。`Holder` は本連載には出てきません。上の `Holder` は `map` だけを持つ最小の形です。
+
+### 演習 7.1: ファンクタを結合する
+
+- 書籍の本文で作った、値を 1 つだけ保持する単純なファンクタ `Holder` に操作を追加します。
+- `combine` は 2 引数の関数を受け取り、2 つの `Holder` を結合します。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```flix
+enum Holder[t] with Eq, ToString {
+    case Holder(t)
+}
+
+def mapHolder(f: t -> u, h: Holder[t]): Holder[u] = match h {
+    case Holder.Holder(x) => Holder.Holder(f(x))
+}
+
+def combine(f: (t, t) -> t, other: Holder[t], h: Holder[t]): Holder[t] = ???
+```
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```flix
+let h = Holder.Holder("hello");
+let w = Holder.Holder("world");
+h |> combine((a, b) -> "${a} ${b}", w) // Holder("hello world")
+```
+
+- 発展：`Holder.Holder` を直接使わずに（`mapHolder` だけで）実装できるかを考えてみてください。
+
+### 演習 7.2: ファンクタの規則を検証する
+
+- 書籍の本文では、`Holder` でファンクタの規則が成り立つことを確かめました。
+- 同じ規則を、ファンクタ `Outcome` について確かめます。
+- プロパティテストの考え方にならい、乱数で作った 1,000 個の値で各規則を確かめてください。
+
+### 演習 7.3: 失敗を変換する
+
+- 成功側の型を変える `Result.map` と同じように、失敗側の型を別の型に変換する関数 `transformFailure` を定義します。標準の `Result.mapErr` と同じものなので、使わずに書いてみてください。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```flix
+def transformFailure(f: e -> e1, outcome: Result[e, t]): Result[e1, t] = ???
+```
+
+- 用途は、決まった型のエラーを返したい関数の中で、別の種類のエラーを返す関数を使う場面です。例えば `sendEmail` の中で、次のように変換できます。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```flix
+enum FileError { case FileError(String) }
+enum EmailError { case EmailError(String) }
+
+def sendEmail(fileName: String): Result[EmailError, Unit] = forM (
+    text <- readFile(fileName) |> transformFailure(match FileError.FileError(msg) -> EmailError.EmailError(msg));
+    sent <- sendTextByEmail(text)
+) yield sent
+
+def readFile(fileName: String): Result[FileError, String] = ...
+def sendTextByEmail(text: String): Result[EmailError, Unit] = ...
+```
+
+### 演習 7.4: 例外を捕捉する
+
+- 例外を失敗（`Err`）に変換する try-catch 用の関数 `tryAndCatch` を作ります。Flix で例外が飛ぶのは Java の相互運用の中だけなので、`IO` の効果を持つ処理を受け取ります（第 9 章で SQL の例外を値にしたのと同じ形です）。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```flix
+import java.lang.Exception
+
+enum ThrowableError {
+    case ThrowableError(String)
+}
+
+def tryAndCatch(block: Unit -> t \ IO): Result[ThrowableError, t] \ IO = ???
+```
+
+- 次のコードが動くように実装してください（書籍の `recover` は、エラーの内容を使わずに既定値を返す形にしています）。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```flix
+import java.time.LocalDate
+
+def todayGreetings(dateString: String): String \ IO =
+    tryAndCatch(() -> LocalDate.parse(dateString))
+        |> Result.map(date -> "Today is ${date.toString()}")
+        |> Result.getWithDefault("Error parsing the date")
+
+println(todayGreetings("12/3/2020")); // Error...
+println(todayGreetings("2020-03-12")) // Today is...
+```
+
 ## この章で書いたコード
 
 - ステータスへの写像: `apps/flix/zettai/src/Web.Http.flix`

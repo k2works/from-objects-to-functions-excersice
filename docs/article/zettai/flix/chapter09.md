@@ -451,6 +451,42 @@ PostgreSQL の実装は、この型をそのまま満たします。効果が `I
 
 次章では、コマンドの処理に文脈を持ち回ります。データベースの接続やトランザクションを、引数ではなく効果として渡せるかを検討します。
 
+## 演習問題
+
+書籍『Kotlinによる関数型プログラミング入門』9.8 節の演習問題です。テーマはモナドの使い方です。
+
+- 問題文は書籍の要約です。書籍のシグネチャとテストコードは Kotlin で書かれているので、Flix に置き換えて載せています（`???` の箇所が演習で書く部分です）
+- 開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります（Kotlin）
+- 「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です
+
+> **本連載の実装との対応**: 本連載の Flix 版は、コマンドの処理に必要な文脈を `ContextReader` ではなく効果ハンドラで持ち回しました（第 10 章）。演習では、上の小さな `ContextReader` を自分で書いてから、効果で書いた形と見比べてください。書籍の `bind` は `flatMap` にあたります。
+
+### 演習 9.1: ContextReader のモナド則
+
+- 書籍の本文では、`Outcome` と `List` でモナド則を確かめるテストを書きました。
+- 同じ 3 つのテスト（各法則に 1 つずつ）を、モナド `ContextReader` についても書きます。
+
+### 演習 9.2: join から bind を実装する
+
+- 書籍の本文では `bind` を使って `join` を実装しましたが、逆もできます。
+- `ContextReader` の `join` を `bind` を使わずに実装し直し、その `join` を使って `bind` を実装してください。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```flix
+enum ContextReader[ctx, t] {
+    case ContextReader(ctx -> t \ IO)
+}
+
+def runWith(context: ctx, reader: ContextReader[ctx, t]): t \ IO = match reader {
+    case ContextReader.ContextReader(f) => f(context)
+}
+
+def bind(f: t -> ContextReader[ctx, u], reader: ContextReader[ctx, t]): ContextReader[ctx, u] = ???
+
+def join(nested: ContextReader[ctx, ContextReader[ctx, t]]): ContextReader[ctx, t] = ???
+```
+
 ## この章で書いたコード
 
 - PostgreSQL のストア: `apps/flix/zettai/src/Adapter.Postgres.PostgresStore.flix`

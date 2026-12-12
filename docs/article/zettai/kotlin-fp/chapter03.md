@@ -132,6 +132,115 @@ RunCucumberTest > ToDo リストを見る > ToDo リストの項目を見る PAS
 
 次章では、取得関数を渡すだけだった依存関係を発展させ、ドメインと adapter のモデリングを進めます。
 
+## 演習問題
+
+書籍『Kotlinによる関数型プログラミング入門』3.7 節の演習問題です。テーマは DDT（ドメイン駆動テスト）と高階関数です。
+
+- 問題文は要点をまとめた要約です。シグネチャとテストコードは書籍から書き起こしました（書籍のコードは Arrow を使わない Kotlin です）
+- 開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります
+- 「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です
+
+> **本連載の実装との対応**: 本連載の Kotlin FP 版は、受け入れテストを Pesticide ではなく Gherkin と Cucumber で書いています（第 3 章）。演習 3.1・3.2 のシナリオは、Gherkin の feature と step 定義で書いても構いません。
+
+### 演習 3.1: キャッシャーの DDT
+
+- Pesticide の Web サイトの説明を参考に、`DomainOnly` の DDT を作ります。
+- 視点は「客がセルフレジで食品を何点か追加し、合計金額が正しいかを確かめる」です。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```kotlin
+enum class Item { carrot, milk }
+interface CashierActions : DdtActions<DdtProtocol> {
+    fun setupPrices(prices: Map<Item, Double>)
+    fun totalFor(actorName: String): Double
+    fun addItem(actorName: String, qty: Int, item: Item)
+}
+class CashierDDT : DomainDrivenTest<CashierActions>(allActions) {
+    val alice by NamedActor(::Customer)
+    @DDT
+    fun `customer can buy an item`() = ddtScenario {
+        val prices = mapOf(carrot to 2.0, milk to 5.0)
+        setUp {
+            setupPrices(prices)
+        }.thenPlay(
+            alice.`can add #qty #item`(3, carrot),
+            alice.`can add #qty #item`(1, milk),
+            alice.`check total is #total`(11.0)
+        )
+    }
+}
+```
+
+### 演習 3.2: ディスカウントの DDT
+
+- 割引のロジックを確かめる DDT を追加します。
+- `setUp` でプロモーション（例：ミルク 3 個で 2 個分の値段）を定義し、対象商品を買って割引後の合計を確かめるステップを足します。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```kotlin
+@DDT
+fun `customer can benefit from 3x2 offer`() = ddtScenario {
+    val prices = mapOf(carrot to 2.0, milk to 5.0)
+    setUp {
+        setupPrices(prices)
+        setup3x2(milk)
+    }.thenPlay(
+        alice.`can add #qty #item`(3, carrot),
+        alice.`can add #qty #item`(3, milk),
+        alice.`check total is #total`(16.0)
+    )
+}
+```
+
+### 演習 3.3: 結果としての関数
+
+- 文字列を受け取り、「その文字列の指定位置の文字を返す関数」を返す関数を書きます。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```kotlin
+fun buildCharAtPos(s: String): (Int) -> Char = TODO()
+```
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```kotlin
+val myCharAtPos = buildCharAtPos("Kotlin")
+expectThat(myCharAtPos(0)).isEqualTo('K')
+```
+
+### 演習 3.4: テンプレートエンジン
+
+- 小さなテンプレートエンジンを作ります。次の 2 つの関数の `TODO()` を実装してください。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```kotlin
+data class StringTag(val text: String)
+infix fun String.tag(value: String): Pair<String, StringTag> = TODO()
+fun renderTemplate(template: String, data: Map<String, StringTag> ) = TODO()
+```
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```kotlin
+val template = """
+    Happy Birthday {name} {surname}!
+    from {sender}.
+""".trimIndent()
+val data = mapOf("name" tag "Uberto",
+        "surname" tag "Barbini",
+        "sender" tag "PragProg")
+val actual = renderTemplate(template, data)
+val expected = """
+    Happy Birthday Uberto Barbini!
+    from PragProg.
+""".trimIndent()
+expectThat(actual).isEqualTo(expected)
+```
+
 ## この章で書いたコード
 
 - feature: `apps/kotlin-fp/zettai/zettai-step2-http-domain/src/test/resources/features/see_todo_list.feature`

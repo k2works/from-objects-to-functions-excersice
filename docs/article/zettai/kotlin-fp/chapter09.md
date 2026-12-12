@@ -446,6 +446,35 @@ DB の接続が切れていたのに「リストは見つからない」の scen
 
 次の章では、読み出しから保存までを 1 つの文脈で包みます。ここでは、操作ごとに connection を開いて閉じました。command 1 つの処理を、1 つの transaction にまとめる必要があります。
 
+## 演習問題
+
+書籍『Kotlinによる関数型プログラミング入門』9.8 節の演習問題です。テーマはモナドの使い方です。
+
+- 問題文は要点をまとめた要約です。シグネチャとテストコードは書籍から書き起こしました（書籍のコードは Arrow を使わない Kotlin です）
+- 開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります
+- 「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です
+
+> **本連載の実装との対応**: 本連載の Kotlin FP 版は `ContextReader` を作らず、環境（transaction の接続）を関数の引数で渡しています（第 10 章）。演習では、書籍の `ContextReader`（`runWith` を持つ関数型の包み）を自分で書いてから取り組んでください。書籍の `bind` は `flatMap` にあたります。
+
+### 演習 9.1: ContextReader のモナド則
+
+- 書籍の本文では、`Outcome` と `List` でモナド則を確かめるテストを書きました。
+- 同じ 3 つのテスト（各法則に 1 つずつ）を、モナド `ContextReader` についても書きます。
+
+### 演習 9.2: join から bind を実装する
+
+- 書籍の本文では `bind` を使って `join` を実装しましたが、逆もできます。
+- `ContextReader` の `join` を `bind` を使わずに実装し直し、その `join` を使って `bind` を実装してください。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```kotlin
+fun <U> ContextReader<CTX, T>
+    .bind(f: (T) -> ContextReader<CTX, U>): ContextReader<CTX, U> = TODO()
+fun <CTX, T> ContextReader<CTX, ContextReader<CTX, T>>
+    .join(): ContextReader<CTX, T> = TODO()
+```
+
 ## この章で書いたコード
 
 - PostgreSQL の event store: `apps/kotlin-fp/zettai/zettai-step5-cqrs-persistence/src/main/kotlin/zettai/adapter/postgres/PostgresEventStore.kt`

@@ -140,6 +140,91 @@ fun inMemoryFetcher(lists: Map<User, List<ToDoList>>): ToDoListFetcher =
 
 次章では、この HTTP 詳細を受入仕様から追い出します。同じ業務シナリオを domain と HTTP の 2 経路で実行し、adapter が振る舞いを変えていないことを確かめます。
 
+## 演習問題
+
+書籍『Kotlinによる関数型プログラミング入門』2.7 節の演習問題です。テーマは関数の組み合わせです。
+
+- 問題文は要点をまとめた要約です。シグネチャとテストコードは書籍から書き起こしました（書籍のコードは Arrow を使わない Kotlin です）
+- 開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります
+- 「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です
+
+### 演習 2.1: 関数をチェーンする
+
+書籍の章の冒頭に出てきた、次のチェーンを読みやすくします。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```kotlin
+request
+    .let(::extractListData)
+    .let(::fetchListContent)
+    .let(::renderHtml)
+    .let(::createResponse)
+```
+
+Kotlin の中置関数（書籍の付録 B「関数型 Kotlin」の「中置関数」）を使うと、次のように書けます。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```kotlin
+val processFun = ::extractListData andThen
+    ::fetchListContent andThen
+    ::renderHtml andThen
+    ::createResponse
+```
+
+`f andThen g` は `g(f())` と等価です。型エイリアスを使って定義し、`TODO()` を実装に置き換えてください。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```kotlin
+typealias FUN<A, B> = (A) -> B
+infix fun <A, B, C> FUN<A, B>.andThen(other: FUN<B, C>): FUN<A, C> = TODO()
+```
+
+### 演習 2.2: 関数型のスタック
+
+- LIFO のスタック `FunStack` を作ります。関数型の原則に従い、不変にします。
+- `push` は新しいスタックを返し、`pop` は「取り出した要素と新しいスタック」の組を返します。
+- 次のテストが通るように実装してください。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```kotlin
+@Test
+fun `push into the stack`(){
+    val stack1 = FunStack<Char>()
+    val stack2 = stack1.push('A')
+    expectThat(stack1.size()).isEqualTo(0)
+    expectThat(stack2.size()).isEqualTo(1)
+}
+@Test
+fun `push push pop`(){
+    val (b, stack) = FunStack<Char>()
+        .push('A')
+        .push('B')
+        .pop()
+    expectThat(stack.size()).isEqualTo(1)
+    expectThat(b).isEqualTo('B')
+}
+```
+
+### 演習 2.3: 逆ポーランド記法の計算機
+
+- 逆ポーランド記法（RPN、演算子がオペランドの後に来る記法）の計算機 `calc` を作ります。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```kotlin
+val res = calc("4 5 +") // 9.0
+val res = calc("6 2 /") // 3.0
+val res = calc("5 6 2 1 + / *") // 10.0
+val res = calc("2 5 * 4 + 3 2 * 1 + /") // 2.0
+```
+
+- アルゴリズム：トークンを左から順に読み、数値ならスタックに積みます。演算子なら 2 つ取り出して演算し、結果を積みます。
+- 演習 2.2 の関数型スタックを出発点にするとよいでしょう。
+
 ## この章で書いたコード
 
 - ドメイン: `apps/kotlin-fp/zettai/zettai-step2-http-domain/src/main/kotlin/zettai/domain/ToDoList.kt`

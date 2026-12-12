@@ -242,6 +242,48 @@ private fun unexpectedFailure(@Suppress("UNUSED_PARAMETER") failure: Throwable):
 - Cucumber の 3 経路のうち、HTTP は in-memory の store で動きます。PostgreSQL の経路は、画面を通さずに Hub を直接呼びます。HTTP と PostgreSQL の組み合わせは、この章では確かめていません。
 - 実装中に見つけた漏れは 1 つです。`CatchAll` の応答が、内部の情報を本文に出していました。
 
+## 演習問題
+
+書籍『Kotlinによる関数型プログラミング入門』11.7 節の演習問題です。テーマはアプリカティブファンクタを使った、複数の `Outcome` の結合です。
+
+- 問題文は要点をまとめた要約です。シグネチャとテストコードは書籍から書き起こしました（書籍のコードは Arrow を使わない Kotlin です）
+- 開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります
+- 「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です
+
+> **本連載の実装との対応**: 書籍の `Outcome` は Arrow の `Either` に、書籍の `!` と `*` は本章の `Either.zipOrAccumulate` にあたります。演習 11.1 の `reduceSuccess` と演習 11.2 は、まず Arrow を使わずに書いてみてください。`retrieveOldAndNewListName()` と、コメントアウトされた `EditToDoItem` は書籍のコードリポジトリにあるもので、本連載の実装にはありません。本連載の実装で演習 11.3・11.4 に取り組む場合は、コマンドを自分で追加してください。
+
+### 演習 11.1: Outcome の reduce
+
+- 書籍の本文では失敗を結合する `reduce` を定義しましたが、成功についても同じことができます。
+- すべての `Outcome` が成功なら、それらを畳み込んだ結果を成功として返します。1 つでも失敗があれば、そのエラーを返します。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```kotlin
+fun <E : OutcomeError, S, T: S> List<Outcome<E, T>>
+    .reduceSuccess(f: (S, T) -> T): Outcome<E, S> = TODO()
+```
+
+### 演習 11.2: アプリカティブ ContextReader
+
+- 書籍の本文でアプリカティブを定義したのは `Outcome` と `List` だけです。
+- `ContextReader` に対する `!` と `*` を実装し、テストします。
+- 発展：Zettai の `retrieveOldAndNewListName()` を、`bind` と `transform` の代わりに `!` と `*` で書き直します。
+
+### 演習 11.3: ToDo リストのアイテムを編集する
+
+- ユーザが ToDo リストのアイテムを 1 つ編集できる、新しいストーリーを実装します。
+- 手順は次のとおりです。
+  1. まず DDT を書き、通るかを試します。
+  2. コマンド `EditToDoItem` はコメントアウトされた状態で存在するので、コメントアウトを外してコンパイルできるように直します。
+  3. 新しいイベントは要りません。既存のイベントを正しい順序で発行します。
+- ストーリーを完成させるには、射影のテストと、ユーザ向けの HTML の画面も追加します。
+
+### 演習 11.4: ToDo リストのアイテムを削除する
+
+- ToDo リストからアイテムを 1 つ削除する、新しいストーリーを実装します。
+- DDT から始め、演習 11.3 と同じ手順で進めます。
+
 ## この章で書いたコード
 
 - 名前変更の command と判断: `apps/kotlin-fp/zettai/zettai-step6-transaction-validation/src/main/kotlin/zettai/domain/commands/`

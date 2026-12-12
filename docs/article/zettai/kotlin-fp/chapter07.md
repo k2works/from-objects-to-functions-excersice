@@ -304,6 +304,95 @@ web --> response
 
 次章では read model を分け、表示のための query と変更のための command を別の流れとして扱います。
 
+## 演習問題
+
+書籍『Kotlinによる関数型プログラミング入門』7.6 節の演習問題です。テーマはファンクタとエラーです。
+
+- 問題文は要点をまとめた要約です。シグネチャとテストコードは書籍から書き起こしました（書籍のコードは Arrow を使わない Kotlin です）
+- 開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります
+- 「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です
+
+> **本連載の実装との対応**: 書籍の `Outcome` は、本連載の Kotlin FP 版では Arrow の `Either` にあたります（第 7 章）。書籍の `transform` は `map`、`transformFailure` は `mapLeft`、`onFailure { return ... }` は Raise の `bind()`、`recover` は `getOrElse`、`tryAndCatch` は `Either.catch` です。演習では、まず Arrow を使わずに書き、それから Arrow の対応する関数と見比べてください。`Holder` は本連載には出てきません。
+
+### 演習 7.1: ファンクタを結合する
+
+- 書籍の本文で作った、値を 1 つだけ保持する単純なファンクタ `Holder` にメソッドを追加します。
+- `combine` は 2 引数の関数を受け取り、2 つの `Holder` を結合します。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```kotlin
+fun combine(other: Holder<T>, f: (T, T) -> T): Holder<T> = TODO()
+```
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```kotlin
+val h = Holder("hello")
+val w = Holder("world")
+h.combine(w) { a,b -> "$a $b" } // "hello world"
+```
+
+- 発展：`Holder` のコンストラクタを直接使わずに実装できるかを考えてみてください。
+
+### 演習 7.2: ファンクタの規則を検証する
+
+- 書籍の本文では、`Holder` でファンクタの規則が成り立つことを確かめました。
+- 同じ規則を、ファンクタ `Outcome` について確かめます。
+- プロパティテストの考え方にならい、乱数で作った 1,000 個の値で各規則を確かめてください。
+
+### 演習 7.3: 失敗を変換する
+
+- 成功側の型を変える `transform` と同じように、失敗側の型を別の型に変換するメソッド `transformFailure` を定義します。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```kotlin
+fun <F : OutcomeError> transformFailure(f: (E) -> F): Outcome<F, T> = TODO()
+```
+
+- 用途は、決まった型のエラーを返したい関数の中で、別の種類のエラーを返す関数を使う場面です。例えば `sendEmail` の中で、次のように変換できます。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```kotlin
+fun sendEmail(fileName: String): Outcome<EmailError, Unit> =
+    readFile(fileName)
+        .transformFailure { EmailError(it.msg) }
+        .onFailure { return@sendEmail it.asFailure() }
+        .let(::sendTextByEmail)
+class FileError(override val msg: String) : OutcomeError
+class EmailError(override val msg: String) : OutcomeError
+fun readFile(fileName: String): Outcome<FileError, String> = ...
+fun sendTextByEmail(text: String): Outcome<EmailError, Unit> = ...
+```
+
+### 演習 7.4: 例外を捕捉する
+
+- 例外を失敗（`Failure`）に変換する try-catch 用のメソッド `tryAndCatch` を、`Outcome` に追加します。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```kotlin
+fun <T> tryAndCatch(block: () -> T): Outcome<ThrowableError, T> = TODO()
+data class ThrowableError(val t: Throwable) : OutcomeError {
+    override val msg: String = t.message.orEmpty()
+}
+```
+
+- 次のコードが動くように実装してください。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```kotlin
+fun todayGreetings(dateString: String) =
+    tryAndCatch { LocalDate.parse(dateString) }
+        .transform { "Today is $it" }
+        .recover { "Error parsing the date ${it.msg}" }
+println(todayGreetings("12/3/2020")) // Error...
+println(todayGreetings("2020-03-12")) // Today is...
+```
+
 ## この章で書いたコード
 
 - error type: `apps/kotlin-fp/zettai/zettai-step4-command-errors/src/main/kotlin/zettai/domain/errors/ZettaiError.kt`

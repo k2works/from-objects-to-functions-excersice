@@ -327,6 +327,95 @@ query 側が event から導くようになったので、`ToDoList` を直接�
 
 次の章では、そのイベントをデータベースに保存します。ここまでメモリの中にあったので、再起動すると消えていました。
 
+## 演習問題
+
+書籍『Kotlinによる関数型プログラミング入門』8.6 節の演習問題です。テーマは遅延シーケンスと射影です。
+
+- 問題文は要点をまとめた要約です。シグネチャとテストコードは書籍から書き起こしました（書籍のコードは Arrow を使わない Kotlin です）
+- 開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります
+- 「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です
+
+### 演習 8.1: 遅延計算機
+
+- 遅延評価と Kotlin のシーケンス（書籍の付録 B の「シーケンス」）の演習です。
+- 2 つの正の整数の間にあるすべての奇数について、その二乗の和を求めます。書籍には、次のような for ループによる非関数型の実装が載っています。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```kotlin
+fun Long.isOdd(): Boolean = this % 2 != 0L
+fun sumOfOddSquares(/* ※引数は写真で切れて読めず */): Long {
+    var tot = 0L
+    for(i in numbers){
+        if (i.isOdd()) tot += i*i
+    }
+    return tot
+}
+```
+
+- これを `List` で書き直すと、とても遅くなったり、メモリが足りなくなったりします。代わりに `Sequence` で実装し直してください。
+- 3 つの実装（for ループ、`List`、`Sequence`）の性能を比べてもよいでしょう。ただし、for ループがやはり最速になりやすい点に注意してください。
+
+※ `sumOfOddSquares` の宣言行は書籍の写真の上端で切れており、引数リストが読めませんでした。本体の `numbers` から、範囲を表す引数があると考えられます。
+
+### 演習 8.2: ステートフルな関数
+
+- 呼び出し可能なクラス `NextFunction` を作ります。呼び出すたびにリストの次の要素を返す、ステートフルな関数として働きます。
+- ここでの「ステートフル」は、呼び出しをまたいで自分の状態（リスト内の現在位置）を覚えていることです。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```kotlin
+data class NextFunction<T>(val list: List<T>): () -> T? {
+    override fun invoke(): T = TODO()
+}
+```
+
+- 次のように使えるように実装してください。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```kotlin
+val names = listOf( "Ann", "Bob", "Charlie", "Dorothy")
+val nextName = NextFunction(names)
+expectThat( nextName() ).isEqualTo("Ann")
+expectThat( nextName() ).isEqualTo("Bob")
+expectThat( nextName() ).isEqualTo("Charlie")
+expectThat( nextName() ).isEqualTo("Dorothy")
+expectThat( nextName() ).isEqualTo(null)
+```
+
+※ 書籍では `invoke()` の戻り値が `T` になっていますが、テストでは最後に `null` を返すため、実装では `T?` にする必要があります。
+
+### 演習 8.3: エレベータの射影
+
+- 第 6 章の演習のエレベータの続きです。複数のエレベータが同時に動いている前提で、各エレベータの現在の状態を追う射影を作ります。
+- 射影の行は、次のような形になります。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```kotlin
+data class ElevatorProjectionRow(val elevatorId: Int,
+                                 val floor: Int,
+                                 val state: ElevatorState)
+```
+
+- エレベータのイベントに ID を含めるように変え、そのイベントを処理して射影を作ります。射影はエレベータごとに 1 行を持ち、Zettai と同じ形に従います。
+- イベントの永続化は要りません。次のインタフェースを実装すれば十分です。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```kotlin
+interface ElevatorProjection: {
+    fun allRows(): List<ElevatorProjectionRow>
+    fun getRow(elevatorId: Int): ElevatorProjectionRow?
+}
+```
+
+- 射影が期待どおりに動くことを確かめるユニットテストを追加します。
+
+※ `interface ElevatorProjection: {` のコロンは書籍の表記どおりです。Kotlin としてはコロンを取る必要があります。
+
 ## この章で書いたコード
 
 - 射影: `apps/kotlin-fp/zettai/zettai-step5-cqrs-persistence/src/main/kotlin/zettai/domain/queries/Projection.kt`

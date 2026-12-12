@@ -1,5 +1,21 @@
 # Docs Update Log
 
+## 2026-12-12
+* **Update**: [Kotlin 版 第 1〜12 章](/article/zettai/kotlin/index.md) の演習問題に、折りたたみ（既定は非表示）の解答例を追加（anthropic/claude-opus-5-5）
+* **Update**: [Kotlin FP 版 第 1〜12 章](/article/zettai/kotlin-fp/index.md) の演習問題に、折りたたみ（既定は非表示）の解答例を追加（anthropic/claude-opus-5-5）
+* **Update**: [なでしこ3 版 第 1〜12 章](/article/zettai/nadesiko/index.md) の演習問題に、折りたたみ（既定は非表示）の解答例を追加（anthropic/claude-opus-5-5）
+* **Update**: [Rust 版 第 1〜12 章](/article/zettai/rust/index.md) の演習問題に、折りたたみ（既定は非表示）の解答例を追加（anthropic/claude-opus-5-5）
+* **Update**: [Flix 版 第 1〜12 章](/article/zettai/flix/index.md) の演習問題に、折りたたみ（既定は非表示）の解答例を追加（anthropic/claude-opus-5-5）
+* **Update**: [Scala 版 第 1〜12 章](/article/zettai/scala/index.md) の演習問題に、折りたたみ（既定は非表示）の解答例を追加（anthropic/claude-opus-5-5）
+* **Update**: [TypeScript FP 版 第 1〜12 章](/article/zettai/typescript-fp/index.md) の演習問題に、折りたたみ（既定は非表示）の解答例を追加（anthropic/claude-opus-5-5）
+* **Update**: [Kotlin 版 第 1〜12 章](/article/zettai/kotlin/index.md) に書籍の演習問題を追加（anthropic/claude-opus-5-5）
+* **Update**: [Kotlin FP 版 第 1〜12 章](/article/zettai/kotlin-fp/index.md) に書籍の演習問題を追加（anthropic/claude-opus-5-5）
+* **Update**: [なでしこ3 版 第 1〜12 章](/article/zettai/nadesiko/index.md) に書籍の演習問題を追加（anthropic/claude-opus-5-5）
+* **Update**: [Rust 版 第 1〜12 章](/article/zettai/rust/index.md) に書籍の演習問題を追加（anthropic/claude-opus-5-5）
+* **Update**: [Flix 版 第 1〜12 章](/article/zettai/flix/index.md) に書籍の演習問題を追加（anthropic/claude-opus-5-5）
+* **Update**: [Scala 版 第 1〜12 章](/article/zettai/scala/index.md) に書籍の演習問題を追加（anthropic/claude-opus-5-5）
+* **Update**: [TypeScript FP 版 第 1〜12 章](/article/zettai/typescript-fp/index.md) に書籍の演習問題を追加（anthropic/claude-opus-5-5）
+
 ## 2026-11-28
 * **Verification**: [chapter01](/article/zettai/typescript-fp/chapter01.md) を human:kakimomokuri が検証
 * **Verification**: [ADR-066-typescript-logging-and-json-codec](/adr/ADR-066-typescript-logging-and-json-codec.md) を human:kakimomokuri が検証

@@ -452,6 +452,159 @@ export const wordScore = (word: string): number => {
 
 次の章では、純粋な核と HTTP の殻を分けたまま、Zettai の最小の縦串を通します。HTTP の実装方式は、unstable な `effect/http` と代替を比べて決めます。
 
+## 演習問題
+
+原著『From Objects to Functions』の邦訳『Kotlinによる関数型プログラミング入門』（以下、書籍）1.7 節の演習問題です。テーマはユーザーストーリーとプロパティテストです。
+
+- 問題文は書籍の要約です。書籍のシグネチャとテストコードは Kotlin で書かれているので、TypeScript（Effect と vitest）に置き換えて載せています（`TODO` の例外を投げている箇所が演習で書く部分です）
+- 開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります（Kotlin）
+- 「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です
+- 各演習の末尾の「解答例」は折りたたんであり、クリックすると開きます。まず自分で解いてから開いてください
+
+### 演習 1.1: 食料品のイベントストーミング
+
+- 小さな食料品店で買い物をするときに起こりうる出来事を、付箋に書き出します（例：「客が入店した」「客が何かを尋ねた」）。
+- 付箋をおおまかな時系列に並べ、関連するものをグループにまとめます。
+- 各イベントを引き起こすもの（トリガー）を特定します。
+- そのうえで、セルフレジのアプリケーションをどう設計するかを考えます。
+
+<details markdown="1">
+<summary>解答例</summary>
+
+正解は 1 つではありません。ここでは一例を示します。
+
+- 出来事（過去形で書きます）：客が入店した、かごを取った、商品をかごに入れた、商品を棚に戻した、店員に質問した、レジに並んだ、商品をスキャンした、割引が適用された、合計金額が表示された、支払いが済んだ、レシートを受け取った、退店した。
+- グループ：入店と商品選び／会計／退店の 3 つに分けると、会計の出来事が 1 か所にまとまります。
+- トリガー：客の操作（スキャン・支払い）、機器（スキャナ・決済端末）、店の決まり（プロモーション・タイムセール）。
+- セルフレジの設計：客の操作をコマンド（商品をスキャンする・取り消す・支払う）にし、コマンドが出来事（商品がスキャンされた・割引が適用された・支払いが済んだ）を生みます。会計の状態（スキャン中・支払い待ち・支払い済み）は出来事を順に畳み込んで求めます。本連載の Zettai と同じ形です。
+
+</details>
+
+### 演習 1.2: TDD でディスカウント
+
+- 厳密な TDD でレジのロジックを書きます。`CashRegister` を作ります。
+- 作るときに、その日の価格とプロモーションのリストを受け取ります。
+  - 価格：品名から価格へのマップです。例 `[milk: 1.5, bread: 0.9]`
+  - プロモーション：品名から割引へのマップです。例 `[milk: "3x2", eggs: "8x6"]`
+  - プロモーションの種類は「MxN」の 1 種類だけです（N 個分の料金で M 個受け取れます）。
+- 目標は、品物リストの合計を計算するメソッド `checkout` を実装することです。
+
+```text
+["milk","milk","milk"] tot price = 3.0
+```
+
+- テストには、固定値ではなくランダムな値を使ってみてください。
+
+<details markdown="1">
+<summary>解答例</summary>
+
+品物を品名ごとに数え、プロモーションがあれば「M 個ごとに N 個分」で払う個数を求めます。クラスの代わりに、価格とプロモーションを閉じ込めた関数の組を返します。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```typescript
+export interface CashRegister {
+  readonly checkout: (items: ReadonlyArray<string>) => number
+}
+
+export const cashRegister = (
+  prices: ReadonlyMap<string, number>,
+  promotions: ReadonlyMap<string, string>
+): CashRegister => {
+  const priceFor = (item: string, qty: number): number => {
+    const unitPrice = prices.get(item)
+    if (unitPrice === undefined) throw new Error(`unknown item: ${item}`)
+    const promotion = promotions.get(item)
+    if (promotion === undefined) return unitPrice * qty
+    const [m, n] = promotion.split("x").map(Number)
+    return unitPrice * (Math.floor(qty / m) * n + (qty % m))
+  }
+  return {
+    checkout: (items) => {
+      const counts = items.reduce(
+        (acc, item) => acc.set(item, (acc.get(item) ?? 0) + 1),
+        new Map<string, number>()
+      )
+      return [...counts].reduce((total, [item, qty]) => total + priceFor(item, qty), 0)
+    }
+  }
+}
+```
+
+テストでは個数を乱数で決め、期待値を「割引の定義」から計算します。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```typescript
+import { describe, expect, it } from "vitest"
+
+const randomInt = (from: number, until: number): number => from + Math.floor(Math.random() * (until - from))
+
+describe("cashRegister", () => {
+  const register = cashRegister(
+    new Map([
+      ["milk", 1.5],
+      ["bread", 0.9]
+    ]),
+    new Map([["milk", "3x2"]])
+  )
+
+  it("three milks cost two", () => {
+    expect(register.checkout(["milk", "milk", "milk"])).toBe(3.0)
+  })
+
+  it("items without promotion cost price times quantity", () => {
+    for (let i = 0; i < 100; i++) {
+      const qty = randomInt(0, 50)
+      expect(register.checkout(Array(qty).fill("bread"))).toBe(0.9 * qty)
+    }
+  })
+
+  it("MxN promotion charges N for every M items", () => {
+    for (let i = 0; i < 100; i++) {
+      const groups = randomInt(0, 10)
+      const rest = randomInt(0, 3)
+      const items = Array(groups * 3 + rest).fill("milk")
+      expect(register.checkout(items)).toBe(1.5 * (groups * 2 + rest))
+    }
+  })
+})
+```
+
+</details>
+
+### 演習 1.3: 1 を加算するテスト
+
+- 加算のテストをテストスイートに追加します。
+- ある範囲内のランダムな整数を 2 つ用意し、小さい方に 1 を繰り返し加算すると、いずれ大きい方と等しくなることを確かめます（プロパティテスト）。
+
+<details markdown="1">
+<summary>解答例</summary>
+
+小さい方から 1 ずつ増やす再帰で、大きい方に届いた値を確かめます。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```typescript
+import { expect, it } from "vitest"
+
+const randomInt = (from: number, until: number): number => from + Math.floor(Math.random() * (until - from))
+
+const addOneUntil = (current: number, target: number): number =>
+  current >= target ? current : addOneUntil(current + 1, target)
+
+it("adding one repeatedly reaches the bigger number", () => {
+  for (let i = 0; i < 100; i++) {
+    const a = randomInt(0, 1000)
+    const b = randomInt(0, 1000)
+    const [low, high] = [Math.min(a, b), Math.max(a, b)]
+    expect(addOneUntil(low, high)).toBe(high)
+  }
+})
+```
+
+</details>
+
 ## この章で書いたコード
 
 - `apps/typescript-fp/zettai/package.json`

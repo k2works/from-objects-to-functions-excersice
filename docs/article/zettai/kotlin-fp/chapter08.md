@@ -327,6 +327,208 @@ query 側が event から導くようになったので、`ToDoList` を直接�
 
 次の章では、そのイベントをデータベースに保存します。ここまでメモリの中にあったので、再起動すると消えていました。
 
+## 演習問題
+
+書籍『Kotlinによる関数型プログラミング入門』8.6 節の演習問題です。テーマは遅延シーケンスと射影です。
+
+- 問題文は要点をまとめた要約です。シグネチャとテストコードは書籍から書き起こしました（書籍のコードは Arrow を使わない Kotlin です）
+- 開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります
+- 「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です
+- 各演習の末尾の「解答例」は折りたたんであり、クリックすると開きます。まず自分で解いてから開いてください
+
+### 演習 8.1: 遅延計算機
+
+- 遅延評価と Kotlin のシーケンス（書籍の付録 B の「シーケンス」）の演習です。
+- 2 つの正の整数の間にあるすべての奇数について、その二乗の和を求めます。書籍には、次のような for ループによる非関数型の実装が載っています。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```kotlin
+fun Long.isOdd(): Boolean = this % 2 != 0L
+fun sumOfOddSquares(/* ※引数は写真で切れて読めず */): Long {
+    var tot = 0L
+    for(i in numbers){
+        if (i.isOdd()) tot += i*i
+    }
+    return tot
+}
+```
+
+- これを `List` で書き直すと、とても遅くなったり、メモリが足りなくなったりします。代わりに `Sequence` で実装し直してください。
+- 3 つの実装（for ループ、`List`、`Sequence`）の性能を比べてもよいでしょう。ただし、for ループがやはり最速になりやすい点に注意してください。
+
+※ `sumOfOddSquares` の宣言行は書籍の写真の上端で切れており、引数リストが読めませんでした。本体の `numbers` から、範囲を表す引数があると考えられます。
+
+<details markdown="1">
+<summary>解答例</summary>
+
+範囲をシーケンスに変えると、各要素は `filter`・`map`・`sum` を 1 つずつ流れ、途中のリストを作りません。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```kotlin
+fun sumOfOddSquares(numbers: LongRange): Long =
+    numbers.asSequence()
+        .filter { it.isOdd() }
+        .map { it * it }
+        .sum()
+```
+
+性能は `measureTimeMillis { sumOfOddSquares(1L..100_000_000L) }` のように測れます。`List` 版（`numbers.toList().filter …`）は途中で 1 億要素のリストを作るため、遅くなるかメモリ不足になります。
+
+</details>
+
+### 演習 8.2: ステートフルな関数
+
+- 呼び出し可能なクラス `NextFunction` を作ります。呼び出すたびにリストの次の要素を返す、ステートフルな関数として働きます。
+- ここでの「ステートフル」は、呼び出しをまたいで自分の状態（リスト内の現在位置）を覚えていることです。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```kotlin
+data class NextFunction<T>(val list: List<T>): () -> T? {
+    override fun invoke(): T = TODO()
+}
+```
+
+- 次のように使えるように実装してください。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```kotlin
+val names = listOf( "Ann", "Bob", "Charlie", "Dorothy")
+val nextName = NextFunction(names)
+expectThat( nextName() ).isEqualTo("Ann")
+expectThat( nextName() ).isEqualTo("Bob")
+expectThat( nextName() ).isEqualTo("Charlie")
+expectThat( nextName() ).isEqualTo("Dorothy")
+expectThat( nextName() ).isEqualTo(null)
+```
+
+※ 書籍では `invoke()` の戻り値が `T` になっていますが、テストでは最後に `null` を返すため、実装では `T?` にする必要があります。
+
+<details markdown="1">
+<summary>解答例</summary>
+
+次に返す位置を、インスタンスの中の変数に持ちます。リストの外に出たら `getOrNull` が `null` を返します。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```kotlin
+data class NextFunction<T>(val list: List<T>) : () -> T? {
+    private var index = 0
+
+    override fun invoke(): T? = list.getOrNull(index++)
+}
+```
+
+</details>
+
+### 演習 8.3: エレベータの射影
+
+- 第 6 章の演習のエレベータの続きです。複数のエレベータが同時に動いている前提で、各エレベータの現在の状態を追う射影を作ります。
+- 射影の行は、次のような形になります。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```kotlin
+data class ElevatorProjectionRow(val elevatorId: Int,
+                                 val floor: Int,
+                                 val state: ElevatorState)
+```
+
+- エレベータのイベントに ID を含めるように変え、そのイベントを処理して射影を作ります。射影はエレベータごとに 1 行を持ち、Zettai と同じ形に従います。
+- イベントの永続化は要りません。次のインタフェースを実装すれば十分です。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```kotlin
+interface ElevatorProjection: {
+    fun allRows(): List<ElevatorProjectionRow>
+    fun getRow(elevatorId: Int): ElevatorProjectionRow?
+}
+```
+
+- 射影が期待どおりに動くことを確かめるユニットテストを追加します。
+
+※ `interface ElevatorProjection: {` のコロンは書籍の表記どおりです。Kotlin としてはコロンを取る必要があります。
+
+<details markdown="1">
+<summary>解答例</summary>
+
+イベントにエレベータの ID を持たせ、射影は ID ごとの行を更新します。まだ読んでいないイベントだけを処理する形は Zettai の射影と同じです。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```kotlin
+sealed interface ElevatorEvent { val elevatorId: Int }
+data class ElevatorDeparted(override val elevatorId: Int, val from: Int, val to: Int) : ElevatorEvent
+data class ElevatorArrived(override val elevatorId: Int, val floor: Int) : ElevatorEvent
+data class ElevatorBroke(override val elevatorId: Int, val floor: Int) : ElevatorEvent
+
+enum class ElevatorState { Waiting, Traveling, OutOfOrder }
+
+data class ElevatorProjectionRow(val elevatorId: Int, val floor: Int, val state: ElevatorState)
+
+interface ElevatorProjection {
+    fun allRows(): List<ElevatorProjectionRow>
+    fun getRow(elevatorId: Int): ElevatorProjectionRow?
+}
+
+class InMemoryElevatorProjection(
+    private val fetchEvents: () -> List<ElevatorEvent>
+) : ElevatorProjection {
+    private val rows = mutableMapOf<Int, ElevatorProjectionRow>()
+    private var processed = 0
+
+    override fun allRows(): List<ElevatorProjectionRow> {
+        update()
+        return rows.values.sortedBy { it.elevatorId }
+    }
+
+    override fun getRow(elevatorId: Int): ElevatorProjectionRow? {
+        update()
+        return rows[elevatorId]
+    }
+
+    private fun update() {
+        val events = fetchEvents()
+        events.drop(processed).forEach { event -> rows[event.elevatorId] = rowFor(event) }
+        processed = events.size
+    }
+
+    private fun rowFor(event: ElevatorEvent): ElevatorProjectionRow = when (event) {
+        is ElevatorDeparted -> ElevatorProjectionRow(event.elevatorId, event.from, ElevatorState.Traveling)
+        is ElevatorArrived -> ElevatorProjectionRow(event.elevatorId, event.floor, ElevatorState.Waiting)
+        is ElevatorBroke -> ElevatorProjectionRow(event.elevatorId, event.floor, ElevatorState.OutOfOrder)
+    }
+}
+
+class ElevatorProjectionTest {
+    @Test
+    fun `projection keeps one row per elevator`() {
+        val events = mutableListOf<ElevatorEvent>(
+            ElevatorDeparted(1, 0, 4),
+            ElevatorDeparted(2, 0, 2),
+            ElevatorArrived(2, 2)
+        )
+        val projection = InMemoryElevatorProjection { events }
+        expectThat(projection.allRows()).isEqualTo(
+            listOf(
+                ElevatorProjectionRow(1, 0, ElevatorState.Traveling),
+                ElevatorProjectionRow(2, 2, ElevatorState.Waiting)
+            )
+        )
+
+        events += ElevatorBroke(1, 3)
+        expectThat(projection.getRow(1)).isEqualTo(ElevatorProjectionRow(1, 3, ElevatorState.OutOfOrder))
+        expectThat(projection.getRow(3)).isEqualTo(null)
+    }
+}
+```
+
+</details>
+
 ## この章で書いたコード
 
 - 射影: `apps/kotlin-fp/zettai/zettai-step5-cqrs-persistence/src/main/kotlin/zettai/domain/queries/Projection.kt`

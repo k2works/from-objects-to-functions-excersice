@@ -355,6 +355,93 @@ doobie は 1.0.0-RC13 で、安定版ではありません。パッケージ名�
 
 次章では、コンテキストを読み込み、コマンドを処理する流れを作ります。
 
+## 演習問題
+
+書籍『Kotlinによる関数型プログラミング入門』9.8 節の演習問題です。テーマはモナドの使い方です。
+
+- 問題文は書籍の要約です。書籍のシグネチャとテストコードは Kotlin で書かれているので、Scala 3 に置き換えて載せています（`???` の箇所が演習で書く部分です）
+- 開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります（Kotlin）
+- 「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です
+- 各演習の末尾の「解答例」は折りたたんであり、クリックすると開きます。まず自分で解いてから開いてください
+
+> **本連載の実装との対応**: 本連載の Scala 版は、第 9 章を doobie の `ConnectionIO` で、第 10 章の文脈を Cats の `Kleisli` で書きました。`Kleisli` は `ContextReader` と同じ形をしています。演習では、上の小さな `ContextReader` を自分で書いてから、`Kleisli` と見比べてください。書籍の `bind` は `flatMap` にあたります。
+
+### 演習 9.1: ContextReader のモナド則
+
+- 書籍の本文では、`Outcome` と `List` でモナド則を確かめるテストを書きました。
+- 同じ 3 つのテスト（各法則に 1 つずつ）を、モナド `ContextReader` についても書きます。
+
+<details markdown="1">
+<summary>解答例</summary>
+
+`ContextReader` は関数なので、そのまま等しさを比べられません。乱数で作った 1,000 個のコンテキストで両辺を実行し、結果を比べます。`bind` は演習 9.2 のものを使います。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```scala
+import scala.util.Random
+
+class ContextReaderMonadLawsTest extends munit.FunSuite:
+  private def pure[T](value: T): ContextReader[Int, T] = ContextReader(_ => value)
+
+  private val f: Int => ContextReader[Int, String] = x => ContextReader(ctx => s"$x/$ctx")
+  private val g: String => ContextReader[Int, Int] = s => ContextReader(ctx => s.length * ctx)
+  private val m: ContextReader[Int, Int] = ContextReader(ctx => ctx * 2)
+  private val contexts = List.fill(1000)(Random.between(-1000, 1000))
+
+  private def assertSameResults[T](a: ContextReader[Int, T], b: ContextReader[Int, T]): Unit =
+    contexts.foreach(ctx => assertEquals(a.runWith(ctx), b.runWith(ctx)))
+
+  test("left identity") {
+    assertSameResults(pure(42).bind(f), f(42))
+  }
+
+  test("right identity") {
+    assertSameResults(m.bind(pure), m)
+  }
+
+  test("associativity") {
+    assertSameResults(m.bind(f).bind(g), m.bind(x => f(x).bind(g)))
+  }
+```
+
+</details>
+
+### 演習 9.2: join から bind を実装する
+
+- 書籍の本文では `bind` を使って `join` を実装しましたが、逆もできます。
+- `ContextReader` の `join` を `bind` を使わずに実装し直し、その `join` を使って `bind` を実装してください。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```scala
+final case class ContextReader[CTX, T](runWith: CTX => T)
+
+extension [CTX, T](reader: ContextReader[CTX, T])
+  def bind[U](f: T => ContextReader[CTX, U]): ContextReader[CTX, U] = ???
+
+extension [CTX, T](nested: ContextReader[CTX, ContextReader[CTX, T]])
+  def join: ContextReader[CTX, T] = ???
+```
+
+<details markdown="1">
+<summary>解答例</summary>
+
+`join` は「外側を実行して得た内側を、同じコンテキストでもう一度実行する」だけです。`bind` は `transform` と `join` の組み合わせになります。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```scala
+extension [CTX, T](nested: ContextReader[CTX, ContextReader[CTX, T]])
+  def join: ContextReader[CTX, T] = ContextReader(ctx => nested.runWith(ctx).runWith(ctx))
+
+extension [CTX, T](reader: ContextReader[CTX, T])
+  def transform[U](f: T => U): ContextReader[CTX, U] = ContextReader(ctx => f(reader.runWith(ctx)))
+  def bind[U](f: T => ContextReader[CTX, U]): ContextReader[CTX, U] = reader.transform(f).join
+```
+
+</details>
+
 ## この章で書いたコード
 
 - `apps/scala/zettai/src/main/scala/zettai/domain/errors/Errors.scala`

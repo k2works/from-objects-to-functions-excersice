@@ -397,6 +397,161 @@ TOTAL   126 regions / 99.21%   18 functions / 100.00%   81 lines / 100.00%
 
 次の章では HTTP を扱います。**所有権に最初に当たる章**になるはずです。
 
+## 演習問題
+
+原著『From Objects to Functions』の邦訳『Kotlinによる関数型プログラミング入門』（以下、書籍）1.7 節の演習問題です。テーマはユーザーストーリーとプロパティテストです。
+
+- 問題文は書籍の要約です。書籍のシグネチャとテストコードは Kotlin で書かれているので、Rust に置き換えて載せています（`todo!()` の箇所が演習で書く部分です）
+- 開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります（Kotlin）
+- 「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です
+- 各演習の末尾の「解答例」は折りたたんであり、クリックすると開きます。まず自分で解いてから開いてください
+
+### 演習 1.1: 食料品のイベントストーミング
+
+- 小さな食料品店で買い物をするときに起こりうる出来事を、付箋に書き出します（例：「客が入店した」「客が何かを尋ねた」）。
+- 付箋をおおまかな時系列に並べ、関連するものをグループにまとめます。
+- 各イベントを引き起こすもの（トリガー）を特定します。
+- そのうえで、セルフレジのアプリケーションをどう設計するかを考えます。
+
+<details markdown="1">
+<summary>解答例</summary>
+
+正解は 1 つではありません。ここでは一例を示します。
+
+- 出来事（過去形で書きます）：客が入店した、かごを取った、商品をかごに入れた、商品を棚に戻した、店員に質問した、レジに並んだ、商品をスキャンした、割引が適用された、合計金額が表示された、支払いが済んだ、レシートを受け取った、退店した。
+- グループ：入店と商品選び／会計／退店の 3 つに分けると、会計の出来事が 1 か所にまとまります。
+- トリガー：客の操作（スキャン・支払い）、機器（スキャナ・決済端末）、店の決まり（プロモーション・タイムセール）。
+- セルフレジの設計：客の操作をコマンド（商品をスキャンする・取り消す・支払う）にし、コマンドが出来事（商品がスキャンされた・割引が適用された・支払いが済んだ）を生みます。会計の状態（スキャン中・支払い待ち・支払い済み）は出来事を順に畳み込んで求めます。本連載の Zettai と同じ形です。
+
+</details>
+
+### 演習 1.2: TDD でディスカウント
+
+- 厳密な TDD でレジのロジックを書きます。`CashRegister` を作ります。
+- 作るときに、その日の価格とプロモーションのリストを受け取ります。
+  - 価格：品名から価格へのマップです。例 `[milk: 1.5, bread: 0.9]`
+  - プロモーション：品名から割引へのマップです。例 `[milk: "3x2", eggs: "8x6"]`
+  - プロモーションの種類は「MxN」の 1 種類だけです（N 個分の料金で M 個受け取れます）。
+- 目標は、品物リストの合計を計算するメソッド `checkout` を実装することです。
+
+```text
+["milk","milk","milk"] tot price = 3.0
+```
+
+- テストには、固定値ではなくランダムな値を使ってみてください。
+
+<details markdown="1">
+<summary>解答例</summary>
+
+品物を品名ごとに数え、プロモーションがあれば「M 個ごとに N 個分」で払う個数を求めます。乱数には `rand` クレート（dev-dependencies）を使います。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```rust
+use std::collections::HashMap;
+
+pub struct CashRegister {
+    prices: HashMap<String, f64>,
+    promotions: HashMap<String, String>,
+}
+
+impl CashRegister {
+    pub fn new(prices: HashMap<String, f64>, promotions: HashMap<String, String>) -> Self {
+        CashRegister { prices, promotions }
+    }
+
+    pub fn checkout(&self, items: &[&str]) -> f64 {
+        let counts = items.iter().fold(HashMap::new(), |mut counts, item| {
+            *counts.entry(*item).or_insert(0u32) += 1;
+            counts
+        });
+        counts.into_iter().map(|(item, qty)| self.price_for(item, qty)).sum()
+    }
+
+    fn price_for(&self, item: &str, qty: u32) -> f64 {
+        let unit_price = self.prices[item];
+        let paid_qty = match self.promotions.get(item) {
+            Some(promotion) => {
+                let (m, n) = parse_promotion(promotion);
+                (qty / m) * n + qty % m
+            }
+            None => qty,
+        };
+        unit_price * paid_qty as f64
+    }
+}
+
+fn parse_promotion(promotion: &str) -> (u32, u32) {
+    let (m, n) = promotion.split_once('x').expect("MxN の形で書く");
+    (m.parse().expect("M は数"), n.parse().expect("N は数"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn register() -> CashRegister {
+        CashRegister::new(
+            HashMap::from([("milk".to_string(), 1.5), ("bread".to_string(), 0.9)]),
+            HashMap::from([("milk".to_string(), "3x2".to_string())]),
+        )
+    }
+
+    #[test]
+    fn three_milks_cost_two() {
+        assert_eq!(register().checkout(&["milk"; 3]), 3.0);
+    }
+
+    #[test]
+    fn items_without_promotion_cost_price_times_quantity() {
+        for _ in 0..100 {
+            let qty: u32 = rand::random_range(0..50);
+            let items = vec!["bread"; qty as usize];
+            assert_eq!(register().checkout(&items), 0.9 * qty as f64);
+        }
+    }
+
+    #[test]
+    fn mxn_promotion_charges_n_for_every_m_items() {
+        for _ in 0..100 {
+            let groups: u32 = rand::random_range(0..10);
+            let rest: u32 = rand::random_range(0..3);
+            let items = vec!["milk"; (groups * 3 + rest) as usize];
+            assert_eq!(register().checkout(&items), 1.5 * (groups * 2 + rest) as f64);
+        }
+    }
+}
+```
+
+</details>
+
+### 演習 1.3: 1 を加算するテスト
+
+- 加算のテストをテストスイートに追加します。
+- ある範囲内のランダムな整数を 2 つ用意し、小さい方に 1 を繰り返し加算すると、いずれ大きい方と等しくなることを確かめます（プロパティテスト）。
+
+<details markdown="1">
+<summary>解答例</summary>
+
+小さい方から 1 ずつ増やす列を `successors` で作り、大きい方に届いた値を確かめます。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```rust
+#[test]
+fn adding_one_repeatedly_reaches_the_bigger_number() {
+    for _ in 0..100 {
+        let a: i32 = rand::random_range(0..1000);
+        let b: i32 = rand::random_range(0..1000);
+        let (low, high) = (a.min(b), a.max(b));
+        let reached = std::iter::successors(Some(low), |n| Some(n + 1)).find(|&n| n >= high);
+        assert_eq!(reached, Some(high));
+    }
+}
+```
+
+</details>
+
 ---
 
 ## この章で書いたコード

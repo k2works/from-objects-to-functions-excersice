@@ -297,6 +297,205 @@ defect は、ハブも web も捕まえません。最外周の `node:http` へ�
 | 失敗の値の型 | 自作する（`_tag` を持つ型の和）。`Data.TaggedError` は、比べて採らなかった |
 | HTTP の状態との対応 | 自作する |
 
+## 演習問題
+
+書籍『Kotlinによる関数型プログラミング入門』7.6 節の演習問題です。テーマはファンクタとエラーです。
+
+- 問題文は書籍の要約です。書籍のシグネチャとテストコードは Kotlin で書かれているので、TypeScript（Effect と vitest）に置き換えて載せています（`TODO` の例外を投げている箇所が演習で書く部分です）
+- 開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります（Kotlin）
+- 「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です
+- 各演習の末尾の「解答例」は折りたたんであり、クリックすると開きます。まず自分で解いてから開いてください
+
+> **本連載の実装との対応**: 書籍は失敗を自作の `Outcome` で表します。本連載の TypeScript FP 版は Effect の `Result` を使っています（第 7 章）。書籍の `transform` は `Result.map`、`onFailure` は `Result.isFailure` での早期 `return`、`recover` は `Result.getOrElse` にあたります。`Holder` は本連載には出てきません。上の `Holder` は `map` だけを持つ最小の形です。
+
+### 演習 7.1: ファンクタを結合する
+
+- 書籍の本文で作った、値を 1 つだけ保持する単純なファンクタ `Holder` に操作を追加します。
+- `combine` は 2 引数の関数を受け取り、2 つの `Holder` を結合します。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```typescript
+interface Holder<T> {
+  readonly value: T
+}
+
+export const map = <T, U>(holder: Holder<T>, f: (value: T) => U): Holder<U> => ({ value: f(holder.value) })
+
+export const combine = <T>(holder: Holder<T>, other: Holder<T>, f: (a: T, b: T) => T): Holder<T> => {
+  throw new Error("TODO")
+}
+```
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```typescript
+const h: Holder<string> = { value: "hello" }
+const w: Holder<string> = { value: "world" }
+combine(h, w, (a, b) => `${a} ${b}`) // { value: "hello world" }
+```
+
+- 発展：`Holder` を直接組み立てずに（`map` だけで）実装できるかを考えてみてください。
+
+<details markdown="1">
+<summary>解答例</summary>
+
+`map` で `other` の値を取り出し、自分の値と組み合わせます。`Holder` を直接作らずに済みます。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```typescript
+export const combine = <T>(holder: Holder<T>, other: Holder<T>, f: (a: T, b: T) => T): Holder<T> =>
+  map(other, (otherValue) => f(holder.value, otherValue))
+```
+
+</details>
+
+### 演習 7.2: ファンクタの規則を検証する
+
+- 書籍の本文では、`Holder` でファンクタの規則が成り立つことを確かめました。
+- 同じ規則を、ファンクタ `Outcome` について確かめます。
+- プロパティテストの考え方にならい、乱数で作った 1,000 個の値で各規則を確かめてください。
+
+<details markdown="1">
+<summary>解答例</summary>
+
+成功と失敗を乱数で混ぜた 1,000 個の `Result` で、恒等則と合成則を確かめます。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```typescript
+import { Result } from "effect"
+import { describe, expect, it } from "vitest"
+
+const outcomes: ReadonlyArray<Result.Result<number, string>> = Array.from({ length: 1000 }, (_, i) =>
+  Math.random() < 0.5 ? Result.succeed(Math.floor(Math.random() * 1_000_000)) : Result.fail(`error ${i}`)
+)
+const f = (n: number): number => n * 2
+const g = (n: number): string => `#${n}`
+
+describe("Result functor laws", () => {
+  it("identity law", () => {
+    outcomes.forEach((o) => expect(Result.map(o, (x) => x)).toEqual(o))
+  })
+
+  it("composition law", () => {
+    outcomes.forEach((o) => expect(Result.map(Result.map(o, f), g)).toEqual(Result.map(o, (x) => g(f(x)))))
+  })
+})
+```
+
+</details>
+
+### 演習 7.3: 失敗を変換する
+
+- 成功側の型を変える `Result.map` と同じように、失敗側の型を別の型に変換する関数 `transformFailure` を定義します。Effect の `Result.mapError` と同じものなので、使わずに書いてみてください。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```typescript
+export const transformFailure = <A, E, F>(
+  outcome: Result.Result<A, E>,
+  f: (error: E) => F
+): Result.Result<A, F> => {
+  throw new Error("TODO")
+}
+```
+
+- 用途は、決まった型のエラーを返したい関数の中で、別の種類のエラーを返す関数を使う場面です。例えば `sendEmail` の中で、次のように変換できます。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```typescript
+const sendEmail = (fileName: string): Result.Result<void, EmailError> => {
+  const text = transformFailure(readFile(fileName), (e) => new EmailError(e.msg))
+  if (Result.isFailure(text)) return Result.fail(text.failure)
+  return sendTextByEmail(text.success)
+}
+
+class FileError {
+  constructor(readonly msg: string) {}
+}
+class EmailError {
+  constructor(readonly msg: string) {}
+}
+declare const readFile: (fileName: string) => Result.Result<string, FileError>
+declare const sendTextByEmail: (text: string) => Result.Result<void, EmailError>
+```
+
+<details markdown="1">
+<summary>解答例</summary>
+
+成功はそのまま返し、失敗だけ `f` でエラーを変換します。Effect の `Result.mapError` と同じ働きです。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```typescript
+export const transformFailure = <A, E, F>(
+  outcome: Result.Result<A, E>,
+  f: (error: E) => F
+): Result.Result<A, F> =>
+  Result.isFailure(outcome) ? Result.fail(f(outcome.failure)) : Result.succeed(outcome.success)
+```
+
+</details>
+
+### 演習 7.4: 例外を捕捉する
+
+- 例外を失敗（`Result.fail`）に変換する try-catch 用の関数 `tryAndCatch` を作ります。下の `parseIsoDate` は、`YYYY-MM-DD` でない文字列で例外を投げる日付の読み取り関数とします（JavaScript の `Date` は多くの形式を受け付けて例外を投げないため）。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```typescript
+class ThrowableError {
+  constructor(readonly t: unknown) {}
+  get msg(): string {
+    return this.t instanceof Error ? this.t.message : String(this.t)
+  }
+}
+
+export const tryAndCatch = <T>(block: () => T): Result.Result<T, ThrowableError> => {
+  throw new Error("TODO")
+}
+```
+
+- 次のコードが動くように実装してください。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```typescript
+const todayGreetings = (dateString: string): string =>
+  pipe(
+    tryAndCatch(() => parseIsoDate(dateString)),
+    Result.map((date) => `Today is ${date}`),
+    Result.getOrElse((e) => `Error parsing the date ${e.msg}`)
+  )
+
+console.log(todayGreetings("12/3/2020")) // Error...
+console.log(todayGreetings("2020-03-12")) // Today is...
+```
+
+<details markdown="1">
+<summary>解答例</summary>
+
+`block` を try で囲み、例外を `ThrowableError` の失敗に包みます。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```typescript
+export const tryAndCatch = <T>(block: () => T): Result.Result<T, ThrowableError> => {
+  try {
+    return Result.succeed(block())
+  } catch (t) {
+    return Result.fail(new ThrowableError(t))
+  }
+}
+```
+
+Effect の `Result.try` でも同じことができます。
+
+</details>
+
 ## この章で書いたコード
 
 - `apps/typescript-fp/zettai/zettai-step5-errors/src/domain/`（`errors.ts`、`handle.ts`、`hub.ts`）

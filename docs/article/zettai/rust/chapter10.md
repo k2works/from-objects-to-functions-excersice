@@ -263,6 +263,258 @@ pub fn summary_in_transaction(
 
 次の章で、複数のエラーをまとめて返します。
 
+## 演習問題
+
+書籍『Kotlinによる関数型プログラミング入門』第 10 章の演習問題です。
+
+- 問題文は書籍の要約です。書籍のシグネチャとテストコードは Kotlin で書かれているので、Rust に置き換えて載せています（`todo!()` の箇所が演習で書く部分です）
+- 開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります（Kotlin）
+- 「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です
+- 各演習の末尾の「解答例」は折りたたんであり、クリックすると開きます。まず自分で解いてから開いてください
+
+※ 書籍の写真には、この章の節番号（「10.x 演習問題」）と冒頭のテーマ説明が写っていませんでした。
+
+> **本連載の実装との対応**: 演習 10.2 は、演習 9.2 で作った `ContextReader` を使います。演習 10.1 の `Logger` は、第 12 章の構造化ログとは別物です。
+
+### 演習 10.1: Logger モナド
+
+- 書籍の本文では、ファンクタ `TaggedValue` は、タグの型がモノイドのインスタンスを持たない限りモナドにならないことを確かめました。
+- タグの列挙型を、操作ログとして使う文字列のリストに置き換えた、似たものを考えます。
+- `Logger` モナドを実装し、モナド則を満たすことを確かめるテストを追加します。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```rust
+#[derive(Debug, PartialEq)]
+pub struct Logger<T> {
+    pub value: T,
+    pub log: Vec<String>,
+}
+
+impl<T> Logger<T> {
+    pub fn transform<U>(self, f: impl FnOnce(T) -> U) -> Logger<U> {
+        todo!()
+    }
+
+    pub fn bind<U>(self, f: impl FnOnce(T) -> Logger<U>) -> Logger<U> {
+        todo!()
+    }
+}
+```
+
+<details markdown="1">
+<summary>解答例</summary>
+
+ログは文字列の `Vec`（連結を結合とし、空の `Vec` を単位元とするモノイド）なので、`bind` で 2 つのログをつなげられます。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```rust
+impl<T> Logger<T> {
+    pub fn pure(value: T) -> Logger<T> {
+        Logger { value, log: Vec::new() }
+    }
+
+    pub fn transform<U>(self, f: impl FnOnce(T) -> U) -> Logger<U> {
+        Logger { value: f(self.value), log: self.log }
+    }
+
+    pub fn bind<U>(self, f: impl FnOnce(T) -> Logger<U>) -> Logger<U> {
+        let next = f(self.value);
+        let mut log = self.log;
+        log.extend(next.log);
+        Logger { value: next.value, log }
+    }
+}
+
+#[cfg(test)]
+mod logger_laws {
+    use super::*;
+
+    fn f(x: i64) -> Logger<i64> {
+        Logger { value: x.wrapping_add(1), log: vec![format!("added 1 to {x}")] }
+    }
+
+    fn g(x: i64) -> Logger<String> {
+        Logger { value: format!("#{x}"), log: vec![format!("formatted {x}")] }
+    }
+
+    fn start(x: i64) -> Logger<i64> {
+        Logger { value: x, log: vec!["start".to_string()] }
+    }
+
+    #[test]
+    fn left_identity() {
+        for _ in 0..1000 {
+            let x: i64 = rand::random();
+            assert_eq!(Logger::pure(x).bind(f), f(x));
+        }
+    }
+
+    #[test]
+    fn right_identity() {
+        for _ in 0..1000 {
+            let x: i64 = rand::random();
+            assert_eq!(start(x).bind(Logger::pure), start(x));
+        }
+    }
+
+    #[test]
+    fn associativity() {
+        for _ in 0..1000 {
+            let x: i64 = rand::random();
+            assert_eq!(start(x).bind(f).bind(g), start(x).bind(|y| f(y).bind(g)));
+        }
+    }
+}
+```
+
+</details>
+
+### 演習 10.2: Console モナド
+
+- 任意のストリームに読み書きするメソッドを持つインタフェース `ConsoleContext` を考えます。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```rust
+pub trait ConsoleContext {
+    fn print_line(&self, msg: &str) -> String;
+    fn read_line(&self) -> String;
+}
+```
+
+- `ConsoleContext` を実装する `SystemConsole` を作り、次のプログラムが動くようにします。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```rust
+fn context_println(msg: &str) -> ContextReader<dyn ConsoleContext, String> {
+    let msg = msg.to_string();
+    ContextReader::<dyn ConsoleContext, String>::new(move |ctx| ctx.print_line(&msg))
+}
+
+fn context_readln() -> ContextReader<dyn ConsoleContext, String> {
+    ContextReader::<dyn ConsoleContext, String>::new(|ctx| ctx.read_line())
+}
+
+fn main() {
+    context_println("Hello, what's your name?")
+        .bind(|_| context_readln())
+        .bind(|name| context_println(&format!("Hello, {name}")))
+        .run_with(&SystemConsole);
+}
+```
+
+- コマンドラインで動くことを確かめます。
+- 書籍は `System.setOut()` と `System.setIn()` で標準入出力を差し替えてテストします。Rust では、メモリ上のバッファに読み書きする `ConsoleContext` の実装を別に作り、ユニットテストを書きます。
+
+<details markdown="1">
+<summary>解答例</summary>
+
+`SystemConsole` は標準入出力に読み書きします。テスト用には、入力を先に渡しておき、出力をためる `BufferConsole` を作ります。プログラムは関数に切り出し、`main` とテストの両方から呼びます。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```rust
+use std::cell::RefCell;
+use std::collections::VecDeque;
+
+pub struct SystemConsole;
+
+impl ConsoleContext for SystemConsole {
+    fn print_line(&self, msg: &str) -> String {
+        println!("{msg}");
+        msg.to_string()
+    }
+
+    fn read_line(&self) -> String {
+        let mut line = String::new();
+        std::io::stdin().read_line(&mut line).expect("標準入力を読めない");
+        line.trim_end().to_string()
+    }
+}
+
+pub struct BufferConsole {
+    inputs: RefCell<VecDeque<String>>,
+    pub printed: RefCell<Vec<String>>,
+}
+
+impl BufferConsole {
+    pub fn new(inputs: &[&str]) -> Self {
+        BufferConsole {
+            inputs: RefCell::new(inputs.iter().map(|s| s.to_string()).collect()),
+            printed: RefCell::new(Vec::new()),
+        }
+    }
+}
+
+impl ConsoleContext for BufferConsole {
+    fn print_line(&self, msg: &str) -> String {
+        self.printed.borrow_mut().push(msg.to_string());
+        msg.to_string()
+    }
+
+    fn read_line(&self) -> String {
+        self.inputs.borrow_mut().pop_front().unwrap_or_default()
+    }
+}
+
+fn greeting_program() -> ContextReader<dyn ConsoleContext, String> {
+    context_println("Hello, what's your name?")
+        .bind(|_| context_readln())
+        .bind(|name| context_println(&format!("Hello, {name}")))
+}
+
+fn main() {
+    greeting_program().run_with(&SystemConsole);
+}
+
+#[test]
+fn greets_the_user_by_name() {
+    let console = BufferConsole::new(&["Uberto"]);
+    greeting_program().run_with(&console);
+    assert_eq!(*console.printed.borrow(), vec!["Hello, what's your name?", "Hello, Uberto"]);
+}
+```
+
+</details>
+
+### 演習 10.3: Console モナドを用いた逆ポーランド記法計算機
+
+- 第 2 章の演習 2.3 で作った逆ポーランド記法の計算機を、入出力の管理に `ConsoleContext` を使う形で実装し直します。
+- ボーナス：内部のループを再帰で書き、続けて新しい計算をするかをユーザに尋ねられるようにします。
+
+<details markdown="1">
+<summary>解答例</summary>
+
+1 回分の計算を `ContextReader` で組み、続けるかどうかの答えで自分自身を呼び直します。再帰の呼び出しはクロージャの中にあるので、実行するまで評価されません。演習 2.3 の `calc` と演習 10.2 の `BufferConsole` を使います。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```rust
+fn calculator_program() -> ContextReader<dyn ConsoleContext, String> {
+    context_println("Enter an RPN expression:")
+        .bind(|_| context_readln())
+        .bind(|expression| context_println(&format!("Result: {}", calc(&expression))))
+        .bind(|_| context_println("Another calculation? (y/n)"))
+        .bind(|_| context_readln())
+        .bind(|answer| if answer == "y" { calculator_program() } else { context_println("Bye") })
+}
+
+#[test]
+fn runs_calculations_until_the_user_stops() {
+    let console = BufferConsole::new(&["4 5 +", "y", "6 2 /", "n"]);
+    calculator_program().run_with(&console);
+    let printed = console.printed.borrow();
+    let results: Vec<&String> = printed.iter().filter(|line| line.starts_with("Result")).collect();
+    assert_eq!(results, vec!["Result: 9", "Result: 3"]);
+    assert_eq!(printed.last().map(String::as_str), Some("Bye"));
+}
+```
+
+</details>
+
 ---
 
 ## この章で書いたコード

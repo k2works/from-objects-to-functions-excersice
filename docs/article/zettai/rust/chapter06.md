@@ -225,6 +225,198 @@ fn rejected(reason: Rejected) -> Reply {
 
 次の章で、失敗の表し方を作り直します。**`Result` は言語にあります。それでも判断は残るのでしょうか。**
 
+## 演習問題
+
+書籍『Kotlinによる関数型プログラミング入門』6.8 節の演習問題です。テーマは関数型プログラミングにおける有限ステートマシンです。
+
+- 問題文は書籍の要約です。書籍のシグネチャとテストコードは Kotlin で書かれているので、Rust に置き換えて載せています（`todo!()` の箇所が演習で書く部分です）
+- 開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります（Kotlin）
+- 「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です
+- 各演習の末尾の「解答例」は折りたたんであり、クリックすると開きます。まず自分で解いてから開いてください
+
+### 演習 6.1: ステートマシンとしてエレベータをモデル化する
+
+- エレベータを表す単純なステートマシンを実装します。コマンドと状態を定義してください。
+  - コマンド：エレベータを呼ぶボタン、エレベータ内の階指定ボタンなど、ユーザの操作を表します（例：`CallElevator`）。
+  - 状態：「x 階でドアが開いている」「y 階へ移動中」のような形です（例：`ElevatorTraveling`、`ElevatorWaitingAtFloor`）。
+- この段階ではイベントを使わず、現在の状態を保存するだけにします。
+- コマンドハンドラは、状態（例：`ElevatorTraveling`）とコマンドを受け取り、新しい状態（例：`ElevatorWaitingAtFloor`）を返す関数です。
+- コマンドが期待どおりに動くことを確かめるテストを書きます。
+
+※ 書籍の写真では 1 行目の右端（「コマンドと状態を定義する必要があります」付近）が一部切れていましたが、文意は読み取れました。
+
+<details markdown="1">
+<summary>解答例</summary>
+
+状態とコマンドを列挙型で表し、コマンドハンドラは「状態 × コマンド → 新しい状態」の関数にします。到着はセンサーから届くコマンドとして扱いました。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```rust
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum ElevatorCommand {
+    CallElevator(i32),
+    SelectFloor(i32),
+    ArriveAtDestination,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum ElevatorState {
+    WaitingAtFloor(i32),
+    Traveling { from: i32, to: i32 },
+}
+
+use ElevatorCommand::*;
+use ElevatorState::*;
+
+pub fn handle(state: ElevatorState, command: ElevatorCommand) -> ElevatorState {
+    match (state, command) {
+        (WaitingAtFloor(floor), CallElevator(target) | SelectFloor(target)) => move_or_stay(floor, target),
+        (WaitingAtFloor(_), ArriveAtDestination) => state,
+        (Traveling { to, .. }, ArriveAtDestination) => WaitingAtFloor(to),
+        (Traveling { .. }, _) => state,
+    }
+}
+
+fn move_or_stay(current: i32, target: i32) -> ElevatorState {
+    if current == target { WaitingAtFloor(current) } else { Traveling { from: current, to: target } }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn calling_the_elevator_makes_it_travel() {
+        assert_eq!(handle(WaitingAtFloor(0), CallElevator(3)), Traveling { from: 0, to: 3 });
+    }
+
+    #[test]
+    fn calls_while_traveling_are_ignored() {
+        assert_eq!(handle(Traveling { from: 0, to: 3 }, SelectFloor(5)), Traveling { from: 0, to: 3 });
+    }
+
+    #[test]
+    fn a_full_trip_ends_waiting_at_the_selected_floor() {
+        let commands = [CallElevator(3), ArriveAtDestination, SelectFloor(1), ArriveAtDestination];
+        assert_eq!(commands.into_iter().fold(WaitingAtFloor(0), handle), WaitingAtFloor(1));
+    }
+}
+```
+
+</details>
+
+### 演習 6.2: イベントを使用してエレベータの状態を保持する
+
+- 演習 6.1 に続けて、状態の変化を表すイベント（例：「ボタンが押された」「エレベータが別の階へ移動した」）を追加します。
+- Zettai と同じ形（イベントを畳み込んで現在の状態を決め、コマンドハンドラがイベントを生成する）で、コマンドハンドラを実装します。
+
+<details markdown="1">
+<summary>解答例</summary>
+
+演習 6.1 の状態とコマンドはそのまま使い、イベントを足します。状態はイベントを畳み込んで求め、コマンドハンドラは状態を見てイベントを返します。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```rust
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum ElevatorEvent {
+    ButtonPressed(i32),
+    ElevatorDeparted { from: i32, to: i32 },
+    ElevatorArrived(i32),
+}
+
+use ElevatorEvent::*;
+
+pub fn combine(state: ElevatorState, event: &ElevatorEvent) -> ElevatorState {
+    match *event {
+        ButtonPressed(_) => state,
+        ElevatorDeparted { from, to } => Traveling { from, to },
+        ElevatorArrived(floor) => WaitingAtFloor(floor),
+    }
+}
+
+pub fn to_state(events: &[ElevatorEvent]) -> ElevatorState {
+    events.iter().fold(WaitingAtFloor(0), combine)
+}
+
+pub fn handle_command(events: &[ElevatorEvent], command: ElevatorCommand) -> Vec<ElevatorEvent> {
+    match (to_state(events), command) {
+        (WaitingAtFloor(floor), CallElevator(target) | SelectFloor(target)) => {
+            let mut new_events = vec![ButtonPressed(target)];
+            if floor != target {
+                new_events.push(ElevatorDeparted { from: floor, to: target });
+            }
+            new_events
+        }
+        (Traveling { to, .. }, ArriveAtDestination) => vec![ElevatorArrived(to)],
+        _ => vec![],
+    }
+}
+
+#[test]
+fn commands_produce_events_and_events_rebuild_the_state() {
+    let events = [CallElevator(3), ArriveAtDestination].into_iter().fold(vec![], |history, command| {
+        let new_events = handle_command(&history, command);
+        [history, new_events].concat()
+    });
+    assert_eq!(
+        events,
+        vec![ButtonPressed(3), ElevatorDeparted { from: 0, to: 3 }, ElevatorArrived(3)]
+    );
+    assert_eq!(to_state(&events), WaitingAtFloor(3));
+}
+```
+
+</details>
+
+### 演習 6.3: 故障状態を追加する
+
+- エレベータのステートマシンに「故障中」の状態を追加します。
+- 「エレベータ故障」イベントと、「エレベータを修理する」コマンドが必要です。
+- イベント・状態・コマンドがすべて一貫して動くことを確かめるテストを書きます。
+
+<details markdown="1">
+<summary>解答例</summary>
+
+列挙型に状態・イベント・コマンドを 1 つずつ足すと、`match` が網羅していない箇所をコンパイラが教えてくれます。演習 6.1・6.2 の定義に、次の差分を加えます。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```rust
+// 列挙型に追加する
+// ElevatorState::OutOfOrder(i32)
+// ElevatorEvent::ElevatorBroke(i32)、ElevatorEvent::ElevatorRepaired(i32)
+// ElevatorCommand::ReportBreakdown、ElevatorCommand::RepairElevator
+
+// combine に追加する分岐
+ElevatorBroke(floor) => OutOfOrder(floor),
+ElevatorRepaired(floor) => WaitingAtFloor(floor),
+
+// handle_command に追加する分岐（`_ => vec![]` より前に置く）
+(WaitingAtFloor(floor), ReportBreakdown) => vec![ElevatorBroke(floor)],
+(Traveling { from, .. }, ReportBreakdown) => vec![ElevatorBroke(from)],
+(OutOfOrder(floor), RepairElevator) => vec![ElevatorRepaired(floor)],
+(OutOfOrder(_), _) => vec![],
+```
+
+テストでは「故障中はどのコマンドも無視される」「修理すると同じ階で待機に戻る」を確かめます。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```rust
+#[test]
+fn a_broken_elevator_ignores_calls_until_repaired() {
+    let history = vec![ElevatorBroke(2)];
+    assert_eq!(to_state(&history), OutOfOrder(2));
+    assert_eq!(handle_command(&history, CallElevator(5)), vec![]);
+    let repaired = [history.clone(), handle_command(&history, RepairElevator)].concat();
+    assert_eq!(to_state(&repaired), WaitingAtFloor(2));
+}
+```
+
+</details>
+
 ---
 
 ## この章で書いたコード

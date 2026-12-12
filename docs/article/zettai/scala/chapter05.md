@@ -275,6 +275,199 @@ Kotlin FP 版では、`andThen` と `identity` を自分で書き、法則はテ
 
 次章では、命令を実行して出来事を生成します。出来事の列が正しいかをコマンドが検証し、状態遷移を `enum` で表します。
 
+## 演習問題
+
+書籍『Kotlinによる関数型プログラミング入門』5.7 節の演習問題です。再帰・畳み込み・ユニオン型・モノイドを 1 つずつ扱います。
+
+- 問題文は書籍の要約です。書籍のシグネチャとテストコードは Kotlin で書かれているので、Scala 3 に置き換えて載せています（`???` の箇所が演習で書く部分です）
+- 開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります（Kotlin）
+- 「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です
+- 各演習の末尾の「解答例」は折りたたんであり、クリックすると開きます。まず自分で解いてから開いてください
+
+### 演習 5.1: 再帰
+
+- コラッツ予想の数列を、再帰で生成します。
+  - 1 より大きい正の整数 n から始めます。
+  - n が偶数なら 2 で割り、奇数なら 3 倍して 1 を足します。これを繰り返します。
+  - 予想では、どの数から始めても最終的に 1 に到達します（例：`6 -> 3 -> 10 -> 5 -> 16 -> 8 -> 4 -> 2 -> 1`）。
+- 次の `???` を実装してください。実装できたら `@tailrec` を付け、末尾再帰になっていることをコンパイラに確かめさせてください（書籍の Kotlin の `tailrec` にあたります）。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```scala
+extension (n: Int) def collatz: List[Int] = collatzR(Nil, n)
+
+def collatzR(acc: List[Int], x: Int): List[Int] = ???
+```
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```scala
+assertEquals(13.collatz, List(13, 40, 20, 10, 5, 16, 8, 4, 2, 1))
+assertEquals(8.collatz, List(8, 4, 2, 1))
+```
+
+<details markdown="1">
+<summary>解答例</summary>
+
+今の値をリストの先頭に積み、1 に着いたら逆順にして返します。最後の呼び出しが自分自身なので `@tailrec` が通ります。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```scala
+import scala.annotation.tailrec
+
+@tailrec
+def collatzR(acc: List[Int], x: Int): List[Int] =
+  if x == 1 then (1 :: acc).reverse
+  else if x % 2 == 0 then collatzR(x :: acc, x / 2)
+  else collatzR(x :: acc, x * 3 + 1)
+```
+
+</details>
+
+### 演習 5.2: 畳み込み
+
+- `fold` を使い、エレベータの移動方向のイベントのリストから現在の階を計算します。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```scala
+final case class Elevator(floor: Int)
+
+enum Direction:
+  case Up, Down
+```
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```scala
+import Direction.*
+
+val values = List(Up, Up, Down, Up, Down, Down, Up, Up, Up, Down)
+val tot = values.foldLeft(Elevator(0)) { (elevator, direction) =>
+  ??? // implement this
+}
+assertEquals(tot, Elevator(2))
+```
+
+<details markdown="1">
+<summary>解答例</summary>
+
+方向ごとに階を 1 つ増減した新しい `Elevator` を返します。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```scala
+val tot = values.foldLeft(Elevator(0)) { (elevator, direction) =>
+  direction match
+    case Up   => Elevator(elevator.floor + 1)
+    case Down => Elevator(elevator.floor - 1)
+}
+```
+
+</details>
+
+### 演習 5.3: ユニオン型
+
+- `enum` のケースを状態として使い（書籍は Kotlin のシールドクラス）、JSON 文字列から不要なスペースを取り除きます。
+- 引用符の内側のスペースは残し、それ以外のスペースはすべて取り除きます。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```scala
+enum JsonCompactor:
+  case InQuotes(jsonCompacted: String)
+  case OutQuotes(jsonCompacted: String)
+  case Escaped(jsonCompacted: String)
+
+  def compact(c: Char): JsonCompactor = ???
+```
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```scala
+val jsonText = """{ "my greetings" : "hello world! \"How are you?\"" }"""
+val expected = """{"my greetings":"hello world! \"How are you?\""}"""
+assertEquals(compactJson(jsonText), expected)
+```
+
+<details markdown="1">
+<summary>解答例</summary>
+
+引用符の外ではスペースを捨て、内側ではそのまま残します。バックスラッシュの次の 1 文字は、引用符でも文字列の終わりと見なしません。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```scala
+enum JsonCompactor:
+  case InQuotes(jsonCompacted: String)
+  case OutQuotes(jsonCompacted: String)
+  case Escaped(jsonCompacted: String)
+
+  def compact(c: Char): JsonCompactor = this match
+    case InQuotes(s) =>
+      c match
+        case '\\' => Escaped(s + c)
+        case '"'  => OutQuotes(s + c)
+        case _    => InQuotes(s + c)
+    case OutQuotes(s) =>
+      if c.isWhitespace then this
+      else if c == '"' then InQuotes(s + c)
+      else OutQuotes(s + c)
+    case Escaped(s) => InQuotes(s + c)
+
+  def result: String = this match
+    case InQuotes(s)  => s
+    case OutQuotes(s) => s
+    case Escaped(s)   => s
+
+def compactJson(json: String): String =
+  json.foldLeft(JsonCompactor.OutQuotes(""): JsonCompactor)(_.compact(_)).result
+```
+
+</details>
+
+### 演習 5.4: モノイド
+
+- ジェネリックなケースクラス `Monoid[T]` を作ります。単位元と結合用のラムダを受け取り、`T` のリストを畳み込めるようにします。
+- 次のテストを通してください。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```scala
+final case class Monoid[T](zero: T, combination: (T, T) => T):
+  def fold(list: List[T]): T = ???
+
+assertEquals(Monoid[Int](0, _ + _).fold(List(1, 2, 3, 4, 10)), 20)
+assertEquals(Monoid[String]("", _ + _).fold(List("My", "Fair", "Lady")), "MyFairLady")
+
+final case class Money(amount: Double):
+  def sum(other: Money): Money = Money(amount + other.amount)
+
+val zeroMoney = Money(0.0)
+assertEquals(
+  Monoid[Money](zeroMoney, _.sum(_)).fold(List(Money(2.1), Money(3.9), Money(4.0))),
+  Money(10.0)
+)
+```
+
+※ 書籍の Kotlin コードは `with` で `Monoid` を文脈に置き、リストの `fold()` を呼んでいます。Scala ではリストに標準の `fold` があって拡張メソッドが選ばれないので、`Monoid` のメソッドにしています。書籍のコードでは、2 つ目の `with` ブロックの閉じ括弧が 1 つ多く見えます。
+
+<details markdown="1">
+<summary>解答例</summary>
+
+単位元から始めて、結合の関数で畳み込みます。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```scala
+final case class Monoid[T](zero: T, combination: (T, T) => T):
+  def fold(list: List[T]): T = list.foldLeft(zero)(combination)
+```
+
+</details>
+
 ## この章で書いたコード
 
 - `apps/scala/zettai/src/main/scala/zettai/domain/events/Events.scala`

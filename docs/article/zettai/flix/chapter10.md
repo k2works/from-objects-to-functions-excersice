@@ -394,6 +394,201 @@ PostgreSQL の実装では、境界は 1 か所だけです。1 つの接続を�
 
 次章では、リスト名の変更を作ります。入力の誤りを最初の 1 つで止めず、すべてまとめて知らせるために、`Result` では足りない場面が出てきます。
 
+## 演習問題
+
+書籍『Kotlinによる関数型プログラミング入門』第 10 章の演習問題です。
+
+- 問題文は書籍の要約です。書籍のシグネチャとテストコードは Kotlin で書かれているので、Flix に置き換えて載せています（`???` の箇所が演習で書く部分です）
+- 開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります（Kotlin）
+- 「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です
+- 各演習の末尾の「解答例」は折りたたんであり、クリックすると開きます。まず自分で解いてから開いてください
+
+※ 書籍の写真には、この章の節番号（「10.x 演習問題」）と冒頭のテーマ説明が写っていませんでした。
+
+> **本連載の実装との対応**: 演習 10.2 は、演習 9.2 で作った `ContextReader` を使います。`bind` の名前は演習 10.1 の `bindLogger` と分けています。演習 10.1 の `Logger` は、第 12 章の標準の `Logger` 効果とは別物です。
+
+### 演習 10.1: Logger モナド
+
+- 書籍の本文では、ファンクタ `TaggedValue` は、タグの型がモノイドのインスタンスを持たない限りモナドにならないことを確かめました。
+- タグの列挙型を、操作ログとして使う文字列のリストに置き換えた、似たものを考えます。
+- `Logger` モナドを実装し、モナド則を満たすことを確かめるテストを追加します。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```flix
+enum Logger[t] with Eq, ToString {
+    case Logger(t, List[String])
+}
+
+def transform(f: t -> u, logger: Logger[t]): Logger[u] = ???
+
+def bindLogger(f: t -> Logger[u], logger: Logger[t]): Logger[u] = ???
+```
+
+<details markdown="1">
+<summary>解答例</summary>
+
+ログは文字列のリスト（連結を結合とし、空リストを単位元とするモノイド）なので、`bindLogger` で 2 つのログをつなげられます。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```flix
+def pureLogger(value: t): Logger[t] = Logger.Logger(value, Nil)
+
+def transform(f: t -> u, logger: Logger[t]): Logger[u] = match logger {
+    case Logger.Logger(value, log) => Logger.Logger(f(value), log)
+}
+
+def bindLogger(f: t -> Logger[u], logger: Logger[t]): Logger[u] = match logger {
+    case Logger.Logger(value, log) => match f(value) {
+        case Logger.Logger(next, nextLog) => Logger.Logger(next, log ::: nextLog)
+    }
+}
+
+def addOne(x: Int64): Logger[Int64] = Logger.Logger(x + 1i64, List#{"added 1 to ${x}"})
+
+def format(x: Int64): Logger[String] = Logger.Logger("#${x}", List#{"formatted ${x}"})
+
+def start(x: Int64): Logger[Int64] = Logger.Logger(x, List#{"start"})
+
+def forRandomValues(check: Int64 -> Unit \ Assert): Unit \ Assert =
+    Math.Random.runWithSeed(42i64, () -> List.forEach(_ -> check(Math.Random.randomInt64()), List.range(0, 1000)))
+
+@Test
+def loggerLeftIdentity(): Unit \ Assert =
+    forRandomValues(x -> Assert.assertEq(expected = addOne(x), pureLogger(x) |> bindLogger(addOne)))
+
+@Test
+def loggerRightIdentity(): Unit \ Assert =
+    forRandomValues(x -> Assert.assertEq(expected = start(x), start(x) |> bindLogger(pureLogger)))
+
+@Test
+def loggerAssociativity(): Unit \ Assert =
+    forRandomValues(x -> Assert.assertEq(
+        expected = start(x) |> bindLogger(y -> addOne(y) |> bindLogger(format)),
+        start(x) |> bindLogger(addOne) |> bindLogger(format)))
+```
+
+</details>
+
+### 演習 10.2: Console モナド
+
+- 任意のストリームに読み書きするメソッドを持つインタフェース `ConsoleContext` を考えます。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```flix
+type alias ConsoleContext = {
+    printLine = String -> String \ IO,
+    readLine = Unit -> String \ IO
+}
+```
+
+- `ConsoleContext` を実装する `SystemConsole` を作り、次のプログラムが動くようにします。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```flix
+def contextPrintln(msg: String): ContextReader[ConsoleContext, String] =
+    ContextReader.ContextReader(ctx -> ctx#printLine(msg))
+
+def contextReadln(): ContextReader[ConsoleContext, String] =
+    ContextReader.ContextReader(ctx -> ctx#readLine())
+
+def main(): Unit \ IO = {
+    discard contextPrintln("Hello, what's your name?")
+        |> bind(_ -> contextReadln())
+        |> bind(name -> contextPrintln("Hello, ${name}"))
+        |> runWith(systemConsole());
+    ()
+}
+```
+
+- コマンドラインで動くことを確かめます。
+- 書籍は `System.setOut()` と `System.setIn()` で標準入出力を差し替えてテストします。Flix では、メモリ上のリストに読み書きする `ConsoleContext` のレコードを別に作り、ユニットテストを書きます。
+
+<details markdown="1">
+<summary>解答例</summary>
+
+`systemConsole` は標準入出力に読み書きするレコードです。テスト用には、入力の文字列から読み、出力を `StringBuilder` にためる `bufferConsole` を作ります。どちらも Java のオブジェクトを使うので、問題文の型どおり効果は `IO` です。プログラムは関数に切り出し、`main` とテストの両方から使います。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```flix
+import java.io.StringReader
+import java.lang.{StringBuilder, System}
+import java.util.Scanner
+
+def systemConsole(): ConsoleContext \ IO = {
+    let scanner = new Scanner(System.in);
+    {
+        printLine = msg -> { println(msg); msg },
+        readLine = () -> scanner.nextLine()
+    }
+}
+
+def bufferConsole(input: String, output: StringBuilder): ConsoleContext \ IO = {
+    let scanner = new Scanner(new StringReader(input));
+    {
+        printLine = msg -> { discard output.append("${msg}\n"); msg },
+        readLine = () -> scanner.nextLine()
+    }
+}
+
+def greetingProgram(): ContextReader[ConsoleContext, String] =
+    contextPrintln("Hello, what's your name?")
+        |> bind(_ -> contextReadln())
+        |> bind(name -> contextPrintln("Hello, ${name}"))
+
+def main(): Unit \ IO = {
+    discard greetingProgram() |> runWith(systemConsole());
+    ()
+}
+
+@Test
+def greetsTheUserByName(): Unit \ {Assert, IO} = {
+    let output = new StringBuilder();
+    discard greetingProgram() |> runWith(bufferConsole("Uberto\n", output));
+    Assert.assertEq(expected = "Hello, what's your name?\nHello, Uberto\n", output.toString())
+}
+```
+
+</details>
+
+### 演習 10.3: Console モナドを用いた逆ポーランド記法計算機
+
+- 第 2 章の演習 2.3 で作った逆ポーランド記法の計算機を、入出力の管理に `ConsoleContext` を使う形で実装し直します。
+- ボーナス：内部のループを再帰で書き、続けて新しい計算をするかをユーザに尋ねられるようにします。
+
+<details markdown="1">
+<summary>解答例</summary>
+
+1 回分の計算を `ContextReader` で組み、続けるかどうかの答えで自分自身を呼び直します。再帰の呼び出しはラムダの中にあるので、実行するまで評価されません。演習 2.3 の `calc` と演習 10.2 の `bufferConsole` を使います。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```flix
+def calculatorProgram(): ContextReader[ConsoleContext, String] =
+    contextPrintln("Enter an RPN expression:")
+        |> bind(_ -> contextReadln())
+        |> bind(expression -> contextPrintln("Result: ${calc(expression)}"))
+        |> bind(_ -> contextPrintln("Another calculation? (y/n)"))
+        |> bind(_ -> contextReadln())
+        |> bind(answer -> if (answer == "y") calculatorProgram() else contextPrintln("Bye"))
+
+@Test
+def runsCalculationsUntilTheUserStops(): Unit \ {Assert, IO} = {
+    let output = new StringBuilder();
+    discard calculatorProgram() |> runWith(bufferConsole("4 5 +\ny\n6 2 /\nn\n", output));
+    let lines = String.splitOn(substr = "\n", output.toString());
+    Assert.assertEq(expected = List#{"Result: 9.0", "Result: 3.0"},
+        List.filter(line -> String.startsWith(prefix = "Result", line), lines));
+    Assert.assertTrue(List.memberOf("Bye", lines))
+}
+```
+
+</details>
+
 ## この章で書いたコード
 
 - 文脈の効果とハンドラ: `apps/flix/zettai/src/Application.Process.flix`

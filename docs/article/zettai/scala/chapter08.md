@@ -231,6 +231,191 @@ final case class QueryHub(listRows: User => IO[List[ToDoListRow]])
 
 次章では、イベントストアを PostgreSQL に置き換えます。
 
+## 演習問題
+
+書籍『Kotlinによる関数型プログラミング入門』8.6 節の演習問題です。テーマは遅延シーケンスと射影です。
+
+- 問題文は書籍の要約です。書籍のシグネチャとテストコードは Kotlin で書かれているので、Scala 3 に置き換えて載せています（`???` の箇所が演習で書く部分です）
+- 開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります（Kotlin）
+- 「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です
+- 各演習の末尾の「解答例」は折りたたんであり、クリックすると開きます。まず自分で解いてから開いてください
+
+### 演習 8.1: 遅延計算機
+
+- 遅延評価の演習です。書籍は Kotlin の `Sequence` を使います。Scala では `Iterator` や `LazyList`、コレクションの `view` が遅延評価です。
+- 2 つの正の整数の間にあるすべての奇数について、その二乗の和を求めます。書籍には、次のような for ループによる非関数型の実装が載っています。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```scala
+extension (n: Long) def isOdd: Boolean = n % 2 != 0L
+
+def sumOfOddSquares(numbers: NumericRange.Inclusive[Long]): Long =
+  var tot = 0L
+  for i <- numbers do
+    if i.isOdd then tot += i * i
+  tot
+```
+
+- これを `List` で書き直すと、とても遅くなったり、メモリが足りなくなったりします。代わりに `view`（または `Iterator`）で実装し直してください。
+- 3 つの実装（for ループ、`List`、`view`）の性能を比べてもよいでしょう。ただし、for ループがやはり最速になりやすい点に注意してください。
+
+※ `sumOfOddSquares` の宣言行は書籍の写真の上端で切れており、引数リストが読めませんでした。本体の `numbers` から、範囲を表す引数があると考えられます。ここでは範囲を受け取る形にしています。
+
+<details markdown="1">
+<summary>解答例</summary>
+
+`view` を付けると、各要素は `filter`・`map`・`sum` を 1 つずつ流れ、途中のコレクションを作りません。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```scala
+def sumOfOddSquaresLazy(numbers: NumericRange.Inclusive[Long]): Long =
+  numbers.view.filter(_.isOdd).map(i => i * i).sum
+
+def sumOfOddSquaresList(numbers: NumericRange.Inclusive[Long]): Long =
+  numbers.toList.filter(_.isOdd).map(i => i * i).sum
+```
+
+`System.nanoTime()` で 3 つを比べると、`List` 版だけが途中で大きなリストを作ります。
+
+</details>
+
+### 演習 8.2: ステートフルな関数
+
+- 呼び出し可能なクラス `NextFunction` を作ります（Scala では関数型 `() => Option[T]` を継承して `apply` を実装します）。呼び出すたびにリストの次の要素を返す、ステートフルな関数として働きます。
+- ここでの「ステートフル」は、呼び出しをまたいで自分の状態（リスト内の現在位置）を覚えていることです。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```scala
+final case class NextFunction[T](list: List[T]) extends (() => Option[T]):
+  def apply(): Option[T] = ???
+```
+
+- 次のように使えるように実装してください。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```scala
+val names = List("Ann", "Bob", "Charlie", "Dorothy")
+val nextName = NextFunction(names)
+assertEquals(nextName(), Some("Ann"))
+assertEquals(nextName(), Some("Bob"))
+assertEquals(nextName(), Some("Charlie"))
+assertEquals(nextName(), Some("Dorothy"))
+assertEquals(nextName(), None)
+```
+
+※ 書籍の Kotlin コードでは `invoke()` の戻り値が `T` になっていますが、テストでは最後に `null` を返すため `T?` にする必要があります。ここでは最初から `Option[T]` にしています。
+
+<details markdown="1">
+<summary>解答例</summary>
+
+次に返す位置を、インスタンスの中の変数に持ちます。リストの外に出たら `lift` が `None` を返します。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```scala
+final case class NextFunction[T](list: List[T]) extends (() => Option[T]):
+  private var index = 0
+
+  def apply(): Option[T] =
+    val next = list.lift(index)
+    index += 1
+    next
+```
+
+</details>
+
+### 演習 8.3: エレベータの射影
+
+- 第 6 章の演習のエレベータの続きです。複数のエレベータが同時に動いている前提で、各エレベータの現在の状態を追う射影を作ります。
+- 射影の行は、次のような形になります。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```scala
+final case class ElevatorProjectionRow(elevatorId: Int, floor: Int, state: ElevatorState)
+```
+
+- エレベータのイベントに ID を含めるように変え、そのイベントを処理して射影を作ります。射影はエレベータごとに 1 行を持ち、Zettai と同じ形に従います。
+- イベントの永続化は要りません。次のインタフェースを実装すれば十分です。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```scala
+trait ElevatorProjection:
+  def allRows(): List[ElevatorProjectionRow]
+  def getRow(elevatorId: Int): Option[ElevatorProjectionRow]
+```
+
+- 射影が期待どおりに動くことを確かめるユニットテストを追加します。
+
+※ 書籍の Kotlin コードの `interface ElevatorProjection: {` には、余分なコロンが付いています。
+
+<details markdown="1">
+<summary>解答例</summary>
+
+イベントにエレベータの ID を持たせ、射影は ID ごとの行を更新します。まだ読んでいないイベントだけを処理する形は Zettai の射影と同じです。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```scala
+enum ElevatorEvent:
+  case Departed(elevatorId: Int, from: Int, to: Int)
+  case Arrived(elevatorId: Int, floor: Int)
+  case Broke(elevatorId: Int, floor: Int)
+
+enum ElevatorState:
+  case Waiting, Traveling, OutOfOrder
+
+final class InMemoryElevatorProjection(fetchEvents: () => List[ElevatorEvent]) extends ElevatorProjection:
+  private var rows = Map.empty[Int, ElevatorProjectionRow]
+  private var processed = 0
+
+  def allRows(): List[ElevatorProjectionRow] =
+    update()
+    rows.values.toList.sortBy(_.elevatorId)
+
+  def getRow(elevatorId: Int): Option[ElevatorProjectionRow] =
+    update()
+    rows.get(elevatorId)
+
+  private def update(): Unit =
+    val events = fetchEvents()
+    rows = events.drop(processed).map(rowFor).foldLeft(rows)((acc, row) => acc.updated(row.elevatorId, row))
+    processed = events.size
+
+  private def rowFor(event: ElevatorEvent): ElevatorProjectionRow = event match
+    case ElevatorEvent.Departed(id, from, _) => ElevatorProjectionRow(id, from, ElevatorState.Traveling)
+    case ElevatorEvent.Arrived(id, floor)    => ElevatorProjectionRow(id, floor, ElevatorState.Waiting)
+    case ElevatorEvent.Broke(id, floor)      => ElevatorProjectionRow(id, floor, ElevatorState.OutOfOrder)
+
+class ElevatorProjectionTest extends munit.FunSuite:
+  test("projection keeps one row per elevator") {
+    var events = List(
+      ElevatorEvent.Departed(1, 0, 4),
+      ElevatorEvent.Departed(2, 0, 2),
+      ElevatorEvent.Arrived(2, 2)
+    )
+    val projection = InMemoryElevatorProjection(() => events)
+    assertEquals(
+      projection.allRows(),
+      List(
+        ElevatorProjectionRow(1, 0, ElevatorState.Traveling),
+        ElevatorProjectionRow(2, 2, ElevatorState.Waiting)
+      )
+    )
+
+    events = events :+ ElevatorEvent.Broke(1, 3)
+    assertEquals(projection.getRow(1), Some(ElevatorProjectionRow(1, 3, ElevatorState.OutOfOrder)))
+    assertEquals(projection.getRow(3), None)
+  }
+```
+
+</details>
+
 ## この章で書いたコード
 
 - `apps/scala/zettai/src/main/scala/zettai/domain/queries/Projection.scala`

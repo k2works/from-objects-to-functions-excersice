@@ -328,6 +328,192 @@ command 側と query 側が、同じ event store を読むことは変わりま�
 
 次の章では、名前変更を作ります。名前変更は、旧い名前の stream と新しい名前の stream に書きます。この章の、複数の stream を 1 つの transaction で書く契約が、そのまま土台になります。あわせて、利用者が入力した名前の誤りを、まとめて知らせる方法を扱います。
 
+## 演習問題
+
+書籍『Kotlinによる関数型プログラミング入門』第 10 章の演習問題です。
+
+- 問題文は要点をまとめた要約です。シグネチャとテストコードは書籍から書き起こしました（書籍のコードは Arrow を使わない Kotlin です）
+- 開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります
+- 「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です
+- 各演習の末尾の「解答例」は折りたたんであり、クリックすると開きます。まず自分で解いてから開いてください
+
+※ 書籍の写真には、この章の節番号（「10.x 演習問題」）と冒頭のテーマ説明が写っていませんでした。
+
+> **本連載の実装との対応**: 演習 10.2 は、演習 9.2 で書いた `ContextReader` を使います。`TaggedValue` は本連載には出てきません。演習 10.1 の `Logger` は、第 12 章のログとは別物です。
+
+### 演習 10.1: Logger モナド
+
+- 書籍の本文では、ファンクタ `TaggedValue` は、タグの型がモノイドのインスタンスを持たない限りモナドにならないことを確かめました。
+- タグの列挙型を、操作ログとして使う文字列のリストに置き換えた、似たものを考えます。
+- `Logger` モナドを実装し、モナド則を満たすことを確かめるテストを追加します。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```kotlin
+data class Logger<T>(val value: T, val log: List<String>) {
+    fun <U> transform(f: (T) -> U): Logger<U> = TODO()
+    fun <U> bind(f: (T) -> Logger<U>): Logger<U> = TODO()
+}
+```
+
+<details markdown="1">
+<summary>解答例</summary>
+
+ログは文字列のリスト（連結を結合とし、空リストを単位元とするモノイド）なので、`bind` で 2 つのログをつなげられます。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```kotlin
+data class Logger<T>(val value: T, val log: List<String>) {
+    fun <U> transform(f: (T) -> U): Logger<U> = Logger(f(value), log)
+
+    fun <U> bind(f: (T) -> Logger<U>): Logger<U> {
+        val next = f(value)
+        return Logger(next.value, log + next.log)
+    }
+
+    companion object {
+        fun <T> pure(value: T): Logger<T> = Logger(value, emptyList())
+    }
+}
+
+class LoggerMonadLawsTest {
+    private val f: (Int) -> Logger<Int> = { Logger(it + 1, listOf("added 1 to $it")) }
+    private val g: (Int) -> Logger<String> = { Logger("#$it", listOf("formatted $it")) }
+    private val values = List(1000) { Random.nextInt() }
+
+    @Test
+    fun `left identity`() = values.forEach { x ->
+        expectThat(Logger.pure(x).bind(f)).isEqualTo(f(x))
+    }
+
+    @Test
+    fun `right identity`() = values.forEach { x ->
+        val m = Logger(x, listOf("start"))
+        expectThat(m.bind { Logger.pure(it) }).isEqualTo(m)
+    }
+
+    @Test
+    fun `associativity`() = values.forEach { x ->
+        val m = Logger(x, listOf("start"))
+        expectThat(m.bind(f).bind(g)).isEqualTo(m.bind { f(it).bind(g) })
+    }
+}
+```
+
+</details>
+
+### 演習 10.2: Console モナド
+
+- 任意のストリームに読み書きするメソッドを持つインタフェース `ConsoleContext` を考えます。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```kotlin
+interface ConsoleContext {
+    fun printLine(msg: String): String
+    fun readLine(): String
+}
+```
+
+- `ConsoleContext` を実装する `SystemConsole` を作り、次のプログラムが動くようにします。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```kotlin
+fun contextPrintln(msg: String) =
+    ContextReader<ConsoleContext, String>{ ctx -> ctx.printLine(msg) }
+fun contextReadln() =
+    ContextReader<ConsoleContext, String>{ ctx -> ctx.readLine() }
+fun main() {
+    contextPrintln("Hello, what's your name?")
+        .bind { _ -> contextReadln() }
+        .bind { name -> contextPrintln("Hello, $name") }
+        .runWith(SystemConsole())
+}
+```
+
+- コマンドラインで動くことを確かめます。
+- `System.setOut()` と `System.setIn()` でストリームをリダイレクトし、ユニットテストも書きます。
+
+<details markdown="1">
+<summary>解答例</summary>
+
+`SystemConsole` は標準入出力に読み書きするだけです。テストでは標準入出力を差し替えてから `main` を呼びます。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```kotlin
+class SystemConsole : ConsoleContext {
+    override fun printLine(msg: String): String = msg.also { println(it) }
+    override fun readLine(): String = readlnOrNull().orEmpty()
+}
+
+class ConsoleProgramTest {
+    @Test
+    fun `greets the user by name`() {
+        val output = ByteArrayOutputStream()
+        val originalOut = System.out
+        val originalIn = System.`in`
+        System.setOut(PrintStream(output))
+        System.setIn("Uberto\n".byteInputStream())
+        try {
+            main()
+        } finally {
+            System.setOut(originalOut)
+            System.setIn(originalIn)
+        }
+        expectThat(output.toString().lines())
+            .isEqualTo(listOf("Hello, what's your name?", "Hello, Uberto", ""))
+    }
+}
+```
+
+</details>
+
+### 演習 10.3: Console モナドを用いた逆ポーランド記法計算機
+
+- 第 2 章の演習 2.3 で作った逆ポーランド記法の計算機を、入出力の管理に `ConsoleContext` を使う形で実装し直します。
+- ボーナス：内部のループを再帰で書き、続けて新しい計算をするかをユーザに尋ねられるようにします。
+
+<details markdown="1">
+<summary>解答例</summary>
+
+1 回分の計算を `ContextReader` で組み、続けるかどうかの答えで自分自身を呼び直します。再帰の呼び出しはラムダの中にあるので、実行するまで評価されません。演習 2.3 の `calc` を使います。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```kotlin
+fun calculatorProgram(): ContextReader<ConsoleContext, String> =
+    contextPrintln("Enter an RPN expression:")
+        .bind { _ -> contextReadln() }
+        .bind { expression -> contextPrintln("Result: ${calc(expression)}") }
+        .bind { _ -> contextPrintln("Another calculation? (y/n)") }
+        .bind { _ -> contextReadln() }
+        .bind { answer -> if (answer == "y") calculatorProgram() else contextPrintln("Bye") }
+
+class FakeConsole(inputs: List<String>) : ConsoleContext {
+    private val pending = inputs.toMutableList()
+    val printed = mutableListOf<String>()
+
+    override fun printLine(msg: String): String = msg.also { printed += it }
+    override fun readLine(): String = pending.removeAt(0)
+}
+
+class CalculatorProgramTest {
+    @Test
+    fun `runs calculations until the user stops`() {
+        val console = FakeConsole(listOf("4 5 +", "y", "6 2 /", "n"))
+        calculatorProgram().runWith(console)
+        expectThat(console.printed.filter { it.startsWith("Result") })
+            .isEqualTo(listOf("Result: 9.0", "Result: 3.0"))
+        expectThat(console.printed.last()).isEqualTo("Bye")
+    }
+}
+```
+
+</details>
+
 ## この章で書いたコード
 
 - 型と Hub: `apps/kotlin-fp/zettai/zettai-step6-transaction-validation/src/main/kotlin/zettai/application/ToDoListHub.kt`

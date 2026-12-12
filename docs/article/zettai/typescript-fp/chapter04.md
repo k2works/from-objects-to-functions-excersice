@@ -427,6 +427,204 @@ const isRealDate = (raw: string): boolean => {
 | ドメインの入口（ハブ） | 自作する |
 | 日付の実在の確認 | 自作する（`Date` で読み、書き戻して比べる） |
 
+## 演習問題
+
+書籍『Kotlinによる関数型プログラミング入門』4.6 節の演習問題です。テーマは null 許容型と部分適用です。
+
+- 問題文は書籍の要約です。書籍のシグネチャとテストコードは Kotlin で書かれているので、TypeScript（Effect と vitest）に置き換えて載せています（`TODO` の例外を投げている箇所が演習で書く部分です）
+- 開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります（Kotlin）
+- 「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です
+- 各演習の末尾の「解答例」は折りたたんであり、クリックすると開きます。まず自分で解いてから開いてください
+
+### 演習 4.1: 関数 discardUnless
+
+- 述語（predicate）が true のときは値を `Option.some` で返し、false のときは `Option.none()` を返す、汎用の高階関数を作ります。
+  - 述語は、引数を 1 つ取り真偽値を返す関数です。書籍は Kotlin の null 許容型と拡張関数で書いています。ここでは本連載に合わせて Effect の `Option` で表します。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```typescript
+export const discardUnless = <T>(value: T, predicate: (value: T) => boolean): Option.Option<T> => {
+  throw new Error("TODO")
+}
+```
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```typescript
+const itemInProgress: ToDoItem = { description: "doing something", status: "InProgress" }
+const itemBlocked: ToDoItem = { description: "must do something", status: "Blocked" }
+expect(discardUnless(itemInProgress, (it) => it.status === "InProgress")).toEqual(
+  Option.some(itemInProgress)
+)
+expect(discardUnless(itemBlocked, (it) => it.status === "InProgress")).toEqual(Option.none())
+```
+
+※ 書籍の本文には「true の場合に null を返す」とありますが、テストでは条件が true のとき元の値を返しています。ここではテストの振る舞いに合わせて要約しました。
+
+<details markdown="1">
+<summary>解答例</summary>
+
+Effect の `Option.liftPredicate` を使っても書けますが、ここでは条件で分けます。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```typescript
+export const discardUnless = <T>(value: T, predicate: (value: T) => boolean): Option.Option<T> =>
+  predicate(value) ? Option.some(value) : Option.none()
+```
+
+</details>
+
+### 演習 4.2: null 許容型を返す関数のチェーン呼び出し
+
+- `Option` を返す関数をつなぐ `andUnlessNone` を実装します（書籍の `andUnlessNull`）。途中の関数が `Option.none()` を返したら、後続の関数は呼ばずに `Option.none()` を返します。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```typescript
+export const andUnlessNone =
+  <A, B, C>(f: FUN<A, Option.Option<B>>, other: FUN<B, Option.Option<C>>): FUN<A, Option.Option<C>> =>
+  (a) => {
+    throw new Error("TODO")
+  }
+
+const processUnlessNone = andUnlessNone(
+  andUnlessNone(andUnlessNone(extractListData, fetchListContent), renderHtml),
+  createResponse
+)
+
+const fetchList = (request: Request): Response =>
+  Option.getOrElse(processUnlessNone(request), () => response(404, "Not found"))
+```
+
+<details markdown="1">
+<summary>解答例</summary>
+
+前の関数の結果に `Option.flatMap` を使うと、`None` のときは後続を呼びません。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```typescript
+export const andUnlessNone =
+  <A, B, C>(f: FUN<A, Option.Option<B>>, other: FUN<B, Option.Option<C>>): FUN<A, Option.Option<C>> =>
+  (a) =>
+    Option.flatMap(f(a), other)
+```
+
+</details>
+
+### 演習 4.3: カリー化
+
+- 2 引数の関数を「1 引数の関数を返す 1 引数の関数」に分ける `curry` を実装します。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```typescript
+const sum = (num1: number, num2: number): number => num1 + num2
+const strConcat = (s1: string, s2: string): string => `${s1} ${s2}`
+```
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```typescript
+export const curry =
+  <A, B, C>(f: (a: A, b: B) => C): ((a: A) => (b: B) => C) =>
+  (a) => {
+    throw new Error("TODO")
+  }
+
+const plus3Fn = curry(sum)(3)
+expect(plus3Fn(4)).toBe(7)
+const starPrefixFn = curry(strConcat)("*")
+expect(starPrefixFn("abc")).toBe("* abc")
+```
+
+- 続いて、引数を順に適用する操作を作ります。書籍は中置関数 `+++` で `curriedSum +++ 4 +++ 5` と書きます。TypeScript では演算子を定義できないので、関数 `applyAll` にします。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```typescript
+export const applyAll = <A, B>(f: (a: A) => B, a: A): B => {
+  throw new Error("TODO")
+}
+```
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```typescript
+const curriedConcat = curry(strConcat)
+expect(applyAll(applyAll(curriedConcat, "head"), "tail")).toBe("head tail")
+const curriedSum = curry(sum)
+expect(applyAll(applyAll(curriedSum, 4), 5)).toBe(9)
+```
+
+- 同じ考え方で、3・4・5 引数の `curry` も定義できます。
+
+<details markdown="1">
+<summary>解答例</summary>
+
+1 つ目の引数を受け取ると、2 つ目の引数を待つ関数を返します。`applyAll` はただの関数適用です。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```typescript
+export const curry =
+  <A, B, C>(f: (a: A, b: B) => C): ((a: A) => (b: B) => C) =>
+  (a) =>
+  (b) =>
+    f(a, b)
+
+export const applyAll = <A, B>(f: (a: A) => B, a: A): B => f(a)
+```
+
+</details>
+
+### 演習 4.4: 呼び出し可能なクラス
+
+- 書籍は、部分適用の慣用的な書き方として Kotlin の呼び出し可能なクラスを使います。TypeScript では、テンプレートを閉じ込めた関数を返す関数が同じ働きをします。
+- 受信者のファーストネームでパーソナライズした E メール本文を作る `emailTemplate` を完成させます。`templateText` をテンプレートにして、返した関数に渡された `Person` の情報から本文を作ります。演習 3.4 のテンプレートエンジンを使って構いません。
+- 異なる人物に対してテンプレートが正しく適用されることを確かめるテストを書きます。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```typescript
+export const emailTemplate =
+  (templateText: string): ((aPerson: Person) => string) =>
+  (aPerson) => {
+    throw new Error("TODO")
+  }
+```
+
+※ 書籍の Kotlin コードは、写真では `}` の位置が斜めに写っていて読み取りにくい箇所でした。また `invoke` に `override` が付いておらず、そのままではコンパイルできません。
+
+<details markdown="1">
+<summary>解答例</summary>
+
+テンプレートの文字列を閉じ込めた関数を返し、呼ばれたら人物ごとの値を当てはめます。演習 3.4 の `tag` と `renderTemplate` を使います。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```typescript
+export interface Person {
+  readonly firstName: string
+  readonly lastName: string
+}
+
+export const emailTemplate =
+  (templateText: string): ((aPerson: Person) => string) =>
+  (aPerson) =>
+    renderTemplate(templateText, new Map([tag("name", aPerson.firstName), tag("surname", aPerson.lastName)]))
+
+it("template is personalised for each person", () => {
+  const template = emailTemplate("Dear {name}, welcome!")
+  expect(template({ firstName: "Ann", lastName: "Smith" })).toBe("Dear Ann, welcome!")
+  expect(template({ firstName: "Bob", lastName: "Jones" })).toBe("Dear Bob, welcome!")
+})
+```
+
+</details>
+
 ## この章で書いたコード
 
 - `apps/typescript-fp/zettai/zettai-step3-events/src/domain/`（`hub.ts`、`todo-list.ts`、`find-todo-list.ts`）

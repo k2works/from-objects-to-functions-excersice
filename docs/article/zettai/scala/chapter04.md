@@ -193,6 +193,188 @@ Kotlin FP 版では、インメモリの取得関数を作るときに、受け�
 
 次章では、変更をイベントとして残し、現在の状態を畳み込みで導出します。ここで連載が自作してきたモノイドを、Cats のものと突き合わせます。
 
+## 演習問題
+
+書籍『Kotlinによる関数型プログラミング入門』4.6 節の演習問題です。テーマは null 許容型と部分適用です。
+
+- 問題文は書籍の要約です。書籍のシグネチャとテストコードは Kotlin で書かれているので、Scala 3 に置き換えて載せています（`???` の箇所が演習で書く部分です）
+- 開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります（Kotlin）
+- 「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です
+- 各演習の末尾の「解答例」は折りたたんであり、クリックすると開きます。まず自分で解いてから開いてください
+
+### 演習 4.1: 関数 discardUnless
+
+- 述語（predicate）が true のときは値を `Some` で返し、false のときは `None` を返す、汎用の高階関数を作ります。
+  - 述語は、引数を 1 つ取り真偽値を返す関数です。書籍は Kotlin の null 許容型を返しますが、Scala では `Option` で表します。標準の `Option.filter` を使わずに書いてみてください。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```scala
+extension [T](value: T) def discardUnless(predicate: T => Boolean): Option[T] = ???
+```
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```scala
+val itemInProgress = ToDoItem("doing something", status = ToDoStatus.InProgress)
+val itemBlocked = ToDoItem("must do something", status = ToDoStatus.Blocked)
+assertEquals(
+  itemInProgress.discardUnless(_.status == ToDoStatus.InProgress),
+  Some(itemInProgress)
+)
+assertEquals(
+  itemBlocked.discardUnless(_.status == ToDoStatus.InProgress),
+  None
+)
+```
+
+※ 書籍の本文には「true の場合に null を返す」とありますが、テストでは条件が true のとき元の値を返しています。ここではテストの振る舞いに合わせて要約しました。
+
+<details markdown="1">
+<summary>解答例</summary>
+
+`Option.when` は、条件が真のときだけ値を `Some` に包みます。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```scala
+extension [T](value: T) def discardUnless(predicate: T => Boolean): Option[T] =
+  Option.when(predicate(value))(value)
+```
+
+</details>
+
+### 演習 4.2: null 許容型を返す関数のチェーン呼び出し
+
+- `Option` を返す関数をつなぐ `andUnlessNone` を実装します（書籍の `andUnlessNull`）。途中の関数が `None` を返したら、後続の関数は呼ばずに `None` を返します。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```scala
+extension [A, B](f: FUN[A, Option[B]])
+  infix def andUnlessNone[C](other: FUN[B, Option[C]]): FUN[A, Option[C]] = ???
+
+val processUnlessNone = extractListData andUnlessNone
+  fetchListContent andUnlessNone
+  renderHtml andUnlessNone
+  createResponse
+
+def fetchList(request: Request): Response =
+  processUnlessNone(request).getOrElse(Response(404, "Not found"))
+```
+
+<details markdown="1">
+<summary>解答例</summary>
+
+前の関数の結果に `flatMap` を使うと、`None` のときは後続を呼びません。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```scala
+extension [A, B](f: FUN[A, Option[B]])
+  infix def andUnlessNone[C](other: FUN[B, Option[C]]): FUN[A, Option[C]] =
+    a => f(a).flatMap(other)
+```
+
+</details>
+
+### 演習 4.3: カリー化
+
+- 2 引数の関数を「1 引数の関数を返す 1 引数の関数」に分ける `curry` を実装します。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```scala
+def sum(num1: Int, num2: Int): Int = num1 + num2
+def strConcat(s1: String, s2: String): String = s"$s1 $s2"
+```
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```scala
+extension [A, B, C](f: (A, B) => C) def curry: A => B => C = ???
+
+val plus3Fn = sum.curry(3)
+assertEquals(plus3Fn(4), 7)
+val starPrefixFn = strConcat.curry("*")
+assertEquals(starPrefixFn("abc"), "* abc")
+```
+
+- 続いて、引数を順に適用する中置関数 `+++` を作ります。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```scala
+extension [A, B](f: A => B) infix def +++(a: A): B = ???
+```
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```scala
+val curriedConcat = strConcat.curry
+assertEquals(curriedConcat +++ "head" +++ "tail", "head tail")
+val curriedSum = sum.curry
+assertEquals(curriedSum +++ 4 +++ 5, 9)
+```
+
+- 同じ考え方で、3・4・5 引数の `curry` も定義できます。
+
+<details markdown="1">
+<summary>解答例</summary>
+
+1 つ目の引数を受け取ると、2 つ目の引数を待つ関数を返します。`+++` はただの関数適用です。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```scala
+extension [A, B, C](f: (A, B) => C) def curry: A => B => C = a => b => f(a, b)
+
+extension [A, B](f: A => B) infix def +++(a: A): B = f(a)
+```
+
+Scala の関数には標準で `curried` もあり、`(sum _).curried` と書けます。
+
+</details>
+
+### 演習 4.4: 呼び出し可能なクラス
+
+- 書籍は、部分適用の慣用的な書き方として Kotlin の呼び出し可能なクラスを使います。Scala では関数型 `Person => String` を継承し、`apply` を実装したクラスが同じものです。
+- 受信者のファーストネームでパーソナライズした E メール本文を作るクラス `EmailTemplate` を完成させます。コンストラクタの `templateText` をテンプレートにして、`apply` に渡された `Person` の情報から本文を作ります。演習 3.4 のテンプレートエンジンを使って構いません。
+- 異なる人物に対してテンプレートが正しく適用されることを確かめるテストを書きます。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```scala
+final class EmailTemplate(templateText: String) extends (Person => String):
+  def apply(aPerson: Person): String = ???
+```
+
+※ 書籍の Kotlin コードは、写真では `}` の位置が斜めに写っていて読み取りにくい箇所でした。また `invoke` に `override` が付いておらず、そのままではコンパイルできません。
+
+<details markdown="1">
+<summary>解答例</summary>
+
+テンプレートの文字列をコンストラクタで受け取り、`apply` で人物ごとの値を当てはめます。演習 3.4 の `tag` と `renderTemplate` を使います。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```scala
+final case class Person(firstName: String, lastName: String)
+
+final class EmailTemplate(templateText: String) extends (Person => String):
+  def apply(aPerson: Person): String =
+    renderTemplate(templateText, Map("name" tag aPerson.firstName, "surname" tag aPerson.lastName))
+
+class EmailTemplateTest extends munit.FunSuite:
+  test("template is personalised for each person") {
+    val template = EmailTemplate("Dear {name}, welcome!")
+    assertEquals(template(Person("Ann", "Smith")), "Dear Ann, welcome!")
+    assertEquals(template(Person("Bob", "Jones")), "Dear Bob, welcome!")
+  }
+```
+
+</details>
+
 ## この章で書いたコード
 
 - `apps/scala/zettai/src/main/scala/zettai/application/ToDoLists.scala`

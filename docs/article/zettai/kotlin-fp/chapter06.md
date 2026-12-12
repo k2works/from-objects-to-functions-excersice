@@ -267,6 +267,181 @@ replay --> hub : State
 
 次章では、この章ですでに登場した `Either` と四つの error type に焦点を当てます。なぜ `null` や空 list よりも情報を失わず、どう合成できるのかを法則から確かめます。
 
+## 演習問題
+
+書籍『Kotlinによる関数型プログラミング入門』6.8 節の演習問題です。テーマは関数型プログラミングにおける有限ステートマシンです。
+
+- 問題文は要点をまとめた要約です。シグネチャとテストコードは書籍から書き起こしました（書籍のコードは Arrow を使わない Kotlin です）
+- 開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります
+- 「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です
+- 各演習の末尾の「解答例」は折りたたんであり、クリックすると開きます。まず自分で解いてから開いてください
+
+### 演習 6.1: ステートマシンとしてエレベータをモデル化する
+
+- エレベータを表す単純なステートマシンを実装します。コマンドと状態を定義してください。
+  - コマンド：エレベータを呼ぶボタン、エレベータ内の階指定ボタンなど、ユーザの操作を表します（例：`CallElevator`）。
+  - 状態：「x 階でドアが開いている」「y 階へ移動中」のような形です（例：`ElevatorTraveling`、`ElevatorWaitingAtFloor`）。
+- この段階ではイベントを使わず、現在の状態を保存するだけにします。
+- コマンドハンドラは、状態（例：`ElevatorTraveling`）とコマンドを受け取り、新しい状態（例：`ElevatorWaitingAtFloor`）を返す関数です。
+- コマンドが期待どおりに動くことを確かめるテストを書きます。
+
+※ 書籍の写真では 1 行目の右端（「コマンドと状態を定義する必要があります」付近）が一部切れていましたが、文意は読み取れました。
+
+<details markdown="1">
+<summary>解答例</summary>
+
+状態とコマンドをシールドインタフェースで表し、コマンドハンドラは「状態 × コマンド → 新しい状態」の関数にします。到着はセンサーから届くコマンドとして扱いました。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```kotlin
+sealed interface ElevatorCommand
+data class CallElevator(val floor: Int) : ElevatorCommand
+data class SelectFloor(val floor: Int) : ElevatorCommand
+data object ArriveAtDestination : ElevatorCommand
+
+sealed interface ElevatorState
+data class WaitingAtFloor(val floor: Int) : ElevatorState
+data class Traveling(val from: Int, val to: Int) : ElevatorState
+
+fun handle(state: ElevatorState, command: ElevatorCommand): ElevatorState = when (state) {
+    is WaitingAtFloor -> when (command) {
+        is CallElevator -> moveOrStay(state.floor, command.floor)
+        is SelectFloor -> moveOrStay(state.floor, command.floor)
+        ArriveAtDestination -> state
+    }
+    is Traveling -> if (command == ArriveAtDestination) WaitingAtFloor(state.to) else state
+}
+
+private fun moveOrStay(current: Int, target: Int): ElevatorState =
+    if (current == target) WaitingAtFloor(current) else Traveling(current, target)
+
+class ElevatorStateMachineTest {
+    @Test
+    fun `calling the elevator makes it travel`() {
+        expectThat(handle(WaitingAtFloor(0), CallElevator(3))).isEqualTo(Traveling(0, 3))
+    }
+
+    @Test
+    fun `calls while traveling are ignored`() {
+        expectThat(handle(Traveling(0, 3), SelectFloor(5))).isEqualTo(Traveling(0, 3))
+    }
+
+    @Test
+    fun `a full trip ends waiting at the selected floor`() {
+        val commands = listOf(CallElevator(3), ArriveAtDestination, SelectFloor(1), ArriveAtDestination)
+        val initial: ElevatorState = WaitingAtFloor(0)
+        expectThat(commands.fold(initial, ::handle)).isEqualTo(WaitingAtFloor(1))
+    }
+}
+```
+
+</details>
+
+### 演習 6.2: イベントを使用してエレベータの状態を保持する
+
+- 演習 6.1 に続けて、状態の変化を表すイベント（例：「ボタンが押された」「エレベータが別の階へ移動した」）を追加します。
+- Zettai と同じ形（イベントを畳み込んで現在の状態を決め、コマンドハンドラがイベントを生成する）で、コマンドハンドラを実装します。
+
+<details markdown="1">
+<summary>解答例</summary>
+
+演習 6.1 の状態とコマンドはそのまま使い、イベントを足します。状態はイベントを畳み込んで求め、コマンドハンドラは状態を見てイベントを返します。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```kotlin
+sealed interface ElevatorEvent
+data class ButtonPressed(val floor: Int) : ElevatorEvent
+data class ElevatorDeparted(val from: Int, val to: Int) : ElevatorEvent
+data class ElevatorArrived(val floor: Int) : ElevatorEvent
+
+fun ElevatorState.combine(event: ElevatorEvent): ElevatorState = when (event) {
+    is ButtonPressed -> this
+    is ElevatorDeparted -> Traveling(event.from, event.to)
+    is ElevatorArrived -> WaitingAtFloor(event.floor)
+}
+
+fun List<ElevatorEvent>.toState(): ElevatorState =
+    fold(WaitingAtFloor(0) as ElevatorState) { state, event -> state.combine(event) }
+
+fun handleCommand(events: List<ElevatorEvent>, command: ElevatorCommand): List<ElevatorEvent> =
+    when (val state = events.toState()) {
+        is WaitingAtFloor -> when (command) {
+            is CallElevator -> listOf(ButtonPressed(command.floor)) + departure(state.floor, command.floor)
+            is SelectFloor -> listOf(ButtonPressed(command.floor)) + departure(state.floor, command.floor)
+            ArriveAtDestination -> emptyList()
+        }
+        is Traveling ->
+            if (command == ArriveAtDestination) listOf(ElevatorArrived(state.to)) else emptyList()
+    }
+
+private fun departure(current: Int, target: Int): List<ElevatorEvent> =
+    if (current == target) emptyList() else listOf(ElevatorDeparted(current, target))
+
+class ElevatorEventsTest {
+    @Test
+    fun `commands produce events and events rebuild the state`() {
+        val events = listOf(CallElevator(3), ArriveAtDestination)
+            .fold(emptyList<ElevatorEvent>()) { history, command -> history + handleCommand(history, command) }
+        expectThat(events).isEqualTo(
+            listOf(ButtonPressed(3), ElevatorDeparted(0, 3), ElevatorArrived(3))
+        )
+        expectThat(events.toState()).isEqualTo(WaitingAtFloor(3))
+    }
+}
+```
+
+</details>
+
+### 演習 6.3: 故障状態を追加する
+
+- エレベータのステートマシンに「故障中」の状態を追加します。
+- 「エレベータ故障」イベントと、「エレベータを修理する」コマンドが必要です。
+- イベント・状態・コマンドがすべて一貫して動くことを確かめるテストを書きます。
+
+<details markdown="1">
+<summary>解答例</summary>
+
+シールド型に状態・イベント・コマンドを 1 つずつ足すと、`when` が網羅していない箇所をコンパイラが教えてくれます。演習 6.1・6.2 の定義に、次の差分を加えます。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```kotlin
+// 状態・イベント・コマンドに追加する
+data class OutOfOrder(val floor: Int) : ElevatorState
+data class ElevatorBroke(val floor: Int) : ElevatorEvent
+data class ElevatorRepaired(val floor: Int) : ElevatorEvent
+data object ReportBreakdown : ElevatorCommand
+data object RepairElevator : ElevatorCommand
+
+// combine に追加する分岐
+is ElevatorBroke -> OutOfOrder(event.floor)
+is ElevatorRepaired -> WaitingAtFloor(event.floor)
+
+// handleCommand に追加する分岐（WaitingAtFloor と Traveling の中では、
+// ReportBreakdown -> listOf(ElevatorBroke(現在の階))、RepairElevator -> emptyList() を足す）
+is OutOfOrder ->
+    if (command == RepairElevator) listOf(ElevatorRepaired(state.floor)) else emptyList()
+```
+
+テストでは「故障中はどのコマンドも無視される」「修理すると同じ階で待機に戻る」「イベント列から求めた状態とコマンドの結果が一致する」を確かめます。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```kotlin
+@Test
+fun `a broken elevator ignores calls until repaired`() {
+    val history = listOf(ElevatorBroke(2))
+    expectThat(history.toState()).isEqualTo(OutOfOrder(2))
+    expectThat(handleCommand(history, CallElevator(5))).isEqualTo(emptyList())
+    val repaired = history + handleCommand(history, RepairElevator)
+    expectThat(repaired.toState()).isEqualTo(WaitingAtFloor(2))
+}
+```
+
+</details>
+
 ## この章で書いたコード
 
 - コマンド: `apps/kotlin-fp/zettai/zettai-step4-command-errors/src/main/kotlin/zettai/domain/commands/ToDoListCommand.kt`

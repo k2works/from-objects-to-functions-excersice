@@ -262,6 +262,184 @@ Flix の `Map` と `List` は不変です。可変な参照を受け取る口が
 
 次章では、変更後の値を直接上書きせず、何が起きたかをイベントとして残します。イベント列を再帰と `fold` で状態へ畳み込み、Flix 標準の `Monoid` で合成します。
 
+## 演習問題
+
+書籍『Kotlinによる関数型プログラミング入門』4.6 節の演習問題です。テーマは null 許容型と部分適用です。
+
+- 問題文は書籍の要約です。書籍のシグネチャとテストコードは Kotlin で書かれているので、Flix に置き換えて載せています（`???` の箇所が演習で書く部分です）
+- 開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります（Kotlin）
+- 「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です
+- 各演習の末尾の「解答例」は折りたたんであり、クリックすると開きます。まず自分で解いてから開いてください
+
+### 演習 4.1: 関数 discardUnless
+
+- 述語（predicate）が true のときは値を `Some` で返し、false のときは `None` を返す、汎用の高階関数を作ります。
+  - 述語は、引数を 1 つ取り真偽値を返す関数です。書籍は Kotlin の null 許容型と拡張関数で書いています。Flix では `Option` で表し、対象の値を最後の引数にして `|>` で呼べるようにします。標準の `Option.filter` を使わずに書いてみてください。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```flix
+def discardUnless(predicate: t -> Bool, value: t): Option[t] = ???
+```
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```flix
+let itemInProgress = ToDoItem.ToDoItem("doing something", ToDoStatus.InProgress);
+let itemBlocked = ToDoItem.ToDoItem("must do something", ToDoStatus.Blocked);
+let isInProgress = item -> match item {
+    case ToDoItem.ToDoItem(_, status) => status == ToDoStatus.InProgress
+};
+Assert.assertEq(expected = Some(itemInProgress), itemInProgress |> discardUnless(isInProgress));
+Assert.assertEq(expected = None, itemBlocked |> discardUnless(isInProgress))
+```
+
+※ 書籍の本文には「true の場合に null を返す」とありますが、テストでは条件が true のとき元の値を返しています。ここではテストの振る舞いに合わせて要約しました。
+
+<details markdown="1">
+<summary>解答例</summary>
+
+述語の結果で分けます。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```flix
+def discardUnless(predicate: t -> Bool, value: t): Option[t] =
+    if (predicate(value)) Some(value) else None
+```
+
+</details>
+
+### 演習 4.2: null 許容型を返す関数のチェーン呼び出し
+
+- `Option` を返す関数をつなぐ `andUnlessNone` を実装します（書籍の `andUnlessNull`）。途中の関数が `None` を返したら、後続の関数は呼ばずに `None` を返します。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```flix
+def andUnlessNone(f: FUN[a, Option[b]], other: FUN[b, Option[c]]): FUN[a, Option[c]] = ???
+
+def fetchList(request: Request): Response = {
+    let processUnlessNone = extractListData `andUnlessNone`
+        fetchListContent `andUnlessNone`
+        renderHtml `andUnlessNone`
+        createResponse;
+    processUnlessNone(request) |> Option.getWithDefault(Response.Response(404, "Not found"))
+}
+```
+
+<details markdown="1">
+<summary>解答例</summary>
+
+前の関数の結果に `Option.flatMap` を使うと、`None` のときは後続を呼びません。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```flix
+def andUnlessNone(f: FUN[a, Option[b]], other: FUN[b, Option[c]]): FUN[a, Option[c]] =
+    x -> f(x) |> Option.flatMap(other)
+```
+
+</details>
+
+### 演習 4.3: カリー化
+
+- 2 引数の関数を「1 引数の関数を返す 1 引数の関数」に分ける `curry` を実装します。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```flix
+def sum(num1: Int32, num2: Int32): Int32 = num1 + num2
+
+def strConcat(s1: String, s2: String): String = "${s1} ${s2}"
+```
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```flix
+def curry(f: (a, b) -> c): a -> (b -> c) = ???
+
+let plus3Fn = curry(sum)(3);
+Assert.assertEq(expected = 7, plus3Fn(4));
+let starPrefixFn = curry(strConcat)("*");
+Assert.assertEq(expected = "* abc", starPrefixFn("abc"))
+```
+
+- 続いて、引数を順に適用する中置の操作を作ります。書籍は中置関数 `+++` で `curriedSum +++ 4 +++ 5` と書きます。ここでは関数 `applyArg` をバッククォートで中置にして使います。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```flix
+def applyArg(f: a -> b, x: a): b = ???
+```
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```flix
+let curriedConcat = curry(strConcat);
+Assert.assertEq(expected = "head tail", (curriedConcat `applyArg` "head") `applyArg` "tail");
+let curriedSum = curry(sum);
+Assert.assertEq(expected = 9, (curriedSum `applyArg` 4) `applyArg` 5)
+```
+
+- 同じ考え方で、3・4・5 引数の `curry` も定義できます。
+
+<details markdown="1">
+<summary>解答例</summary>
+
+1 つ目の引数を受け取ると、2 つ目の引数を待つ関数を返します。`applyArg` はただの関数適用です。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```flix
+def curry(f: (a, b) -> c): a -> (b -> c) = x -> y -> f(x, y)
+
+def applyArg(f: a -> b, x: a): b = f(x)
+```
+
+</details>
+
+### 演習 4.4: 呼び出し可能なクラス
+
+- 書籍は、部分適用の慣用的な書き方として Kotlin の呼び出し可能なクラスを使います。Flix にクラスはないので、テンプレートを閉じ込めた関数を返す関数で表します。
+- 受信者のファーストネームでパーソナライズした E メール本文を作る `emailTemplate` を完成させます。`templateText` をテンプレートにして、返した関数に渡された `Person` の情報から本文を作ります。演習 3.4 のテンプレートエンジンを使って構いません。
+- 異なる人物に対してテンプレートが正しく適用されることを確かめるテストを書きます。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```flix
+def emailTemplate(templateText: String): Person -> String = ???
+```
+
+※ 書籍の Kotlin コードは、写真では `}` の位置が斜めに写っていて読み取りにくい箇所でした。また `invoke` に `override` が付いておらず、そのままではコンパイルできません。
+
+<details markdown="1">
+<summary>解答例</summary>
+
+テンプレートの文字列を閉じ込めた関数を返し、呼ばれたら人物ごとの値を当てはめます。演習 3.4 の `tag` と `renderTemplate` を使います。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```flix
+enum Person {
+    case Person(String, String)
+}
+
+def emailTemplate(templateText: String): Person -> String = person -> match person {
+    case Person.Person(firstName, lastName) =>
+        renderTemplate(templateText, List.toMap(List#{"name" `tag` firstName, "surname" `tag` lastName}))
+}
+
+@Test
+def templateIsPersonalisedForEachPerson(): Unit \ Assert = {
+    let template = emailTemplate("Dear {name}, welcome!");
+    Assert.assertEq(expected = "Dear Ann, welcome!", template(Person.Person("Ann", "Smith")));
+    Assert.assertEq(expected = "Dear Bob, welcome!", template(Person.Person("Bob", "Jones")))
+}
+```
+
+</details>
+
 ## この章で書いたコード
 
 - Hub: `apps/flix/zettai/src/Application.Hub.flix`

@@ -421,6 +421,204 @@ transitions.combineAll(history.map(transitionOf))(emptyState)
 | 状態の変換のモノイド | 自作する。`Reducer` は、比べて採らなかった |
 | 性質テストの道具 | fast-check を使う（[ADR-055](../../../adr/ADR-055-typescript-testing-tools.md)） |
 
+## 演習問題
+
+書籍『Kotlinによる関数型プログラミング入門』5.7 節の演習問題です。再帰・畳み込み・ユニオン型・モノイドを 1 つずつ扱います。
+
+- 問題文は書籍の要約です。書籍のシグネチャとテストコードは Kotlin で書かれているので、TypeScript（Effect と vitest）に置き換えて載せています（`TODO` の例外を投げている箇所が演習で書く部分です）
+- 開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります（Kotlin）
+- 「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です
+- 各演習の末尾の「解答例」は折りたたんであり、クリックすると開きます。まず自分で解いてから開いてください
+
+### 演習 5.1: 再帰
+
+- コラッツ予想の数列を、再帰で生成します。
+  - 1 より大きい正の整数 n から始めます。
+  - n が偶数なら 2 で割り、奇数なら 3 倍して 1 を足します。これを繰り返します。
+  - 予想では、どの数から始めても最終的に 1 に到達します（例：`6 -> 3 -> 10 -> 5 -> 16 -> 8 -> 4 -> 2 -> 1`）。
+- 次の `TODO` を実装してください。書籍は Kotlin の `tailrec` で末尾再帰を最適化させますが、JavaScript の実行環境（V8）は末尾呼び出しを最適化しません。大きな数で試すときはスタックの深さに注意してください。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```typescript
+export const collatz = (n: number): ReadonlyArray<number> => collatzR([], n)
+
+const collatzR = (acc: ReadonlyArray<number>, x: number): ReadonlyArray<number> => {
+  throw new Error("TODO")
+}
+```
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```typescript
+expect(collatz(13)).toEqual([13, 40, 20, 10, 5, 16, 8, 4, 2, 1])
+expect(collatz(8)).toEqual([8, 4, 2, 1])
+```
+
+<details markdown="1">
+<summary>解答例</summary>
+
+今の値を積み、1 に着いたら止めます。JavaScript の実行環境は末尾呼び出しを最適化しないことが多いので、とても長い数列ではループに書き換えます。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```typescript
+const collatzR = (acc: ReadonlyArray<number>, x: number): ReadonlyArray<number> =>
+  x === 1 ? [...acc, 1] : collatzR([...acc, x], x % 2 === 0 ? x / 2 : x * 3 + 1)
+```
+
+</details>
+
+### 演習 5.2: 畳み込み
+
+- `fold` を使い、エレベータの移動方向のイベントのリストから現在の階を計算します。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```typescript
+interface Elevator {
+  readonly floor: number
+}
+
+type Direction = "Up" | "Down"
+```
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```typescript
+const values: ReadonlyArray<Direction> = ["Up", "Up", "Down", "Up", "Down", "Down", "Up", "Up", "Up", "Down"]
+const tot = values.reduce<Elevator>((elevator, direction) => {
+  throw new Error("TODO: implement this")
+}, { floor: 0 })
+expect(tot).toEqual({ floor: 2 })
+```
+
+<details markdown="1">
+<summary>解答例</summary>
+
+方向ごとに階を 1 つ増減した新しい `Elevator` を返します。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```typescript
+const tot = values.reduce<Elevator>(
+  (elevator, direction) => ({ floor: direction === "Up" ? elevator.floor + 1 : elevator.floor - 1 }),
+  { floor: 0 }
+)
+```
+
+</details>
+
+### 演習 5.3: ユニオン型
+
+- 判別可能 union の各ケースを状態として使い（書籍は Kotlin のシールドクラス）、JSON 文字列から不要なスペースを取り除きます。
+- 引用符の内側のスペースは残し、それ以外のスペースはすべて取り除きます。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```typescript
+type JsonCompactor =
+  | { readonly _tag: "InQuotes"; readonly jsonCompacted: string }
+  | { readonly _tag: "OutQuotes"; readonly jsonCompacted: string }
+  | { readonly _tag: "Escaped"; readonly jsonCompacted: string }
+
+export const compact = (state: JsonCompactor, c: string): JsonCompactor => {
+  switch (state._tag) {
+    case "InQuotes":
+      throw new Error("TODO")
+    case "OutQuotes":
+      throw new Error("TODO")
+    case "Escaped":
+      throw new Error("TODO")
+  }
+}
+```
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```typescript
+const jsonText = `{ "my greetings" : "hello world! \\"How are you?\\"" }`
+const expected = `{"my greetings":"hello world! \\"How are you?\\""}`
+expect(compactJson(jsonText)).toBe(expected)
+```
+
+<details markdown="1">
+<summary>解答例</summary>
+
+引用符の外ではスペースを捨て、内側ではそのまま残します。バックスラッシュの次の 1 文字は、引用符でも文字列の終わりと見なしません。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```typescript
+export const compact = (state: JsonCompactor, c: string): JsonCompactor => {
+  const s = state.jsonCompacted
+  switch (state._tag) {
+    case "InQuotes":
+      if (c === "\\") return { _tag: "Escaped", jsonCompacted: s + c }
+      if (c === '"') return { _tag: "OutQuotes", jsonCompacted: s + c }
+      return { _tag: "InQuotes", jsonCompacted: s + c }
+    case "OutQuotes":
+      if (/\s/.test(c)) return state
+      if (c === '"') return { _tag: "InQuotes", jsonCompacted: s + c }
+      return { _tag: "OutQuotes", jsonCompacted: s + c }
+    case "Escaped":
+      return { _tag: "InQuotes", jsonCompacted: s + c }
+  }
+}
+
+export const compactJson = (json: string): string =>
+  [...json].reduce<JsonCompactor>(compact, { _tag: "OutQuotes", jsonCompacted: "" }).jsonCompacted
+```
+
+</details>
+
+### 演習 5.4: モノイド
+
+- ジェネリックな型 `Monoid<T>` を作ります。単位元と結合用の関数を持ち、関数 `fold` で `T` の配列を畳み込めるようにします。
+- 次のテストを通してください。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```typescript
+interface Monoid<T> {
+  readonly zero: T
+  readonly combination: (a: T, b: T) => T
+}
+
+export const fold = <T>(monoid: Monoid<T>, list: ReadonlyArray<T>): T => {
+  throw new Error("TODO")
+}
+
+expect(fold({ zero: 0, combination: (a, b) => a + b }, [1, 2, 3, 4, 10])).toBe(20)
+expect(fold({ zero: "", combination: (a, b) => a + b }, ["My", "Fair", "Lady"])).toBe(
+  "MyFairLady"
+)
+
+interface Money {
+  readonly amount: number
+}
+const zeroMoney: Money = { amount: 0.0 }
+const sumMoney = (a: Money, b: Money): Money => ({ amount: a.amount + b.amount })
+expect(
+  fold({ zero: zeroMoney, combination: sumMoney }, [{ amount: 2.1 }, { amount: 3.9 }, { amount: 4.0 }])
+).toEqual({ amount: 10.0 })
+```
+
+※ 書籍の Kotlin コードは `with` で `Monoid` を文脈に置き、リストの `fold()` を呼んでいます。書籍のコードでは、2 つ目の `with` ブロックの閉じ括弧が 1 つ多く見えます。
+
+<details markdown="1">
+<summary>解答例</summary>
+
+単位元から始めて、結合の関数で畳み込みます。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```typescript
+export const fold = <T>(monoid: Monoid<T>, list: ReadonlyArray<T>): T => list.reduce(monoid.combination, monoid.zero)
+```
+
+</details>
+
 ## この章で書いたコード
 
 - `apps/typescript-fp/zettai/zettai-step3-events/src/domain/`（`events.ts`、`state.ts`、`replay.ts`、`transition.ts`、`find-todo-list.ts`）

@@ -254,6 +254,256 @@ P(ItemAdded) = 3/4、P(n == 7) = 1/10 なので p = 0.075
 
 Phase 2 の前半はここまでです。次の章から、コマンドとイベントを分けます。**`enum` がもう一度効きます。**
 
+## 演習問題
+
+書籍『Kotlinによる関数型プログラミング入門』5.7 節の演習問題です。再帰・畳み込み・ユニオン型・モノイドを 1 つずつ扱います。
+
+- 問題文は書籍の要約です。書籍のシグネチャとテストコードは Kotlin で書かれているので、Rust に置き換えて載せています（`todo!()` の箇所が演習で書く部分です）
+- 開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります（Kotlin）
+- 「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です
+- 各演習の末尾の「解答例」は折りたたんであり、クリックすると開きます。まず自分で解いてから開いてください
+
+### 演習 5.1: 再帰
+
+- コラッツ予想の数列を、再帰で生成します。
+  - 1 より大きい正の整数 n から始めます。
+  - n が偶数なら 2 で割り、奇数なら 3 倍して 1 を足します。これを繰り返します。
+  - 予想では、どの数から始めても最終的に 1 に到達します（例：`6 -> 3 -> 10 -> 5 -> 16 -> 8 -> 4 -> 2 -> 1`）。
+- 次の `todo!()` を実装してください。書籍は Kotlin の `tailrec` で末尾再帰を最適化させます。Rust は末尾呼び出しの最適化を保証しないので、大きな数で試すときはスタックの深さに注意してください。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```rust
+pub fn collatz(n: u64) -> Vec<u64> {
+    collatz_r(Vec::new(), n)
+}
+
+fn collatz_r(acc: Vec<u64>, x: u64) -> Vec<u64> {
+    todo!()
+}
+```
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```rust
+assert_eq!(collatz(13), vec![13, 40, 20, 10, 5, 16, 8, 4, 2, 1]);
+assert_eq!(collatz(8), vec![8, 4, 2, 1]);
+```
+
+<details markdown="1">
+<summary>解答例</summary>
+
+今の値を積み、1 に着いたら止めます。Rust は末尾呼び出しの最適化を保証しませんが、この長さなら問題ありません。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```rust
+fn collatz_r(mut acc: Vec<u64>, x: u64) -> Vec<u64> {
+    acc.push(x);
+    match x {
+        1 => acc,
+        x if x % 2 == 0 => collatz_r(acc, x / 2),
+        x => collatz_r(acc, x * 3 + 1),
+    }
+}
+```
+
+</details>
+
+### 演習 5.2: 畳み込み
+
+- `fold` を使い、エレベータの移動方向のイベントのリストから現在の階を計算します。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```rust
+#[derive(Debug, PartialEq)]
+pub struct Elevator {
+    pub floor: i32,
+}
+
+pub enum Direction {
+    Up,
+    Down,
+}
+```
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```rust
+use Direction::*;
+
+let values = vec![Up, Up, Down, Up, Down, Down, Up, Up, Up, Down];
+let tot = values.iter().fold(Elevator { floor: 0 }, |elevator, direction| {
+    todo!("implement this")
+});
+assert_eq!(tot, Elevator { floor: 2 });
+```
+
+<details markdown="1">
+<summary>解答例</summary>
+
+方向ごとに階を 1 つ増減した新しい `Elevator` を返します。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```rust
+let tot = values.iter().fold(Elevator { floor: 0 }, |elevator, direction| match direction {
+    Up => Elevator { floor: elevator.floor + 1 },
+    Down => Elevator { floor: elevator.floor - 1 },
+});
+```
+
+</details>
+
+### 演習 5.3: ユニオン型
+
+- `enum` のバリアントを状態として使い（書籍は Kotlin のシールドクラス）、JSON 文字列から不要なスペースを取り除きます。
+- 引用符の内側のスペースは残し、それ以外のスペースはすべて取り除きます。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```rust
+pub enum JsonCompactor {
+    InQuotes(String),
+    OutQuotes(String),
+    Escaped(String),
+}
+
+impl JsonCompactor {
+    pub fn json_compacted(&self) -> &str {
+        todo!()
+    }
+
+    pub fn compact(self, c: char) -> JsonCompactor {
+        todo!()
+    }
+}
+```
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```rust
+let json_text = r#"{ "my greetings" : "hello world! \"How are you?\"" }"#;
+let expected = r#"{"my greetings":"hello world! \"How are you?\""}"#;
+assert_eq!(compact_json(json_text), expected);
+```
+
+<details markdown="1">
+<summary>解答例</summary>
+
+引用符の外ではスペースを捨て、内側ではそのまま残します。バックスラッシュの次の 1 文字は、引用符でも文字列の終わりと見なしません。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```rust
+use JsonCompactor::*;
+
+impl JsonCompactor {
+    pub fn json_compacted(&self) -> &str {
+        match self {
+            InQuotes(s) | OutQuotes(s) | Escaped(s) => s,
+        }
+    }
+
+    pub fn compact(self, c: char) -> JsonCompactor {
+        match self {
+            InQuotes(mut s) => {
+                s.push(c);
+                match c {
+                    '\\' => Escaped(s),
+                    '"' => OutQuotes(s),
+                    _ => InQuotes(s),
+                }
+            }
+            OutQuotes(s) if c.is_whitespace() => OutQuotes(s),
+            OutQuotes(mut s) => {
+                s.push(c);
+                if c == '"' { InQuotes(s) } else { OutQuotes(s) }
+            }
+            Escaped(mut s) => {
+                s.push(c);
+                InQuotes(s)
+            }
+        }
+    }
+}
+
+pub fn compact_json(json: &str) -> String {
+    json.chars()
+        .fold(OutQuotes(String::new()), JsonCompactor::compact)
+        .json_compacted()
+        .to_string()
+}
+```
+
+</details>
+
+### 演習 5.4: モノイド
+
+- ジェネリックな構造体 `Monoid<T>` を作ります。単位元と結合用のラムダを受け取り、`T` のリストを畳み込めるようにします。
+- 次のテストを通してください。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```rust
+pub struct Monoid<T> {
+    pub zero: T,
+    pub combination: fn(T, T) -> T,
+}
+
+impl<T: Clone> Monoid<T> {
+    pub fn fold(&self, list: Vec<T>) -> T {
+        todo!()
+    }
+}
+
+let int_monoid = Monoid { zero: 0, combination: |a, b| a + b };
+assert_eq!(int_monoid.fold(vec![1, 2, 3, 4, 10]), 20);
+
+let string_monoid = Monoid { zero: String::new(), combination: |a, b| a + &b };
+assert_eq!(
+    string_monoid.fold(vec!["My".to_string(), "Fair".to_string(), "Lady".to_string()]),
+    "MyFairLady"
+);
+
+#[derive(Clone, Debug, PartialEq)]
+struct Money {
+    amount: f64,
+}
+
+impl Money {
+    fn sum(self, other: Money) -> Money {
+        Money { amount: self.amount + other.amount }
+    }
+}
+
+let money_monoid = Monoid { zero: Money { amount: 0.0 }, combination: Money::sum };
+assert_eq!(
+    money_monoid.fold(vec![Money { amount: 2.1 }, Money { amount: 3.9 }, Money { amount: 4.0 }]),
+    Money { amount: 10.0 }
+);
+```
+
+※ 書籍の Kotlin コードでは、2 つ目の `with` ブロックの閉じ括弧が 1 つ多く見えます。
+
+<details markdown="1">
+<summary>解答例</summary>
+
+単位元から始めて、結合の関数で畳み込みます。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```rust
+impl<T: Clone> Monoid<T> {
+    pub fn fold(&self, list: Vec<T>) -> T {
+        list.into_iter().fold(self.zero.clone(), self.combination)
+    }
+}
+```
+
+</details>
+
 ---
 
 ## この章で書いたコード

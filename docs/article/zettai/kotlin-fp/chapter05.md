@@ -245,6 +245,204 @@ Windows PowerShell では次を実行します。
 
 次章では、利用者が何をしたいかをコマンドとして表します。コマンドからイベントを導出するとき、初めて `ToDoStatus` の遷移規則が必要になります。
 
+## 演習問題
+
+書籍『Kotlinによる関数型プログラミング入門』5.7 節の演習問題です。再帰・畳み込み・ユニオン型・モノイドを 1 つずつ扱います。
+
+- 問題文は要点をまとめた要約です。シグネチャとテストコードは書籍から書き起こしました（書籍のコードは Arrow を使わない Kotlin です）
+- 開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります
+- 「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です
+- 各演習の末尾の「解答例」は折りたたんであり、クリックすると開きます。まず自分で解いてから開いてください
+
+### 演習 5.1: 再帰
+
+- コラッツ予想の数列を、再帰で生成します。
+  - 1 より大きい正の整数 n から始めます。
+  - n が偶数なら 2 で割り、奇数なら 3 倍して 1 を足します。これを繰り返します。
+  - 予想では、どの数から始めても最終的に 1 に到達します（例：`6 -> 3 -> 10 -> 5 -> 16 -> 8 -> 4 -> 2 -> 1`）。
+- 次の `TODO()` を実装してください。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```kotlin
+fun Int.collatz() = collatzR(listOf(), this)
+tailrec fun collatzR(acc: List<Int>, x: Int): List<Int> = TODO()
+```
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```kotlin
+expectThat(13.collatz()).isEqualTo(listOf(13, 40, 20, 10, 5, 16, 8, 4, 2, 1))
+expectThat(8.collatz()).isEqualTo(listOf(8, 4, 2, 1))
+```
+
+<details markdown="1">
+<summary>解答例</summary>
+
+1 に着いたら止め、それ以外は今の値を積んで次の値で呼び直します。最後の呼び出しが自分自身なので `tailrec` が効きます。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```kotlin
+tailrec fun collatzR(acc: List<Int>, x: Int): List<Int> = when {
+    x == 1 -> acc + 1
+    x % 2 == 0 -> collatzR(acc + x, x / 2)
+    else -> collatzR(acc + x, x * 3 + 1)
+}
+```
+
+</details>
+
+### 演習 5.2: 畳み込み
+
+- `fold` を使い、エレベータの移動方向のイベントのリストから現在の階を計算します。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```kotlin
+data class Elevator(val floor: Int)
+sealed class Direction
+object Up : Direction()
+object Down : Direction()
+```
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```kotlin
+val values = listOf(Up, Up, Down, Up, Down, Down, Up, Up, Up, Down)
+val tot = values.fold(Elevator(0)){
+    TODO("implement this")
+}
+expectThat(tot).isEqualTo(Elevator(2))
+```
+
+<details markdown="1">
+<summary>解答例</summary>
+
+方向ごとに階を 1 つ増減した新しい `Elevator` を返します。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```kotlin
+val tot = values.fold(Elevator(0)) { elevator, direction ->
+    when (direction) {
+        Up -> Elevator(elevator.floor + 1)
+        Down -> Elevator(elevator.floor - 1)
+    }
+}
+```
+
+</details>
+
+### 演習 5.3: ユニオン型
+
+- シールドクラスの階層を状態として使い、JSON 文字列から不要なスペースを取り除きます。
+- 引用符の内側のスペースは残し、それ以外のスペースはすべて取り除きます。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```kotlin
+sealed class JsonCompactor{
+    abstract val jsonCompacted: String
+    abstract fun compact(c: Char): JsonCompactor
+}
+data class InQuotes(override val jsonCompacted: String): JsonCompactor() {
+    override fun compact(c: Char): JsonCompactor = TODO()
+}
+data class OutQuotes(override val jsonCompacted: String): JsonCompactor() {
+    override fun compact( c: Char): JsonCompactor = TODO()
+}
+data class Escaped(override val jsonCompacted: String): JsonCompactor() {
+    override fun compact( c: Char): JsonCompactor = TODO()
+}
+```
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```kotlin
+val jsonText = """{ "my greetings" : "hello world! \"How are you?\"" }"""
+val expected = """{"my greetings":"hello world! \"How are you?\""}"""
+expectThat(compactJson(jsonText)).isEqualTo(expected)
+```
+
+<details markdown="1">
+<summary>解答例</summary>
+
+引用符の外ではスペースを捨て、内側ではそのまま残します。バックスラッシュの次の 1 文字は、引用符でも文字列の終わりと見なしません。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```kotlin
+data class InQuotes(override val jsonCompacted: String) : JsonCompactor() {
+    override fun compact(c: Char): JsonCompactor = when (c) {
+        '\\' -> Escaped(jsonCompacted + c)
+        '"' -> OutQuotes(jsonCompacted + c)
+        else -> InQuotes(jsonCompacted + c)
+    }
+}
+
+data class OutQuotes(override val jsonCompacted: String) : JsonCompactor() {
+    override fun compact(c: Char): JsonCompactor = when {
+        c.isWhitespace() -> this
+        c == '"' -> InQuotes(jsonCompacted + c)
+        else -> OutQuotes(jsonCompacted + c)
+    }
+}
+
+data class Escaped(override val jsonCompacted: String) : JsonCompactor() {
+    override fun compact(c: Char): JsonCompactor = InQuotes(jsonCompacted + c)
+}
+
+fun compactJson(json: String): String =
+    json.fold<JsonCompactor>(OutQuotes("")) { compactor, c -> compactor.compact(c) }
+        .jsonCompacted
+```
+
+</details>
+
+### 演習 5.4: モノイド
+
+- ジェネリックなデータクラス `Monoid<T: Any>` を作ります。単位元と結合用のラムダを受け取り、`T` のリストを畳み込めるようにします。
+- 次のテストを通してください。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```kotlin
+with( Monoid(0, Int::plus)){
+    expectThat( listOf(1,2,3,4,10).fold() ).isEqualTo(20)
+}
+with( Monoid("", String::plus)){
+    expectThat( listOf( "My", "Fair", "Lady").fold() )
+        .isEqualTo("MyFairLady")
+    }
+}
+private val zeroMoney = Money(0.0)
+data class Money(val amount: Double){
+    fun sum(other: Money) = Money(this.amount + other.amount)
+}
+with(Monoid(zeroMoney, Money::sum)) {
+    expectThat(listOf(Money(2.1), Money(3.9), Money(4.0)).fold())
+        .isEqualTo(Money(10.0))
+}
+```
+
+※ 2 つ目の `with` ブロックの閉じ括弧の数は、書籍の表記どおりにしています（`}` が 1 つ多く見えます）。
+
+<details markdown="1">
+<summary>解答例</summary>
+
+`fold` をメンバ拡張関数にすると、`with` の中だけで使えます。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```kotlin
+data class Monoid<T : Any>(val zero: T, val combination: (T, T) -> T) {
+    fun List<T>.fold(): T = fold(zero, combination)
+}
+```
+
+</details>
+
 ## この章で書いたコード
 
 - イベント: `apps/kotlin-fp/zettai/zettai-step3-domain-events/src/main/kotlin/zettai/domain/events/ToDoListEvent.kt`

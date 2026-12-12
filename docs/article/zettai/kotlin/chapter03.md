@@ -323,6 +323,238 @@ Pesticide は原著者の個人プロジェクトです。更新が止まる可�
 
 次の章からは、ドメインの中身を作っていきます。第 4 章では、第 2 章で引いた矢印（`ToDoListFetcher`）を一般化して、関数型の依存性注入を扱います。
 
+## 演習問題
+
+書籍『Kotlinによる関数型プログラミング入門』3.7 節の演習問題です。テーマは DDT（ドメイン駆動テスト）と高階関数です。
+
+- 問題文は要点をまとめた要約です。シグネチャとテストコードは書籍から書き起こしました
+- 開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります
+- 「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です
+- 各演習の末尾の「解答例」は折りたたんであり、クリックすると開きます。まず自分で解いてから開いてください
+
+### 演習 3.1: キャッシャーの DDT
+
+- Pesticide の Web サイトの説明を参考に、`DomainOnly` の DDT を作ります。
+- 視点は「客がセルフレジで食品を何点か追加し、合計金額が正しいかを確かめる」です。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```kotlin
+enum class Item { carrot, milk }
+interface CashierActions : DdtActions<DdtProtocol> {
+    fun setupPrices(prices: Map<Item, Double>)
+    fun totalFor(actorName: String): Double
+    fun addItem(actorName: String, qty: Int, item: Item)
+}
+class CashierDDT : DomainDrivenTest<CashierActions>(allActions) {
+    val alice by NamedActor(::Customer)
+    @DDT
+    fun `customer can buy an item`() = ddtScenario {
+        val prices = mapOf(carrot to 2.0, milk to 5.0)
+        setUp {
+            setupPrices(prices)
+        }.thenPlay(
+            alice.`can add #qty #item`(3, carrot),
+            alice.`can add #qty #item`(1, milk),
+            alice.`check total is #total`(11.0)
+        )
+    }
+}
+```
+
+<details markdown="1">
+<summary>解答例</summary>
+
+アクター、ドメインだけで動く操作、テスト対象のレジの 3 つを用意します。ステップ名の `#qty` などは、`step` に渡した引数で置き換わります。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```kotlin
+data class Customer(override val name: String) : DdtActor<CashierActions>() {
+    fun `can add #qty #item`(qty: Int, item: Item) =
+        step(qty, item) { addItem(name, qty, item) }
+
+    fun `check total is #total`(total: Double) =
+        step(total) { expectThat(totalFor(name)).isEqualTo(total) }
+}
+
+class DomainOnlyCashierActions : CashierActions {
+    override val protocol: DdtProtocol = DomainOnly
+    private var cashier = Cashier()
+
+    override fun prepare(): DomainSetUp {
+        cashier = Cashier()
+        return Ready
+    }
+
+    override fun tearDown(): CashierActions = this
+
+    override fun setupPrices(prices: Map<Item, Double>) = cashier.setPrices(prices)
+    override fun addItem(actorName: String, qty: Int, item: Item) = cashier.add(actorName, qty, item)
+    override fun totalFor(actorName: String): Double = cashier.totalFor(actorName)
+}
+
+val allActions = listOf(DomainOnlyCashierActions())
+
+class Cashier {
+    private var prices: Map<Item, Double> = emptyMap()
+    private val carts = mutableMapOf<String, Map<Item, Int>>()
+
+    fun setPrices(newPrices: Map<Item, Double>) {
+        prices = newPrices
+    }
+
+    fun add(customer: String, qty: Int, item: Item) {
+        val cart = carts[customer].orEmpty()
+        carts[customer] = cart + (item to (cart[item] ?: 0) + qty)
+    }
+
+    fun totalFor(customer: String): Double =
+        carts[customer].orEmpty().entries.sumOf { (item, qty) -> prices.getValue(item) * qty }
+}
+```
+
+</details>
+
+### 演習 3.2: ディスカウントの DDT
+
+- 割引のロジックを確かめる DDT を追加します。
+- `setUp` でプロモーション（例：ミルク 3 個で 2 個分の値段）を定義し、対象商品を買って割引後の合計を確かめるステップを足します。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```kotlin
+@DDT
+fun `customer can benefit from 3x2 offer`() = ddtScenario {
+    val prices = mapOf(carrot to 2.0, milk to 5.0)
+    setUp {
+        setupPrices(prices)
+        setup3x2(milk)
+    }.thenPlay(
+        alice.`can add #qty #item`(3, carrot),
+        alice.`can add #qty #item`(3, milk),
+        alice.`check total is #total`(16.0)
+    )
+}
+```
+
+<details markdown="1">
+<summary>解答例</summary>
+
+`CashierActions` に `setup3x2` を足し、レジは対象の商品について 3 個ごとに 1 個分を引きます。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```kotlin
+interface CashierActions : DdtActions<DdtProtocol> {
+    fun setupPrices(prices: Map<Item, Double>)
+    fun setup3x2(item: Item)
+    fun totalFor(actorName: String): Double
+    fun addItem(actorName: String, qty: Int, item: Item)
+}
+
+// DomainOnlyCashierActions に追加する
+override fun setup3x2(item: Item) = cashier.add3x2(item)
+
+// Cashier を次のように変える
+class Cashier {
+    private var prices: Map<Item, Double> = emptyMap()
+    private var promotions: Set<Item> = emptySet()
+    private val carts = mutableMapOf<String, Map<Item, Int>>()
+
+    fun add3x2(item: Item) {
+        promotions = promotions + item
+    }
+
+    fun totalFor(customer: String): Double =
+        carts[customer].orEmpty().entries.sumOf { (item, qty) ->
+            val paidQty = if (item in promotions) qty - qty / 3 else qty
+            prices.getValue(item) * paidQty
+        }
+    // setPrices と add は演習 3.1 と同じ
+}
+```
+
+</details>
+
+### 演習 3.3: 結果としての関数
+
+- 文字列を受け取り、「その文字列の指定位置の文字を返す関数」を返す関数を書きます。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```kotlin
+fun buildCharAtPos(s: String): (Int) -> Char = TODO()
+```
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```kotlin
+val myCharAtPos = buildCharAtPos("Kotlin")
+expectThat(myCharAtPos(0)).isEqualTo('K')
+```
+
+<details markdown="1">
+<summary>解答例</summary>
+
+引数 `s` を閉じ込めたラムダを返します。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```kotlin
+fun buildCharAtPos(s: String): (Int) -> Char = { pos -> s[pos] }
+```
+
+</details>
+
+### 演習 3.4: テンプレートエンジン
+
+- 小さなテンプレートエンジンを作ります。次の 2 つの関数の `TODO()` を実装してください。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```kotlin
+data class StringTag(val text: String)
+infix fun String.tag(value: String): Pair<String, StringTag> = TODO()
+fun renderTemplate(template: String, data: Map<String, StringTag> ) = TODO()
+```
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```kotlin
+val template = """
+    Happy Birthday {name} {surname}!
+    from {sender}.
+""".trimIndent()
+val data = mapOf("name" tag "Uberto",
+        "surname" tag "Barbini",
+        "sender" tag "PragProg")
+val actual = renderTemplate(template, data)
+val expected = """
+    Happy Birthday Uberto Barbini!
+    from PragProg.
+""".trimIndent()
+expectThat(actual).isEqualTo(expected)
+```
+
+<details markdown="1">
+<summary>解答例</summary>
+
+`tag` は組を作るだけです。`renderTemplate` はデータを順に畳み込み、`{キー}` を値に置き換えます。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```kotlin
+data class StringTag(val text: String)
+
+infix fun String.tag(value: String): Pair<String, StringTag> = this to StringTag(value)
+
+fun renderTemplate(template: String, data: Map<String, StringTag>): String =
+    data.entries.fold(template) { text, (key, tag) -> text.replace("{$key}", tag.text) }
+```
+
+</details>
+
 ---
 
 ## この章で書いたコード

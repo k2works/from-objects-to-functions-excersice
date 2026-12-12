@@ -242,6 +242,132 @@ private fun unexpectedFailure(@Suppress("UNUSED_PARAMETER") failure: Throwable):
 - Cucumber の 3 経路のうち、HTTP は in-memory の store で動きます。PostgreSQL の経路は、画面を通さずに Hub を直接呼びます。HTTP と PostgreSQL の組み合わせは、この章では確かめていません。
 - 実装中に見つけた漏れは 1 つです。`CatchAll` の応答が、内部の情報を本文に出していました。
 
+## 演習問題
+
+書籍『Kotlinによる関数型プログラミング入門』11.7 節の演習問題です。テーマはアプリカティブファンクタを使った、複数の `Outcome` の結合です。
+
+- 問題文は要点をまとめた要約です。シグネチャとテストコードは書籍から書き起こしました（書籍のコードは Arrow を使わない Kotlin です）
+- 開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります
+- 「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です
+- 各演習の末尾の「解答例」は折りたたんであり、クリックすると開きます。まず自分で解いてから開いてください
+
+> **本連載の実装との対応**: 書籍の `Outcome` は Arrow の `Either` に、書籍の `!` と `*` は本章の `Either.zipOrAccumulate` にあたります。演習 11.1 の `reduceSuccess` と演習 11.2 は、まず Arrow を使わずに書いてみてください。`retrieveOldAndNewListName()` と、コメントアウトされた `EditToDoItem` は書籍のコードリポジトリにあるもので、本連載の実装にはありません。本連載の実装で演習 11.3・11.4 に取り組む場合は、コマンドを自分で追加してください。
+
+### 演習 11.1: Outcome の reduce
+
+- 書籍の本文では失敗を結合する `reduce` を定義しましたが、成功についても同じことができます。
+- すべての `Outcome` が成功なら、それらを畳み込んだ結果を成功として返します。1 つでも失敗があれば、そのエラーを返します。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```kotlin
+fun <E : OutcomeError, S, T: S> List<Outcome<E, T>>
+    .reduceSuccess(f: (S, T) -> T): Outcome<E, S> = TODO()
+```
+
+<details markdown="1">
+<summary>解答例</summary>
+
+まず全要素を成功の値に変えます。失敗があれば、その時点で失敗を返して抜けます。残った値を `reduce` で畳み込みます（空のリストは `reduce` が例外にするため、使う側で避けます）。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```kotlin
+fun <E : OutcomeError, S, T : S> List<Outcome<E, T>>.reduceSuccess(
+    f: (S, T) -> T
+): Outcome<E, S> {
+    val values = map { outcome -> outcome.onFailure { return it.asFailure() } }
+    return values.reduce<S, T>(f).asSuccess()
+}
+```
+
+</details>
+
+### 演習 11.2: アプリカティブ ContextReader
+
+- 書籍の本文でアプリカティブを定義したのは `Outcome` と `List` だけです。
+- `ContextReader` に対する `!` と `*` を実装し、テストします。
+- 発展：Zettai の `retrieveOldAndNewListName()` を、`bind` と `transform` の代わりに `!` と `*` で書き直します。
+
+<details markdown="1">
+<summary>解答例</summary>
+
+`*` は「関数を返す `ContextReader`」と「値を返す `ContextReader`」を同じコンテキストで実行し、関数を値に適用します。`!` は関数を持ち上げますが、`ContextReader` に直接包むとコンテキストの型を推論できないため、ここでは小さな包み `Lifted` を返し、最初の `*` で `transform` に変えます。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```kotlin
+data class Lifted<A, B>(val f: (A) -> B)
+
+operator fun <A, B> ((A) -> B).not(): Lifted<A, B> = Lifted(this)
+
+operator fun <CTX, A, B> Lifted<A, B>.times(reader: ContextReader<CTX, A>): ContextReader<CTX, B> =
+    reader.transform(f)
+
+operator fun <CTX, A, B> ContextReader<CTX, (A) -> B>.times(
+    reader: ContextReader<CTX, A>
+): ContextReader<CTX, B> = ContextReader { ctx -> runWith(ctx)(reader.runWith(ctx)) }
+
+data class Greeting(val name: String, val age: Int)
+
+class ApplicativeContextReaderTest {
+    @Test
+    fun `combines readers sharing the same context`() {
+        val greeting = { name: String -> { age: Int -> Greeting(name, age) } }
+        val readName = ContextReader<Map<String, String>, String> { it.getValue("name") }
+        val readAge = ContextReader<Map<String, String>, Int> { it.getValue("age").toInt() }
+
+        val reader = !greeting * readName * readAge
+
+        expectThat(reader.runWith(mapOf("name" to "Ann", "age" to "30"))).isEqualTo(Greeting("Ann", 30))
+    }
+}
+```
+
+発展の `retrieveOldAndNewListName()` は、古いリスト名と新しいリスト名を読む 2 つの `ContextReader` を作り、`!::Pair.curry() * readOldName * readNewName` の形にすると、`bind` の入れ子がなくなります。
+
+</details>
+
+### 演習 11.3: ToDo リストのアイテムを編集する
+
+- ユーザが ToDo リストのアイテムを 1 つ編集できる、新しいストーリーを実装します。
+- 手順は次のとおりです。
+  1. まず DDT を書き、通るかを試します。
+  2. コマンド `EditToDoItem` はコメントアウトされた状態で存在するので、コメントアウトを外してコンパイルできるように直します。
+  3. 新しいイベントは要りません。既存のイベントを正しい順序で発行します。
+- ストーリーを完成させるには、射影のテストと、ユーザ向けの HTML の画面も追加します。
+
+<details markdown="1">
+<summary>解答例</summary>
+
+決まったコードはないので、進め方を示します。
+
+1. DDT に「アイテムの説明を編集すると、新しい説明で表示される」シナリオを足し、失敗することを確かめます。
+2. 編集コマンド（リスト名・元の説明・新しい説明を持つ）を足し、コマンドハンドラで受け付けます。対象のアイテムが無ければ失敗を返します。
+3. 新しいイベントは作りません。「アイテムを削除した」と「アイテムを追加した」に相当する既存のイベントを、この順に発行します。順序を逆にすると、同じ説明のアイテムが一時的に 2 つになります。
+4. 射影のテストで、編集後の行が 1 つだけで、説明が新しくなっていることを確かめます。
+5. 最後に HTML の画面に編集フォームを足し、HTTP 経由の DDT も通します。
+
+</details>
+
+### 演習 11.4: ToDo リストのアイテムを削除する
+
+- ToDo リストからアイテムを 1 つ削除する、新しいストーリーを実装します。
+- DDT から始め、演習 11.3 と同じ手順で進めます。
+
+<details markdown="1">
+<summary>解答例</summary>
+
+演習 11.3 と同じ流れです。
+
+1. DDT に「アイテムを削除すると、一覧に出なくなる」シナリオを足します。存在しないアイテムを削除したときに失敗するシナリオも足します。
+2. 削除コマンドを足し、コマンドハンドラで対象のアイテムを確かめます。
+3. 「アイテムを削除した」イベントを発行します（既存に無ければ、ここで 1 つ足します）。
+4. 射影のテストで、削除したアイテムの行が消えることを確かめます。
+5. HTML の画面に削除ボタンを足します。
+
+</details>
+
 ## この章で書いたコード
 
 - 名前変更の command と判断: `apps/kotlin-fp/zettai/zettai-step6-transaction-validation/src/main/kotlin/zettai/domain/commands/`

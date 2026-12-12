@@ -231,6 +231,90 @@ final case class QueryHub(listRows: User => IO[List[ToDoListRow]])
 
 次章では、イベントストアを PostgreSQL に置き換えます。
 
+## 演習問題
+
+書籍『Kotlinによる関数型プログラミング入門』8.6 節の演習問題です。テーマは遅延シーケンスと射影です。
+
+- 問題文は書籍の要約です。書籍のシグネチャとテストコードは Kotlin で書かれているので、Scala 3 に置き換えて載せています（`???` の箇所が演習で書く部分です）
+- 開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります（Kotlin）
+- 「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です
+
+### 演習 8.1: 遅延計算機
+
+- 遅延評価の演習です。書籍は Kotlin の `Sequence` を使います。Scala では `Iterator` や `LazyList`、コレクションの `view` が遅延評価です。
+- 2 つの正の整数の間にあるすべての奇数について、その二乗の和を求めます。書籍には、次のような for ループによる非関数型の実装が載っています。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```scala
+extension (n: Long) def isOdd: Boolean = n % 2 != 0L
+
+def sumOfOddSquares(numbers: NumericRange.Inclusive[Long]): Long =
+  var tot = 0L
+  for i <- numbers do
+    if i.isOdd then tot += i * i
+  tot
+```
+
+- これを `List` で書き直すと、とても遅くなったり、メモリが足りなくなったりします。代わりに `view`（または `Iterator`）で実装し直してください。
+- 3 つの実装（for ループ、`List`、`view`）の性能を比べてもよいでしょう。ただし、for ループがやはり最速になりやすい点に注意してください。
+
+※ `sumOfOddSquares` の宣言行は書籍の写真の上端で切れており、引数リストが読めませんでした。本体の `numbers` から、範囲を表す引数があると考えられます。ここでは範囲を受け取る形にしています。
+
+### 演習 8.2: ステートフルな関数
+
+- 呼び出し可能なクラス `NextFunction` を作ります（Scala では関数型 `() => Option[T]` を継承して `apply` を実装します）。呼び出すたびにリストの次の要素を返す、ステートフルな関数として働きます。
+- ここでの「ステートフル」は、呼び出しをまたいで自分の状態（リスト内の現在位置）を覚えていることです。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```scala
+final case class NextFunction[T](list: List[T]) extends (() => Option[T]):
+  def apply(): Option[T] = ???
+```
+
+- 次のように使えるように実装してください。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```scala
+val names = List("Ann", "Bob", "Charlie", "Dorothy")
+val nextName = NextFunction(names)
+assertEquals(nextName(), Some("Ann"))
+assertEquals(nextName(), Some("Bob"))
+assertEquals(nextName(), Some("Charlie"))
+assertEquals(nextName(), Some("Dorothy"))
+assertEquals(nextName(), None)
+```
+
+※ 書籍の Kotlin コードでは `invoke()` の戻り値が `T` になっていますが、テストでは最後に `null` を返すため `T?` にする必要があります。ここでは最初から `Option[T]` にしています。
+
+### 演習 8.3: エレベータの射影
+
+- 第 6 章の演習のエレベータの続きです。複数のエレベータが同時に動いている前提で、各エレベータの現在の状態を追う射影を作ります。
+- 射影の行は、次のような形になります。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```scala
+final case class ElevatorProjectionRow(elevatorId: Int, floor: Int, state: ElevatorState)
+```
+
+- エレベータのイベントに ID を含めるように変え、そのイベントを処理して射影を作ります。射影はエレベータごとに 1 行を持ち、Zettai と同じ形に従います。
+- イベントの永続化は要りません。次のインタフェースを実装すれば十分です。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```scala
+trait ElevatorProjection:
+  def allRows(): List[ElevatorProjectionRow]
+  def getRow(elevatorId: Int): Option[ElevatorProjectionRow]
+```
+
+- 射影が期待どおりに動くことを確かめるユニットテストを追加します。
+
+※ 書籍の Kotlin コードの `interface ElevatorProjection: {` には、余分なコロンが付いています。
+
 ## この章で書いたコード
 
 - `apps/scala/zettai/src/main/scala/zettai/domain/queries/Projection.scala`

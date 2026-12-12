@@ -279,6 +279,155 @@ path = "src/bin/zettai.rs"
 
 次の章で、この「足す」をイベントにします。**そこで `Box<dyn Fn>` が要る理由が出ます。**
 
+## 演習問題
+
+書籍『Kotlinによる関数型プログラミング入門』4.6 節の演習問題です。テーマは null 許容型と部分適用です。
+
+- 問題文は書籍の要約です。書籍のシグネチャとテストコードは Kotlin で書かれているので、Rust に置き換えて載せています（`todo!()` の箇所が演習で書く部分です）
+- 開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります（Kotlin）
+- 「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です
+
+### 演習 4.1: 関数 discardUnless
+
+- 述語（predicate）が true のときは値を `Some` で返し、false のときは `None` を返す、汎用の高階関数を作ります。
+  - 述語は、引数を 1 つ取り真偽値を返す関数です。書籍は Kotlin の拡張関数でどの型にも生やしています。Rust では拡張トレイトを全型に実装して同じことをします。標準の `Option::filter` や `bool::then` を使わずに書いてみてください。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```rust
+pub trait DiscardUnless: Sized {
+    fn discard_unless(self, predicate: impl FnOnce(&Self) -> bool) -> Option<Self> {
+        todo!()
+    }
+}
+
+impl<T> DiscardUnless for T {}
+```
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```rust
+let item_in_progress = ToDoItem::new("doing something", ToDoStatus::InProgress);
+let item_blocked = ToDoItem::new("must do something", ToDoStatus::Blocked);
+assert_eq!(
+    item_in_progress.clone().discard_unless(|it| it.status == ToDoStatus::InProgress),
+    Some(item_in_progress)
+);
+assert_eq!(
+    item_blocked.discard_unless(|it| it.status == ToDoStatus::InProgress),
+    None
+);
+```
+
+※ 書籍の本文には「true の場合に null を返す」とありますが、テストでは条件が true のとき元の値を返しています。ここではテストの振る舞いに合わせて要約しました。
+
+### 演習 4.2: null 許容型を返す関数のチェーン呼び出し
+
+- `Option` を返す関数をつなぐ `and_unless_none` を実装します（書籍の `andUnlessNull`）。途中の関数が `None` を返したら、後続の関数は呼ばずに `None` を返します。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```rust
+pub trait AndUnlessNone<A, B>: Fn(A) -> Option<B> + Sized {
+    fn and_unless_none<C>(self, other: impl Fn(B) -> Option<C>) -> impl Fn(A) -> Option<C> {
+        move |_a| todo!()
+    }
+}
+
+impl<A, B, F: Fn(A) -> Option<B>> AndUnlessNone<A, B> for F {}
+
+fn fetch_list(request: Request) -> Response {
+    let process_unless_none = extract_list_data
+        .and_unless_none(fetch_list_content)
+        .and_unless_none(render_html)
+        .and_unless_none(create_response);
+    process_unless_none(request).unwrap_or_else(|| Response::new(404, "Not found"))
+}
+```
+
+### 演習 4.3: カリー化
+
+- 2 引数の関数を「1 引数の関数を返す 1 引数の関数」に分ける `curry` を実装します。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```rust
+fn sum(num1: i32, num2: i32) -> i32 {
+    num1 + num2
+}
+
+fn str_concat(s1: String, s2: String) -> String {
+    format!("{s1} {s2}")
+}
+```
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```rust
+pub fn curry<A, B, C>(f: impl Fn(A, B) -> C + Clone + 'static) -> impl Fn(A) -> Box<dyn Fn(B) -> C>
+where
+    A: Clone + 'static,
+{
+    move |_a| todo!()
+}
+
+let plus3_fn = curry(sum)(3);
+assert_eq!(plus3_fn(4), 7);
+let star_prefix_fn = curry(str_concat)("*".to_string());
+assert_eq!(star_prefix_fn("abc".to_string()), "* abc");
+```
+
+- 続いて、引数を順に適用する操作を作ります。書籍は中置関数 `+++` で `curriedSum +++ 4 +++ 5` と書きます。Rust では新しい演算子を定義できないので、メソッド `apply` にします。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```rust
+pub trait Apply<A, B>: Fn(A) -> B {
+    fn apply(&self, a: A) -> B {
+        todo!()
+    }
+}
+
+impl<A, B, F: Fn(A) -> B> Apply<A, B> for F {}
+```
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```rust
+let curried_concat = curry(str_concat);
+assert_eq!(curried_concat.apply("head".to_string()).apply("tail".to_string()), "head tail");
+let curried_sum = curry(sum);
+assert_eq!(curried_sum.apply(4).apply(5), 9);
+```
+
+- 同じ考え方で、3・4・5 引数の `curry` も定義できます。
+
+### 演習 4.4: 呼び出し可能なクラス
+
+- 書籍は、部分適用の慣用的な書き方として Kotlin の呼び出し可能なクラス（関数型を実装したクラス）を使います。Rust の stable では構造体に `Fn` を実装できないので、テンプレートを持つ構造体とメソッド `apply` で表します。
+- 受信者のファーストネームでパーソナライズした E メール本文を作る `EmailTemplate` を完成させます。`new` に渡した `template_text` をテンプレートにして、`apply` に渡された `Person` の情報から本文を作ります。演習 3.4 のテンプレートエンジンを使って構いません。
+- 異なる人物に対してテンプレートが正しく適用されることを確かめるテストを書きます。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```rust
+pub struct EmailTemplate {
+    template_text: String,
+}
+
+impl EmailTemplate {
+    pub fn new(template_text: &str) -> Self {
+        todo!()
+    }
+
+    pub fn apply(&self, a_person: &Person) -> String {
+        todo!()
+    }
+}
+```
+
+※ 書籍の Kotlin コードは、写真では `}` の位置が斜めに写っていて読み取りにくい箇所でした。また `invoke` に `override` が付いておらず、そのままではコンパイルできません。
+
 ---
 
 ## この章で書いたコード

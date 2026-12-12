@@ -247,6 +247,99 @@ Kotlin 版は、この章で `Outcome` を自作しました。Scala では、�
 
 次章では、ファンクタを使ってイベントから読み取り専用の射影を作ります。
 
+## 演習問題
+
+書籍『Kotlinによる関数型プログラミング入門』7.6 節の演習問題です。テーマはファンクタとエラーです。
+
+- 問題文は書籍の要約です。書籍のシグネチャとテストコードは Kotlin で書かれているので、Scala 3 に置き換えて載せています（`???` の箇所が演習で書く部分です）
+- 開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります（Kotlin）
+- 「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です
+
+> **本連載の実装との対応**: 書籍は失敗を自作の `Outcome` で表します。本連載の Scala 版は標準の `Either` を使っています（第 7 章）。書籍の `transform` は `map`、`onFailure` と `recover` は `fold` や `getOrElse` にあたります。`Holder` は本連載には出てきません。上の `Holder` は `map` だけを持つ最小の形です。
+
+### 演習 7.1: ファンクタを結合する
+
+- 書籍の本文で作った、値を 1 つだけ保持する単純なファンクタ `Holder` にメソッドを追加します。
+- `combine` は 2 引数の関数を受け取り、2 つの `Holder` を結合します。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```scala
+final case class Holder[T](value: T):
+  def map[U](f: T => U): Holder[U] = Holder(f(value))
+  def combine(other: Holder[T])(f: (T, T) => T): Holder[T] = ???
+```
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```scala
+val h = Holder("hello")
+val w = Holder("world")
+h.combine(w)((a, b) => s"$a $b") // "hello world"
+```
+
+- 発展：`Holder` のコンストラクタを直接使わずに実装できるかを考えてみてください。
+
+### 演習 7.2: ファンクタの規則を検証する
+
+- 書籍の本文では、`Holder` でファンクタの規則が成り立つことを確かめました。
+- 同じ規則を、ファンクタ `Outcome` について確かめます。
+- プロパティテストの考え方にならい、乱数で作った 1,000 個の値で各規則を確かめてください。
+
+### 演習 7.3: 失敗を変換する
+
+- 成功側の型を変える `map` と同じように、失敗側の型を別の型に変換するメソッド `transformFailure` を定義します。標準の `Either.left.map` を使わずに書いてみてください。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```scala
+extension [E, T](outcome: Either[E, T])
+  def transformFailure[F](f: E => F): Either[F, T] = ???
+```
+
+- 用途は、決まった型のエラーを返したい関数の中で、別の種類のエラーを返す関数を使う場面です。例えば `sendEmail` の中で、次のように変換できます。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```scala
+def sendEmail(fileName: String): Either[EmailError, Unit] =
+  readFile(fileName)
+    .transformFailure(e => EmailError(e.msg))
+    .flatMap(sendTextByEmail)
+
+final case class FileError(msg: String)
+final case class EmailError(msg: String)
+def readFile(fileName: String): Either[FileError, String] = ...
+def sendTextByEmail(text: String): Either[EmailError, Unit] = ...
+```
+
+### 演習 7.4: 例外を捕捉する
+
+- 例外を失敗（`Left`）に変換する try-catch 用の関数 `tryAndCatch` を作ります。標準の `Try` や `Either.catchNonFatal` を使わずに書いてみてください。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```scala
+final case class ThrowableError(t: Throwable):
+  val msg: String = Option(t.getMessage).getOrElse("")
+
+def tryAndCatch[T](block: => T): Either[ThrowableError, T] = ???
+```
+
+- 次のコードが動くように実装してください。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```scala
+def todayGreetings(dateString: String): String =
+  tryAndCatch(LocalDate.parse(dateString))
+    .map(date => s"Today is $date")
+    .fold(e => s"Error parsing the date ${e.msg}", identity)
+
+println(todayGreetings("12/3/2020")) // Error...
+println(todayGreetings("2020-03-12")) // Today is...
+```
+
 ## この章で書いたコード
 
 - `apps/scala/zettai/src/main/scala/zettai/application/Hub.scala`

@@ -309,6 +309,52 @@ error: using `Result.and_then(Ok)`, which is a no-op
 
 Phase 2 はここまでです。次の章から、境界とライフタイムに入ります。
 
+## 演習問題
+
+書籍『Kotlinによる関数型プログラミング入門』9.8 節の演習問題です。テーマはモナドの使い方です。
+
+- 問題文は書籍の要約です。書籍のシグネチャとテストコードは Kotlin で書かれているので、Rust に置き換えて載せています（`todo!()` の箇所が演習で書く部分です）
+- 開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります（Kotlin）
+- 「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です
+
+> **本連載の実装との対応**: 本連載の Rust 版は、所有権の制約から `ContextReader` を移植できませんでした（第 10 章）。演習では、上のように関数を包む小さな `ContextReader` を作るところから始めてください。書籍の `bind` は、ほかの言語でいう `flatMap` です。
+
+### 演習 9.1: ContextReader のモナド則
+
+- 書籍の本文では、`Outcome` と `List` でモナド則を確かめるテストを書きました。
+- 同じ 3 つのテスト（各法則に 1 つずつ）を、モナド `ContextReader` についても書きます。
+
+### 演習 9.2: join から bind を実装する
+
+- 書籍の本文では `bind` を使って `join` を実装しましたが、逆もできます。
+- `ContextReader` の `join` を `bind` を使わずに実装し直し、その `join` を使って `bind` を実装してください。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```rust
+pub struct ContextReader<C: ?Sized, T> {
+    run: Box<dyn Fn(&C) -> T>,
+}
+
+impl<C: ?Sized + 'static, T: 'static> ContextReader<C, T> {
+    pub fn new(run: impl Fn(&C) -> T + 'static) -> Self {
+        ContextReader { run: Box::new(run) }
+    }
+
+    pub fn run_with(&self, context: &C) -> T {
+        (self.run)(context)
+    }
+
+    pub fn bind<U: 'static>(self, f: impl Fn(T) -> ContextReader<C, U> + 'static) -> ContextReader<C, U> {
+        todo!()
+    }
+}
+
+pub fn join<C: ?Sized + 'static, T: 'static>(nested: ContextReader<C, ContextReader<C, T>>) -> ContextReader<C, T> {
+    todo!()
+}
+```
+
 ---
 
 ## この章で書いたコード

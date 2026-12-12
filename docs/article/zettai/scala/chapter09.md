@@ -355,6 +355,38 @@ doobie は 1.0.0-RC13 で、安定版ではありません。パッケージ名�
 
 次章では、コンテキストを読み込み、コマンドを処理する流れを作ります。
 
+## 演習問題
+
+書籍『Kotlinによる関数型プログラミング入門』9.8 節の演習問題です。テーマはモナドの使い方です。
+
+- 問題文は書籍の要約です。書籍のシグネチャとテストコードは Kotlin で書かれているので、Scala 3 に置き換えて載せています（`???` の箇所が演習で書く部分です）
+- 開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります（Kotlin）
+- 「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です
+
+> **本連載の実装との対応**: 本連載の Scala 版は、第 9 章を doobie の `ConnectionIO` で、第 10 章の文脈を Cats の `Kleisli` で書きました。`Kleisli` は `ContextReader` と同じ形をしています。演習では、上の小さな `ContextReader` を自分で書いてから、`Kleisli` と見比べてください。書籍の `bind` は `flatMap` にあたります。
+
+### 演習 9.1: ContextReader のモナド則
+
+- 書籍の本文では、`Outcome` と `List` でモナド則を確かめるテストを書きました。
+- 同じ 3 つのテスト（各法則に 1 つずつ）を、モナド `ContextReader` についても書きます。
+
+### 演習 9.2: join から bind を実装する
+
+- 書籍の本文では `bind` を使って `join` を実装しましたが、逆もできます。
+- `ContextReader` の `join` を `bind` を使わずに実装し直し、その `join` を使って `bind` を実装してください。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```scala
+final case class ContextReader[CTX, T](runWith: CTX => T)
+
+extension [CTX, T](reader: ContextReader[CTX, T])
+  def bind[U](f: T => ContextReader[CTX, U]): ContextReader[CTX, U] = ???
+
+extension [CTX, T](nested: ContextReader[CTX, ContextReader[CTX, T]])
+  def join: ContextReader[CTX, T] = ???
+```
+
 ## この章で書いたコード
 
 - `apps/scala/zettai/src/main/scala/zettai/domain/errors/Errors.scala`

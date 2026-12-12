@@ -144,6 +144,113 @@ error[E0308]: mismatched types
 
 次の章で永続化します。**`async` を採らなかった判断が、そこで試されます。**
 
+## 演習問題
+
+書籍『Kotlinによる関数型プログラミング入門』8.6 節の演習問題です。テーマは遅延シーケンスと射影です。
+
+- 問題文は書籍の要約です。書籍のシグネチャとテストコードは Kotlin で書かれているので、Rust に置き換えて載せています（`todo!()` の箇所が演習で書く部分です）
+- 開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります（Kotlin）
+- 「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です
+
+### 演習 8.1: 遅延計算機
+
+- 遅延評価の演習です。書籍は Kotlin の `Sequence` を使います。Rust ではイテレータが遅延評価です。
+- 2 つの正の整数の間にあるすべての奇数について、その二乗の和を求めます。書籍には、次のような for ループによる非関数型の実装が載っています。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```rust
+fn is_odd(n: u64) -> bool {
+    n % 2 != 0
+}
+
+fn sum_of_odd_squares(numbers: std::ops::RangeInclusive<u64>) -> u64 {
+    let mut tot = 0;
+    for i in numbers {
+        if is_odd(i) {
+            tot += i * i;
+        }
+    }
+    tot
+}
+```
+
+- これを、いったん `Vec` に集めてから計算する形で書き直すと、とても遅くなったり、メモリが足りなくなったりします。代わりにイテレータ（`filter`・`map`・`sum`）で実装し直してください。
+- 3 つの実装（for ループ、`Vec`、イテレータ）の性能を比べてもよいでしょう。書籍は for ループが最速になりやすいと書いていますが、Rust ではイテレータもループと同じ程度に速くなることが多いので、測って確かめてください。
+
+※ `sumOfOddSquares` の宣言行は書籍の写真の上端で切れており、引数リストが読めませんでした。本体の `numbers` から、範囲を表す引数があると考えられます。ここでは範囲を受け取る形にしています。
+
+### 演習 8.2: ステートフルな関数
+
+- `NextFunction` を作ります。書籍は Kotlin の呼び出し可能なクラスにしています。Rust では `&mut self` を取るメソッド `call` にします。呼び出すたびにリストの次の要素を返す、ステートフルな関数として働きます。
+- ここでの「ステートフル」は、呼び出しをまたいで自分の状態（リスト内の現在位置）を覚えていることです。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```rust
+pub struct NextFunction<T> {
+    list: Vec<T>,
+    // 呼び出しをまたいで覚えておく状態をここに足す
+}
+
+impl<T: Clone> NextFunction<T> {
+    pub fn new(list: Vec<T>) -> Self {
+        todo!()
+    }
+
+    pub fn call(&mut self) -> Option<T> {
+        todo!()
+    }
+}
+```
+
+- 次のように使えるように実装してください。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```rust
+let names = vec!["Ann", "Bob", "Charlie", "Dorothy"];
+let mut next_name = NextFunction::new(names);
+assert_eq!(next_name.call(), Some("Ann"));
+assert_eq!(next_name.call(), Some("Bob"));
+assert_eq!(next_name.call(), Some("Charlie"));
+assert_eq!(next_name.call(), Some("Dorothy"));
+assert_eq!(next_name.call(), None);
+```
+
+※ 書籍の Kotlin コードでは `invoke()` の戻り値が `T` になっていますが、テストでは最後に `null` を返すため `T?` にする必要があります。ここでは最初から `Option<T>` にしています。
+
+### 演習 8.3: エレベータの射影
+
+- 第 6 章の演習のエレベータの続きです。複数のエレベータが同時に動いている前提で、各エレベータの現在の状態を追う射影を作ります。
+- 射影の行は、次のような形になります。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```rust
+pub struct ElevatorProjectionRow {
+    pub elevator_id: u32,
+    pub floor: i32,
+    pub state: ElevatorState,
+}
+```
+
+- エレベータのイベントに ID を含めるように変え、そのイベントを処理して射影を作ります。射影はエレベータごとに 1 行を持ち、Zettai と同じ形に従います。
+- イベントの永続化は要りません。次のインタフェースを実装すれば十分です。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```rust
+pub trait ElevatorProjection {
+    fn all_rows(&self) -> Vec<ElevatorProjectionRow>;
+    fn get_row(&self, elevator_id: u32) -> Option<ElevatorProjectionRow>;
+}
+```
+
+- 射影が期待どおりに動くことを確かめるユニットテストを追加します。
+
+※ 書籍の Kotlin コードの `interface ElevatorProjection: {` には、余分なコロンが付いています。
+
 ---
 
 ## この章で書いたコード

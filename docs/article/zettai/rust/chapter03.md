@@ -271,6 +271,111 @@ Kotlin 版はここで、自作の DDT を Pesticide というライブラリに
 
 Phase 1 はここまでです。次の章から、ドメインが本格的に育ちます。**所有権が本当に効いてくるのは、そこからです。**
 
+## 演習問題
+
+書籍『Kotlinによる関数型プログラミング入門』3.7 節の演習問題です。テーマは DDT（ドメイン駆動テスト）と高階関数です。
+
+- 問題文は書籍の要約です。書籍のシグネチャとテストコードは Kotlin で書かれているので、Rust に置き換えて載せています（`todo!()` の箇所が演習で書く部分です）
+- 開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります（Kotlin）
+- 「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です
+
+### 演習 3.1: キャッシャーの DDT
+
+- 第 3 章の `ZettaiActions` と同じ形（操作をトレイトにし、シナリオはトレイトだけを使う）で、`DomainOnly` 経路の DDT を作ります。書籍は Pesticide で書いています。
+- 視点は「客がセルフレジで食品を何点か追加し、合計金額が正しいかを確かめる」です。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```rust
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Item {
+    Carrot,
+    Milk,
+}
+
+pub trait CashierActions {
+    fn setup_prices(&mut self, prices: HashMap<Item, f64>);
+    fn total_for(&self, actor_name: &str) -> f64;
+    fn add_item(&mut self, actor_name: &str, qty: u32, item: Item);
+}
+
+fn customer_can_buy_an_item(actions: &mut dyn CashierActions) {
+    actions.setup_prices(HashMap::from([(Item::Carrot, 2.0), (Item::Milk, 5.0)]));
+    actions.add_item("alice", 3, Item::Carrot);
+    actions.add_item("alice", 1, Item::Milk);
+    assert_eq!(actions.total_for("alice"), 11.0);
+}
+```
+
+### 演習 3.2: ディスカウントの DDT
+
+- 割引のロジックを確かめる DDT を追加します。
+- 準備の段階でプロモーション（例：ミルク 3 個で 2 個分の値段）を定義し、対象商品を買って割引後の合計を確かめるステップを足します。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```rust
+fn customer_can_benefit_from_3x2_offer(actions: &mut dyn CashierActions) {
+    actions.setup_prices(HashMap::from([(Item::Carrot, 2.0), (Item::Milk, 5.0)]));
+    actions.setup_3x2(Item::Milk);
+    actions.add_item("alice", 3, Item::Carrot);
+    actions.add_item("alice", 3, Item::Milk);
+    assert_eq!(actions.total_for("alice"), 16.0);
+}
+```
+
+### 演習 3.3: 結果としての関数
+
+- 文字列を受け取り、「その文字列の指定位置の文字を返す関数」を返す関数を書きます。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```rust
+pub fn build_char_at_pos(s: String) -> impl Fn(usize) -> char {
+    move |_pos| todo!()
+}
+```
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```rust
+let my_char_at_pos = build_char_at_pos("Rust".to_string());
+assert_eq!(my_char_at_pos(0), 'R');
+```
+
+### 演習 3.4: テンプレートエンジン
+
+- 小さなテンプレートエンジンを作ります。次の 2 つの関数を実装してください。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```rust
+#[derive(Clone, Debug, PartialEq)]
+pub struct StringTag(pub String);
+
+pub fn tag(key: &str, value: &str) -> (String, StringTag) {
+    todo!()
+}
+
+pub fn render_template(template: &str, data: &HashMap<String, StringTag>) -> String {
+    todo!()
+}
+```
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```rust
+let template = "Happy Birthday {name} {surname}!\nfrom {sender}.";
+let data = HashMap::from([
+    tag("name", "Uberto"),
+    tag("surname", "Barbini"),
+    tag("sender", "PragProg"),
+]);
+let actual = render_template(template, &data);
+let expected = "Happy Birthday Uberto Barbini!\nfrom PragProg.";
+assert_eq!(actual, expected);
+```
+
 ---
 
 ## この章で書いたコード

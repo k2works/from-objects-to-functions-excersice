@@ -244,6 +244,113 @@ fn failed(reason: ZettaiError) -> Reply {
 
 Phase 2 の後半に入ります。次の章から射影と永続化です。**`Result` がそこで効いてきます。**
 
+## 演習問題
+
+書籍『Kotlinによる関数型プログラミング入門』7.6 節の演習問題です。テーマはファンクタとエラーです。
+
+- 問題文は書籍の要約です。書籍のシグネチャとテストコードは Kotlin で書かれているので、Rust に置き換えて載せています（`todo!()` の箇所が演習で書く部分です）
+- 開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります（Kotlin）
+- 「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です
+
+> **本連載の実装との対応**: 書籍は失敗を自作の `Outcome` で表します。本連載の Rust 版は、言語にある `Result` を使っています（第 7 章）。書籍の `transform` は `map`、`onFailure` は `?`、`recover` は `unwrap_or_else` にあたります。`Holder` は本連載には出てきません。
+
+### 演習 7.1: ファンクタを結合する
+
+- 書籍の本文で作った、値を 1 つだけ保持する単純なファンクタ `Holder` にメソッドを追加します。
+- `combine` は 2 引数の関数を受け取り、2 つの `Holder` を結合します。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```rust
+impl<T> Holder<T> {
+    pub fn combine(self, other: Holder<T>, f: impl FnOnce(T, T) -> T) -> Holder<T> {
+        todo!()
+    }
+}
+```
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```rust
+let h = Holder::new("hello".to_string());
+let w = Holder::new("world".to_string());
+h.combine(w, |a, b| format!("{a} {b}")); // "hello world"
+```
+
+- 発展：`Holder` のコンストラクタを直接使わずに実装できるかを考えてみてください。
+
+### 演習 7.2: ファンクタの規則を検証する
+
+- 書籍の本文では、`Holder` でファンクタの規則が成り立つことを確かめました。
+- 同じ規則を、ファンクタ `Outcome` について確かめます。
+- プロパティテストの考え方にならい、乱数で作った 1,000 個の値で各規則を確かめてください。
+
+### 演習 7.3: 失敗を変換する
+
+- 成功側の型を変える `map` と同じように、失敗側の型を別の型に変換するメソッド `transform_failure` を定義します（書籍の `transformFailure`）。標準の `Result::map_err` と同じものなので、`map_err` を使わずに書いてみてください。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```rust
+pub trait TransformFailure<T, E> {
+    fn transform_failure<F>(self, f: impl FnOnce(E) -> F) -> Result<T, F>;
+}
+
+impl<T, E> TransformFailure<T, E> for Result<T, E> {
+    fn transform_failure<F>(self, f: impl FnOnce(E) -> F) -> Result<T, F> {
+        todo!()
+    }
+}
+```
+
+- 用途は、決まった型のエラーを返したい関数の中で、別の種類のエラーを返す関数を使う場面です。例えば `sendEmail` の中で、次のように変換できます。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```rust
+fn send_email(file_name: &str) -> Result<(), EmailError> {
+    let text = read_file(file_name).transform_failure(|e| EmailError(e.0))?;
+    send_text_by_email(&text)
+}
+
+pub struct FileError(pub String);
+pub struct EmailError(pub String);
+
+fn read_file(file_name: &str) -> Result<String, FileError> { ... }
+fn send_text_by_email(text: &str) -> Result<(), EmailError> { ... }
+```
+
+### 演習 7.4: 例外を捕捉する
+
+- 書籍は、例外を失敗に変換する try-catch 用のメソッド `tryAndCatch` を作ります。Rust に例外はありません。いちばん近いのは panic なので、panic を `Err` に変換する `try_and_catch` を作ります（`std::panic::catch_unwind` を使います）。
+- 下の `parse_date` は、不正な文字列で panic する日付の読み取り関数とします（標準ライブラリに日付の型がないため）。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```rust
+#[derive(Debug)]
+pub struct PanicError(pub String);
+
+pub fn try_and_catch<T>(block: impl FnOnce() -> T + std::panic::UnwindSafe) -> Result<T, PanicError> {
+    todo!()
+}
+```
+
+- 次のコードが動くように実装してください。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```rust
+fn today_greetings(date_string: &str) -> String {
+    try_and_catch(|| parse_date(date_string))
+        .map(|date| format!("Today is {date}"))
+        .unwrap_or_else(|e| format!("Error parsing the date {}", e.0))
+}
+
+println!("{}", today_greetings("12/3/2020")); // Error...
+println!("{}", today_greetings("2020-03-12")); // Today is...
+```
+
 ---
 
 ## この章で書いたコード

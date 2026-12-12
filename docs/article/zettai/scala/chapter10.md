@@ -252,6 +252,69 @@ Flix 版は、この章で設計の見立てを 2 回直しました。Scala 版
 
 次章では、リスト名の変更を足します。入力の誤りが複数あるとき、最初の 1 つで止めずに、すべて集めて返します。
 
+## 演習問題
+
+書籍『Kotlinによる関数型プログラミング入門』第 10 章の演習問題です。
+
+- 問題文は書籍の要約です。書籍のシグネチャとテストコードは Kotlin で書かれているので、Scala 3 に置き換えて載せています（`???` の箇所が演習で書く部分です）
+- 開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります（Kotlin）
+- 「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です
+
+※ 書籍の写真には、この章の節番号（「10.x 演習問題」）と冒頭のテーマ説明が写っていませんでした。
+
+> **本連載の実装との対応**: 演習 10.2 は、演習 9.2 で作った `ContextReader` を使います。Cats Effect を使うなら、`ConsoleContext` の操作を `IO` で包む形でも書けます。演習 10.1 の `Logger` は、第 12 章の構造化ログとは別物です。
+
+### 演習 10.1: Logger モナド
+
+- 書籍の本文では、ファンクタ `TaggedValue` は、タグの型がモノイドのインスタンスを持たない限りモナドにならないことを確かめました。
+- タグの列挙型を、操作ログとして使う文字列のリストに置き換えた、似たものを考えます。
+- `Logger` モナドを実装し、モナド則を満たすことを確かめるテストを追加します。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```scala
+final case class Logger[T](value: T, log: List[String]):
+  def transform[U](f: T => U): Logger[U] = ???
+  def bind[U](f: T => Logger[U]): Logger[U] = ???
+```
+
+### 演習 10.2: Console モナド
+
+- 任意のストリームに読み書きするメソッドを持つインタフェース `ConsoleContext` を考えます。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```scala
+trait ConsoleContext:
+  def printLine(msg: String): String
+  def readLine(): String
+```
+
+- `ConsoleContext` を実装する `SystemConsole` を作り、次のプログラムが動くようにします。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```scala
+def contextPrintln(msg: String): ContextReader[ConsoleContext, String] =
+  ContextReader(ctx => ctx.printLine(msg))
+def contextReadln(): ContextReader[ConsoleContext, String] =
+  ContextReader(ctx => ctx.readLine())
+
+@main def hello(): Unit =
+  contextPrintln("Hello, what's your name?")
+    .bind(_ => contextReadln())
+    .bind(name => contextPrintln(s"Hello, $name"))
+    .runWith(SystemConsole())
+```
+
+- コマンドラインで動くことを確かめます。
+- `System.setOut()` と `System.setIn()`（Scala なら `Console.withOut` と `Console.withIn` も使えます）でストリームをリダイレクトし、ユニットテストも書きます。
+
+### 演習 10.3: Console モナドを用いた逆ポーランド記法計算機
+
+- 第 2 章の演習 2.3 で作った逆ポーランド記法の計算機を、入出力の管理に `ConsoleContext` を使う形で実装し直します。
+- ボーナス：内部のループを再帰で書き、続けて新しい計算をするかをユーザに尋ねられるようにします。
+
 ## この章で書いたコード
 
 - `apps/scala/zettai/src/main/scala/zettai/application/Process.scala`

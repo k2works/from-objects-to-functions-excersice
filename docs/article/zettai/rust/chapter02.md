@@ -260,6 +260,90 @@ nope:     404
 
 次の章で分けます。**いまはドメインと HTTP が同じクレートの中にいます。** 分け方をどうするか——2 対象は検査を書いて守りました。型のある言語では、**コンパイラに守らせられるかもしれません。**
 
+## 演習問題
+
+書籍『Kotlinによる関数型プログラミング入門』2.7 節の演習問題です。テーマは関数の組み合わせです。
+
+- 問題文は書籍の要約です。書籍のシグネチャとテストコードは Kotlin で書かれているので、Rust に置き換えて載せています（`todo!()` の箇所が演習で書く部分です）
+- 開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります（Kotlin）
+- 「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です
+
+### 演習 2.1: 関数をチェーンする
+
+書籍の章の冒頭に出てきた、次のチェーンを読みやすくします。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```rust
+let response = create_response(render_html(fetch_list_content(extract_list_data(request))));
+```
+
+書籍は Kotlin の中置関数で `::extractListData andThen ::fetchListContent ...` と書きます。Rust には中置関数がないので、関数に生やすメソッドとして `and_then` を作ると、次のように書けます。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```rust
+let process_fun = extract_list_data
+    .and_then(fetch_list_content)
+    .and_then(render_html)
+    .and_then(create_response);
+```
+
+`f.and_then(g)` は `g(f(x))` と等価です。拡張トレイトで定義し、`todo!()` を実装に置き換えてください。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```rust
+pub trait AndThen<A, B>: Fn(A) -> B + Sized {
+    fn and_then<C>(self, other: impl Fn(B) -> C) -> impl Fn(A) -> C {
+        move |_a| todo!()
+    }
+}
+
+impl<A, B, F: Fn(A) -> B> AndThen<A, B> for F {}
+```
+
+### 演習 2.2: 関数型のスタック
+
+- LIFO のスタック `FunStack` を作ります。関数型の原則に従い、不変にします。
+- `push` は新しいスタックを返し、`pop` は「取り出した要素と新しいスタック」の組を返します。
+- 次のテストが通るように実装してください。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```rust
+#[test]
+fn push_into_the_stack() {
+    let stack1 = FunStack::<char>::new();
+    let stack2 = stack1.push('A');
+    assert_eq!(stack1.size(), 0);
+    assert_eq!(stack2.size(), 1);
+}
+
+#[test]
+fn push_push_pop() {
+    let (b, stack) = FunStack::<char>::new().push('A').push('B').pop();
+    assert_eq!(stack.size(), 1);
+    assert_eq!(b, 'B');
+}
+```
+
+### 演習 2.3: 逆ポーランド記法の計算機
+
+- 逆ポーランド記法（RPN、演算子がオペランドの後に来る記法）の計算機 `calc` を作ります。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```rust
+assert_eq!(calc("4 5 +"), 9.0);
+assert_eq!(calc("6 2 /"), 3.0);
+assert_eq!(calc("5 6 2 1 + / *"), 10.0);
+assert_eq!(calc("2 5 * 4 + 3 2 * 1 + /"), 2.0);
+```
+
+- アルゴリズム：トークンを左から順に読み、数値ならスタックに積みます。演算子なら 2 つ取り出して演算し、結果を積みます。
+- 演習 2.2 の関数型スタックを出発点にするとよいでしょう。
+
 ---
 
 ## この章で書いたコード

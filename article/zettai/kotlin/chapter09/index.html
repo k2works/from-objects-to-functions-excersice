@@ -7997,6 +7997,45 @@
   <a href="#_18" class="md-nav__link">
     <span class="md-ellipsis">
       
+        演習問題
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="演習問題">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#91-contextreader" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 9.1: ContextReader のモナド則
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#92-join-bind" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 9.2: join から bind を実装する
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_19" class="md-nav__link">
+    <span class="md-ellipsis">
+      
         この章で書いたコード
       
     </span>
@@ -8006,7 +8045,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#_19" class="md-nav__link">
+  <a href="#_20" class="md-nav__link">
     <span class="md-ellipsis">
       
         動かす手順
@@ -8022,7 +8061,7 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#_20" class="md-nav__link">
+  <a href="#_21" class="md-nav__link">
     <span class="md-ellipsis">
       
         参照
@@ -14085,8 +14124,74 @@
 <li><strong>受け入れテストに 3 経路目を足しました。</strong> シナリオは 1 文字も変えていません</li>
 </ul>
 <p><code>flatMap</code> で「同じ接続を両方に渡す」ことを書きました。これを使えば、複数の操作を 1 つのトランザクションにまとめられます。次の章でそれをやります。</p>
+<h2 id="_18">演習問題<a class="headerlink" href="#_18" title="Permanent link">&para;</a></h2>
+<p>書籍『Kotlinによる関数型プログラミング入門』9.8 節の演習問題です。テーマはモナドの使い方です。</p>
+<ul>
+<li>問題文は要点をまとめた要約です。シグネチャとテストコードは書籍から書き起こしました</li>
+<li>開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります</li>
+<li>「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です</li>
+<li>各演習の末尾の「解答例」は折りたたんであり、クリックすると開きます。まず自分で解いてから開いてください</li>
+</ul>
+<blockquote>
+<p><strong>本連載の実装との対応</strong>: 書籍の <code>bind</code> は本連載の <code>flatMap</code> に、<code>transform</code> は <code>map</code> にあたります。演習 9.1 の 3 つのテストは、本連載では <code>ContextReaderMonadTest</code>（<code>apps/kotlin/zettai/zettai-step3-persistence/src/test/kotlin/zettai/persistence/</code>）として既に書いています。自分で書いたあとの答え合わせに使えます。</p>
+</blockquote>
+<h3 id="91-contextreader">演習 9.1: ContextReader のモナド則<a class="headerlink" href="#91-contextreader" title="Permanent link">&para;</a></h3>
+<ul>
+<li>書籍の本文では、<code>Outcome</code> と <code>List</code> でモナド則を確かめるテストを書きました。</li>
+<li>同じ 3 つのテスト（各法則に 1 つずつ）を、モナド <code>ContextReader</code> についても書きます。</li>
+</ul>
+<details>
+<summary>解答例</summary>
+<p><code>ContextReader</code> は関数なので、そのまま等しさを比べられません。乱数で作った 1,000 個のコンテキストで両辺を実行し、結果を比べます。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code><span class="kd">class</span><span class="w"> </span><span class="nc">ContextReaderMonadLawsTest</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="o">&lt;</span><span class="n">T</span><span class="o">&gt;</span><span class="w"> </span><span class="nf">pure</span><span class="p">(</span><span class="n">value</span><span class="p">:</span><span class="w"> </span><span class="n">T</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ContextReader</span><span class="o">&lt;</span><span class="kt">Int</span><span class="p">,</span><span class="w"> </span><span class="n">T</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">value</span><span class="w"> </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">f</span><span class="p">:</span><span class="w"> </span><span class="p">(</span><span class="kt">Int</span><span class="p">)</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">ContextReader</span><span class="o">&lt;</span><span class="kt">Int</span><span class="p">,</span><span class="w"> </span><span class="kt">String</span><span class="o">&gt;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">ContextReader</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">ctx</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="s">"</span><span class="si">$</span><span class="n">x</span><span class="s">/</span><span class="si">$</span><span class="n">ctx</span><span class="s">"</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">g</span><span class="p">:</span><span class="w"> </span><span class="p">(</span><span class="kt">String</span><span class="p">)</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">ContextReader</span><span class="o">&lt;</span><span class="kt">Int</span><span class="p">,</span><span class="w"> </span><span class="kt">Int</span><span class="o">&gt;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">ContextReader</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">ctx</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">s</span><span class="p">.</span><span class="na">length</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">ctx</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">m</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ContextReader</span><span class="o">&lt;</span><span class="kt">Int</span><span class="p">,</span><span class="w"> </span><span class="kt">Int</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">ctx</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">ctx</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="m">2</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">contexts</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">List</span><span class="p">(</span><span class="m">1000</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Random</span><span class="p">.</span><span class="na">nextInt</span><span class="p">(</span><span class="o">-</span><span class="m">1000</span><span class="p">,</span><span class="w"> </span><span class="m">1000</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="o">&lt;</span><span class="n">T</span><span class="o">&gt;</span><span class="w"> </span><span class="nf">assertSameResults</span><span class="p">(</span><span class="n">a</span><span class="p">:</span><span class="w"> </span><span class="n">ContextReader</span><span class="o">&lt;</span><span class="kt">Int</span><span class="p">,</span><span class="w"> </span><span class="n">T</span><span class="o">&gt;</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">:</span><span class="w"> </span><span class="n">ContextReader</span><span class="o">&lt;</span><span class="kt">Int</span><span class="p">,</span><span class="w"> </span><span class="n">T</span><span class="o">&gt;</span><span class="p">)</span><span class="w"> </span><span class="o">=</span>
+<span class="w">        </span><span class="n">contexts</span><span class="p">.</span><span class="na">forEach</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">ctx</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">expectThat</span><span class="p">(</span><span class="n">a</span><span class="p">.</span><span class="na">runWith</span><span class="p">(</span><span class="n">ctx</span><span class="p">)).</span><span class="na">isEqualTo</span><span class="p">(</span><span class="n">b</span><span class="p">.</span><span class="na">runWith</span><span class="p">(</span><span class="n">ctx</span><span class="p">))</span><span class="w"> </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Test</span>
+<span class="w">    </span><span class="kd">fun</span><span class="w"> </span><span class="nf">`left identity`</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">assertSameResults</span><span class="p">(</span><span class="n">pure</span><span class="p">(</span><span class="m">42</span><span class="p">).</span><span class="na">bind</span><span class="p">(</span><span class="n">f</span><span class="p">),</span><span class="w"> </span><span class="n">f</span><span class="p">(</span><span class="m">42</span><span class="p">))</span>
+
+<span class="w">    </span><span class="nd">@Test</span>
+<span class="w">    </span><span class="kd">fun</span><span class="w"> </span><span class="nf">`right identity`</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">assertSameResults</span><span class="p">(</span><span class="n">m</span><span class="p">.</span><span class="na">bind</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">pure</span><span class="p">(</span><span class="nb">it</span><span class="p">)</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="n">m</span><span class="p">)</span>
+
+<span class="w">    </span><span class="nd">@Test</span>
+<span class="w">    </span><span class="kd">fun</span><span class="w"> </span><span class="nf">`associativity`</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">assertSameResults</span><span class="p">(</span><span class="n">m</span><span class="p">.</span><span class="na">bind</span><span class="p">(</span><span class="n">f</span><span class="p">).</span><span class="na">bind</span><span class="p">(</span><span class="n">g</span><span class="p">),</span><span class="w"> </span><span class="n">m</span><span class="p">.</span><span class="na">bind</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">f</span><span class="p">(</span><span class="n">x</span><span class="p">).</span><span class="na">bind</span><span class="p">(</span><span class="n">g</span><span class="p">)</span><span class="w"> </span><span class="p">})</span>
+<span class="p">}</span>
+</code></pre></div>
+</details>
+<h3 id="92-join-bind">演習 9.2: join から bind を実装する<a class="headerlink" href="#92-join-bind" title="Permanent link">&para;</a></h3>
+<ul>
+<li>書籍の本文では <code>bind</code> を使って <code>join</code> を実装しましたが、逆もできます。</li>
+<li><code>ContextReader</code> の <code>join</code> を <code>bind</code> を使わずに実装し直し、その <code>join</code> を使って <code>bind</code> を実装してください。</li>
+</ul>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code><span class="kd">fun</span><span class="w"> </span><span class="o">&lt;</span><span class="n">U</span><span class="o">&gt;</span><span class="w"> </span><span class="nf">ContextReader</span><span class="o">&lt;</span><span class="n">CTX</span><span class="p">,</span><span class="w"> </span><span class="n">T</span><span class="o">&gt;</span>
+<span class="w">    </span><span class="p">.</span><span class="na">bind</span><span class="p">(</span><span class="n">f</span><span class="p">:</span><span class="w"> </span><span class="p">(</span><span class="n">T</span><span class="p">)</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">ContextReader</span><span class="o">&lt;</span><span class="n">CTX</span><span class="p">,</span><span class="w"> </span><span class="n">U</span><span class="o">&gt;</span><span class="p">):</span><span class="w"> </span><span class="n">ContextReader</span><span class="o">&lt;</span><span class="n">CTX</span><span class="p">,</span><span class="w"> </span><span class="n">U</span><span class="o">&gt;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">TODO</span><span class="p">()</span>
+<span class="kd">fun</span><span class="w"> </span><span class="o">&lt;</span><span class="n">CTX</span><span class="p">,</span><span class="w"> </span><span class="n">T</span><span class="o">&gt;</span><span class="w"> </span><span class="nf">ContextReader</span><span class="o">&lt;</span><span class="n">CTX</span><span class="p">,</span><span class="w"> </span><span class="n">ContextReader</span><span class="o">&lt;</span><span class="n">CTX</span><span class="p">,</span><span class="w"> </span><span class="n">T</span><span class="o">&gt;&gt;</span>
+<span class="w">    </span><span class="p">.</span><span class="na">join</span><span class="p">():</span><span class="w"> </span><span class="n">ContextReader</span><span class="o">&lt;</span><span class="n">CTX</span><span class="p">,</span><span class="w"> </span><span class="n">T</span><span class="o">&gt;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">TODO</span><span class="p">()</span>
+</code></pre></div>
+<details>
+<summary>解答例</summary>
+<p><code>join</code> は「外側を実行して得た内側を、同じコンテキストでもう一度実行する」だけです。<code>bind</code> は <code>transform</code> と <code>join</code> の組み合わせになります。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code><span class="kd">fun</span><span class="w"> </span><span class="o">&lt;</span><span class="n">CTX</span><span class="p">,</span><span class="w"> </span><span class="n">T</span><span class="o">&gt;</span><span class="w"> </span><span class="nf">ContextReader</span><span class="o">&lt;</span><span class="n">CTX</span><span class="p">,</span><span class="w"> </span><span class="n">ContextReader</span><span class="o">&lt;</span><span class="n">CTX</span><span class="p">,</span><span class="w"> </span><span class="n">T</span><span class="o">&gt;&gt;</span><span class="p">.</span><span class="na">join</span><span class="p">():</span><span class="w"> </span><span class="n">ContextReader</span><span class="o">&lt;</span><span class="n">CTX</span><span class="p">,</span><span class="w"> </span><span class="n">T</span><span class="o">&gt;</span><span class="w"> </span><span class="o">=</span>
+<span class="w">    </span><span class="n">ContextReader</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">ctx</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">runWith</span><span class="p">(</span><span class="n">ctx</span><span class="p">).</span><span class="na">runWith</span><span class="p">(</span><span class="n">ctx</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+
+<span class="kd">fun</span><span class="w"> </span><span class="o">&lt;</span><span class="n">CTX</span><span class="p">,</span><span class="w"> </span><span class="n">T</span><span class="p">,</span><span class="w"> </span><span class="n">U</span><span class="o">&gt;</span><span class="w"> </span><span class="nf">ContextReader</span><span class="o">&lt;</span><span class="n">CTX</span><span class="p">,</span><span class="w"> </span><span class="n">T</span><span class="o">&gt;</span><span class="p">.</span><span class="na">bind</span><span class="p">(</span>
+<span class="w">    </span><span class="n">f</span><span class="p">:</span><span class="w"> </span><span class="p">(</span><span class="n">T</span><span class="p">)</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">ContextReader</span><span class="o">&lt;</span><span class="n">CTX</span><span class="p">,</span><span class="w"> </span><span class="n">U</span><span class="o">&gt;</span>
+<span class="p">):</span><span class="w"> </span><span class="n">ContextReader</span><span class="o">&lt;</span><span class="n">CTX</span><span class="p">,</span><span class="w"> </span><span class="n">U</span><span class="o">&gt;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">transform</span><span class="p">(</span><span class="n">f</span><span class="p">).</span><span class="na">join</span><span class="p">()</span>
+</code></pre></div>
+</details>
 <hr />
-<h2 id="_18">この章で書いたコード<a class="headerlink" href="#_18" title="Permanent link">&para;</a></h2>
+<h2 id="_19">この章で書いたコード<a class="headerlink" href="#_19" title="Permanent link">&para;</a></h2>
 <ul>
 <li><code>ContextReader</code>: <code>apps/kotlin/zettai/zettai-step3-persistence/src/main/kotlin/zettai/fp/ContextReader.kt</code></li>
 <li>イベントストア: <code>.../persistence/</code>（<code>PostgresEventStore.kt</code>・<code>EventTable.kt</code>・<code>EventSerialization.kt</code>・<code>EventStore.kt</code>）</li>
@@ -14094,12 +14199,12 @@
 <li>3 経路目: <code>.../test/kotlin/zettai/ddt/PostgresActions.kt</code></li>
 <li>スキーマ: <a href="../../../../design/data-model/">データモデル設計</a></li>
 </ul>
-<h3 id="_19">動かす手順<a class="headerlink" href="#_19" title="Permanent link">&para;</a></h3>
+<h3 id="_20">動かす手順<a class="headerlink" href="#_20" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code>docker<span class="w"> </span>compose<span class="w"> </span>up<span class="w"> </span>-d<span class="w"> </span>zettai-db
 <span class="nb">cd</span><span class="w"> </span>apps/kotlin/zettai
 ./gradlew<span class="w"> </span>check
 </code></pre></div>
-<h2 id="_20">参照<a class="headerlink" href="#_20" title="Permanent link">&para;</a></h2>
+<h2 id="_21">参照<a class="headerlink" href="#_21" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Uberto Barbini『From Objects to Functions』第 9 章。<code>ContextReader</code> によるデータベースアクセスとモナドに至る流れは本書に拠っています。本連載のコードはすべて書き起こした自作実装です</li>
 <li><a href="../../../../adr/ADR-008-event-store-single-table/">ADR-008 イベントストアを 1 テーブルで持ち状態を保存しない</a></li>

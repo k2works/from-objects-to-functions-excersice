@@ -11030,6 +11030,67 @@
   <a href="#_14" class="md-nav__link">
     <span class="md-ellipsis">
       
+        演習問題
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="演習問題">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#71" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 7.1: ファンクタを結合する
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#72" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 7.2: ファンクタの規則を検証する
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#73" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 7.3: 失敗を変換する
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#74" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 7.4: 例外を捕捉する
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_15" class="md-nav__link">
+    <span class="md-ellipsis">
+      
         この章で書いたコード
       
     </span>
@@ -11038,7 +11099,7 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#_15" class="md-nav__link">
+  <a href="#_16" class="md-nav__link">
     <span class="md-ellipsis">
       
         参照
@@ -13813,13 +13874,178 @@ Counterexample:<span class="w"> </span><span class="o">[</span>success<span clas
 </tr>
 </tbody>
 </table>
-<h2 id="_14">この章で書いたコード<a class="headerlink" href="#_14" title="Permanent link">&para;</a></h2>
+<h2 id="_14">演習問題<a class="headerlink" href="#_14" title="Permanent link">&para;</a></h2>
+<p>書籍『Kotlinによる関数型プログラミング入門』7.6 節の演習問題です。テーマはファンクタとエラーです。</p>
+<ul>
+<li>問題文は書籍の要約です。書籍のシグネチャとテストコードは Kotlin で書かれているので、TypeScript（Effect と vitest）に置き換えて載せています（<code>TODO</code> の例外を投げている箇所が演習で書く部分です）</li>
+<li>開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります（Kotlin）</li>
+<li>「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です</li>
+<li>各演習の末尾の「解答例」は折りたたんであり、クリックすると開きます。まず自分で解いてから開いてください</li>
+</ul>
+<blockquote>
+<p><strong>本連載の実装との対応</strong>: 書籍は失敗を自作の <code>Outcome</code> で表します。本連載の TypeScript FP 版は Effect の <code>Result</code> を使っています（第 7 章）。書籍の <code>transform</code> は <code>Result.map</code>、<code>onFailure</code> は <code>Result.isFailure</code> での早期 <code>return</code>、<code>recover</code> は <code>Result.getOrElse</code> にあたります。<code>Holder</code> は本連載には出てきません。上の <code>Holder</code> は <code>map</code> だけを持つ最小の形です。</p>
+</blockquote>
+<h3 id="71">演習 7.1: ファンクタを結合する<a class="headerlink" href="#71" title="Permanent link">&para;</a></h3>
+<ul>
+<li>書籍の本文で作った、値を 1 つだけ保持する単純なファンクタ <code>Holder</code> に操作を追加します。</li>
+<li><code>combine</code> は 2 引数の関数を受け取り、2 つの <code>Holder</code> を結合します。</li>
+</ul>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code><span class="kd">interface</span><span class="w"> </span><span class="nx">Holder</span><span class="o">&lt;</span><span class="nx">T</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">readonly</span><span class="w"> </span><span class="nx">value</span><span class="o">:</span><span class="w"> </span><span class="kt">T</span>
+<span class="p">}</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">map</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">&lt;</span><span class="nx">T</span><span class="p">,</span><span class="w"> </span><span class="nx">U</span><span class="o">&gt;</span><span class="p">(</span><span class="nx">holder</span><span class="o">:</span><span class="w"> </span><span class="kt">Holder</span><span class="o">&lt;</span><span class="nx">T</span><span class="o">&gt;</span><span class="p">,</span><span class="w"> </span><span class="nx">f</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">value</span><span class="o">:</span><span class="w"> </span><span class="kt">T</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">U</span><span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="nx">Holder</span><span class="o">&lt;</span><span class="nx">U</span><span class="o">&gt;</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">value</span><span class="o">:</span><span class="w"> </span><span class="kt">f</span><span class="p">(</span><span class="nx">holder</span><span class="p">.</span><span class="nx">value</span><span class="p">)</span><span class="w"> </span><span class="p">})</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">combine</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">&lt;</span><span class="nx">T</span><span class="o">&gt;</span><span class="p">(</span><span class="nx">holder</span><span class="o">:</span><span class="w"> </span><span class="kt">Holder</span><span class="o">&lt;</span><span class="nx">T</span><span class="o">&gt;</span><span class="p">,</span><span class="w"> </span><span class="nx">other</span><span class="o">:</span><span class="w"> </span><span class="kt">Holder</span><span class="o">&lt;</span><span class="nx">T</span><span class="o">&gt;</span><span class="p">,</span><span class="w"> </span><span class="nx">f</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">a</span><span class="o">:</span><span class="w"> </span><span class="kt">T</span><span class="p">,</span><span class="w"> </span><span class="nx">b</span><span class="o">:</span><span class="w"> </span><span class="kt">T</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">T</span><span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="nx">Holder</span><span class="o">&lt;</span><span class="nx">T</span><span class="o">&gt;</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">throw</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="ne">Error</span><span class="p">(</span><span class="s2">"TODO"</span><span class="p">)</span>
+<span class="p">}</span>
+</code></pre></div>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="nx">h</span><span class="o">:</span><span class="w"> </span><span class="kt">Holder</span><span class="o">&lt;</span><span class="kt">string</span><span class="o">&gt;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">value</span><span class="o">:</span><span class="w"> </span><span class="s2">"hello"</span><span class="w"> </span><span class="p">}</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">w</span><span class="o">:</span><span class="w"> </span><span class="kt">Holder</span><span class="o">&lt;</span><span class="kt">string</span><span class="o">&gt;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">value</span><span class="o">:</span><span class="w"> </span><span class="s2">"world"</span><span class="w"> </span><span class="p">}</span>
+<span class="nx">combine</span><span class="p">(</span><span class="nx">h</span><span class="p">,</span><span class="w"> </span><span class="nx">w</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">a</span><span class="p">,</span><span class="w"> </span><span class="nx">b</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="sb">`</span><span class="si">${</span><span class="nx">a</span><span class="si">}</span><span class="sb"> </span><span class="si">${</span><span class="nx">b</span><span class="si">}</span><span class="sb">`</span><span class="p">)</span><span class="w"> </span><span class="c1">// { value: "hello world" }</span>
+</code></pre></div>
+<ul>
+<li>発展：<code>Holder</code> を直接組み立てずに（<code>map</code> だけで）実装できるかを考えてみてください。</li>
+</ul>
+<details>
+<summary>解答例</summary>
+<p><code>map</code> で <code>other</code> の値を取り出し、自分の値と組み合わせます。<code>Holder</code> を直接作らずに済みます。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code><span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">combine</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">&lt;</span><span class="nx">T</span><span class="o">&gt;</span><span class="p">(</span><span class="nx">holder</span><span class="o">:</span><span class="w"> </span><span class="kt">Holder</span><span class="o">&lt;</span><span class="nx">T</span><span class="o">&gt;</span><span class="p">,</span><span class="w"> </span><span class="nx">other</span><span class="o">:</span><span class="w"> </span><span class="kt">Holder</span><span class="o">&lt;</span><span class="nx">T</span><span class="o">&gt;</span><span class="p">,</span><span class="w"> </span><span class="nx">f</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">a</span><span class="o">:</span><span class="w"> </span><span class="kt">T</span><span class="p">,</span><span class="w"> </span><span class="nx">b</span><span class="o">:</span><span class="w"> </span><span class="kt">T</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">T</span><span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="nx">Holder</span><span class="o">&lt;</span><span class="nx">T</span><span class="o">&gt;</span><span class="w"> </span><span class="p">=&gt;</span>
+<span class="w">  </span><span class="nx">map</span><span class="p">(</span><span class="nx">other</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">otherValue</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">f</span><span class="p">(</span><span class="nx">holder</span><span class="p">.</span><span class="nx">value</span><span class="p">,</span><span class="w"> </span><span class="nx">otherValue</span><span class="p">))</span>
+</code></pre></div>
+</details>
+<h3 id="72">演習 7.2: ファンクタの規則を検証する<a class="headerlink" href="#72" title="Permanent link">&para;</a></h3>
+<ul>
+<li>書籍の本文では、<code>Holder</code> でファンクタの規則が成り立つことを確かめました。</li>
+<li>同じ規則を、ファンクタ <code>Outcome</code> について確かめます。</li>
+<li>プロパティテストの考え方にならい、乱数で作った 1,000 個の値で各規則を確かめてください。</li>
+</ul>
+<details>
+<summary>解答例</summary>
+<p>成功と失敗を乱数で混ぜた 1,000 個の <code>Result</code> で、恒等則と合成則を確かめます。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">Result</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"effect"</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">describe</span><span class="p">,</span><span class="w"> </span><span class="nx">expect</span><span class="p">,</span><span class="w"> </span><span class="nx">it</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"vitest"</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">outcomes</span><span class="o">:</span><span class="w"> </span><span class="kt">ReadonlyArray</span><span class="o">&lt;</span><span class="nx">Result</span><span class="p">.</span><span class="nx">Result</span><span class="o">&lt;</span><span class="kt">number</span><span class="p">,</span><span class="w"> </span><span class="kt">string</span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">Array</span><span class="p">.</span><span class="kr">from</span><span class="p">({</span><span class="w"> </span><span class="nx">length</span><span class="o">:</span><span class="w"> </span><span class="kt">1000</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="p">(</span><span class="nx">_</span><span class="p">,</span><span class="w"> </span><span class="nx">i</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span>
+<span class="w">  </span><span class="nb">Math</span><span class="p">.</span><span class="nx">random</span><span class="p">()</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mf">0.5</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="nx">Result</span><span class="p">.</span><span class="nx">succeed</span><span class="p">(</span><span class="nb">Math</span><span class="p">.</span><span class="nx">floor</span><span class="p">(</span><span class="nb">Math</span><span class="p">.</span><span class="nx">random</span><span class="p">()</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">1</span><span class="nx">_000_000</span><span class="p">))</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="nx">Result</span><span class="p">.</span><span class="nx">fail</span><span class="p">(</span><span class="sb">`error </span><span class="si">${</span><span class="nx">i</span><span class="si">}</span><span class="sb">`</span><span class="p">)</span>
+<span class="p">)</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">f</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">n</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">n</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">2</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">g</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">n</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="sb">`#</span><span class="si">${</span><span class="nx">n</span><span class="si">}</span><span class="sb">`</span>
+
+<span class="nx">describe</span><span class="p">(</span><span class="s2">"Result functor laws"</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">it</span><span class="p">(</span><span class="s2">"identity law"</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">outcomes</span><span class="p">.</span><span class="nx">forEach</span><span class="p">((</span><span class="nx">o</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">expect</span><span class="p">(</span><span class="nx">Result</span><span class="p">.</span><span class="nx">map</span><span class="p">(</span><span class="nx">o</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">x</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">x</span><span class="p">)).</span><span class="nx">toEqual</span><span class="p">(</span><span class="nx">o</span><span class="p">))</span>
+<span class="w">  </span><span class="p">})</span>
+
+<span class="w">  </span><span class="nx">it</span><span class="p">(</span><span class="s2">"composition law"</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">outcomes</span><span class="p">.</span><span class="nx">forEach</span><span class="p">((</span><span class="nx">o</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">expect</span><span class="p">(</span><span class="nx">Result</span><span class="p">.</span><span class="nx">map</span><span class="p">(</span><span class="nx">Result</span><span class="p">.</span><span class="nx">map</span><span class="p">(</span><span class="nx">o</span><span class="p">,</span><span class="w"> </span><span class="nx">f</span><span class="p">),</span><span class="w"> </span><span class="nx">g</span><span class="p">)).</span><span class="nx">toEqual</span><span class="p">(</span><span class="nx">Result</span><span class="p">.</span><span class="nx">map</span><span class="p">(</span><span class="nx">o</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">x</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">g</span><span class="p">(</span><span class="nx">f</span><span class="p">(</span><span class="nx">x</span><span class="p">)))))</span>
+<span class="w">  </span><span class="p">})</span>
+<span class="p">})</span>
+</code></pre></div>
+</details>
+<h3 id="73">演習 7.3: 失敗を変換する<a class="headerlink" href="#73" title="Permanent link">&para;</a></h3>
+<ul>
+<li>成功側の型を変える <code>Result.map</code> と同じように、失敗側の型を別の型に変換する関数 <code>transformFailure</code> を定義します。Effect の <code>Result.mapError</code> と同じものなので、使わずに書いてみてください。</li>
+</ul>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code><span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">transformFailure</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">&lt;</span><span class="nx">A</span><span class="p">,</span><span class="w"> </span><span class="nx">E</span><span class="p">,</span><span class="w"> </span><span class="nx">F</span><span class="o">&gt;</span><span class="p">(</span>
+<span class="w">  </span><span class="nx">outcome</span><span class="o">:</span><span class="w"> </span><span class="kt">Result.Result</span><span class="o">&lt;</span><span class="nx">A</span><span class="p">,</span><span class="w"> </span><span class="nx">E</span><span class="o">&gt;</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">f</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">error</span><span class="o">:</span><span class="w"> </span><span class="kt">E</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">F</span>
+<span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="nx">Result</span><span class="p">.</span><span class="nx">Result</span><span class="o">&lt;</span><span class="nx">A</span><span class="p">,</span><span class="w"> </span><span class="nx">F</span><span class="o">&gt;</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">throw</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="ne">Error</span><span class="p">(</span><span class="s2">"TODO"</span><span class="p">)</span>
+<span class="p">}</span>
+</code></pre></div>
+<ul>
+<li>用途は、決まった型のエラーを返したい関数の中で、別の種類のエラーを返す関数を使う場面です。例えば <code>sendEmail</code> の中で、次のように変換できます。</li>
+</ul>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="nx">sendEmail</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">fileName</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="nx">Result</span><span class="p">.</span><span class="nx">Result</span><span class="o">&lt;</span><span class="ow">void</span><span class="p">,</span><span class="w"> </span><span class="nx">EmailError</span><span class="o">&gt;</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">text</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">transformFailure</span><span class="p">(</span><span class="nx">readFile</span><span class="p">(</span><span class="nx">fileName</span><span class="p">),</span><span class="w"> </span><span class="p">(</span><span class="nx">e</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">EmailError</span><span class="p">(</span><span class="nx">e</span><span class="p">.</span><span class="nx">msg</span><span class="p">))</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">Result</span><span class="p">.</span><span class="nx">isFailure</span><span class="p">(</span><span class="nx">text</span><span class="p">))</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="nx">Result</span><span class="p">.</span><span class="nx">fail</span><span class="p">(</span><span class="nx">text</span><span class="p">.</span><span class="nx">failure</span><span class="p">)</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">sendTextByEmail</span><span class="p">(</span><span class="nx">text</span><span class="p">.</span><span class="nx">success</span><span class="p">)</span>
+<span class="p">}</span>
+
+<span class="kd">class</span><span class="w"> </span><span class="nx">FileError</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kr">constructor</span><span class="p">(</span><span class="k">readonly</span><span class="w"> </span><span class="nx">msg</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="w"> </span><span class="p">{}</span>
+<span class="p">}</span>
+<span class="kd">class</span><span class="w"> </span><span class="nx">EmailError</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kr">constructor</span><span class="p">(</span><span class="k">readonly</span><span class="w"> </span><span class="nx">msg</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="w"> </span><span class="p">{}</span>
+<span class="p">}</span>
+<span class="kr">declare</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">readFile</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">fileName</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">Result</span><span class="p">.</span><span class="nx">Result</span><span class="o">&lt;</span><span class="kt">string</span><span class="p">,</span><span class="w"> </span><span class="nx">FileError</span><span class="o">&gt;</span>
+<span class="kr">declare</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">sendTextByEmail</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">text</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">Result</span><span class="p">.</span><span class="nx">Result</span><span class="o">&lt;</span><span class="ow">void</span><span class="p">,</span><span class="w"> </span><span class="nx">EmailError</span><span class="o">&gt;</span>
+</code></pre></div>
+<details>
+<summary>解答例</summary>
+<p>成功はそのまま返し、失敗だけ <code>f</code> でエラーを変換します。Effect の <code>Result.mapError</code> と同じ働きです。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code><span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">transformFailure</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">&lt;</span><span class="nx">A</span><span class="p">,</span><span class="w"> </span><span class="nx">E</span><span class="p">,</span><span class="w"> </span><span class="nx">F</span><span class="o">&gt;</span><span class="p">(</span>
+<span class="w">  </span><span class="nx">outcome</span><span class="o">:</span><span class="w"> </span><span class="kt">Result.Result</span><span class="o">&lt;</span><span class="nx">A</span><span class="p">,</span><span class="w"> </span><span class="nx">E</span><span class="o">&gt;</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">f</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">error</span><span class="o">:</span><span class="w"> </span><span class="kt">E</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">F</span>
+<span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="nx">Result</span><span class="p">.</span><span class="nx">Result</span><span class="o">&lt;</span><span class="nx">A</span><span class="p">,</span><span class="w"> </span><span class="nx">F</span><span class="o">&gt;</span><span class="w"> </span><span class="p">=&gt;</span>
+<span class="w">  </span><span class="nx">Result</span><span class="p">.</span><span class="nx">isFailure</span><span class="p">(</span><span class="nx">outcome</span><span class="p">)</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="nx">Result</span><span class="p">.</span><span class="nx">fail</span><span class="p">(</span><span class="nx">f</span><span class="p">(</span><span class="nx">outcome</span><span class="p">.</span><span class="nx">failure</span><span class="p">))</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="nx">Result</span><span class="p">.</span><span class="nx">succeed</span><span class="p">(</span><span class="nx">outcome</span><span class="p">.</span><span class="nx">success</span><span class="p">)</span>
+</code></pre></div>
+</details>
+<h3 id="74">演習 7.4: 例外を捕捉する<a class="headerlink" href="#74" title="Permanent link">&para;</a></h3>
+<ul>
+<li>例外を失敗（<code>Result.fail</code>）に変換する try-catch 用の関数 <code>tryAndCatch</code> を作ります。下の <code>parseIsoDate</code> は、<code>YYYY-MM-DD</code> でない文字列で例外を投げる日付の読み取り関数とします（JavaScript の <code>Date</code> は多くの形式を受け付けて例外を投げないため）。</li>
+</ul>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code><span class="kd">class</span><span class="w"> </span><span class="nx">ThrowableError</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kr">constructor</span><span class="p">(</span><span class="k">readonly</span><span class="w"> </span><span class="nx">t</span><span class="o">:</span><span class="w"> </span><span class="kt">unknown</span><span class="p">)</span><span class="w"> </span><span class="p">{}</span>
+<span class="w">  </span><span class="nx">get</span><span class="w"> </span><span class="nx">msg</span><span class="p">()</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="k">this</span><span class="p">.</span><span class="nx">t</span><span class="w"> </span><span class="ow">instanceof</span><span class="w"> </span><span class="ne">Error</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="nx">this.t.message</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="kt">String</span><span class="p">(</span><span class="k">this</span><span class="p">.</span><span class="nx">t</span><span class="p">)</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">tryAndCatch</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">&lt;</span><span class="nx">T</span><span class="o">&gt;</span><span class="p">(</span><span class="nx">block</span><span class="o">:</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">T</span><span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="nx">Result</span><span class="p">.</span><span class="nx">Result</span><span class="o">&lt;</span><span class="nx">T</span><span class="p">,</span><span class="w"> </span><span class="nx">ThrowableError</span><span class="o">&gt;</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">throw</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="ne">Error</span><span class="p">(</span><span class="s2">"TODO"</span><span class="p">)</span>
+<span class="p">}</span>
+</code></pre></div>
+<ul>
+<li>次のコードが動くように実装してください。</li>
+</ul>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="nx">todayGreetings</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">dateString</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="p">=&gt;</span>
+<span class="w">  </span><span class="nx">pipe</span><span class="p">(</span>
+<span class="w">    </span><span class="nx">tryAndCatch</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">parseIsoDate</span><span class="p">(</span><span class="nx">dateString</span><span class="p">)),</span>
+<span class="w">    </span><span class="nx">Result</span><span class="p">.</span><span class="nx">map</span><span class="p">((</span><span class="nx">date</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="sb">`Today is </span><span class="si">${</span><span class="nx">date</span><span class="si">}</span><span class="sb">`</span><span class="p">),</span>
+<span class="w">    </span><span class="nx">Result</span><span class="p">.</span><span class="nx">getOrElse</span><span class="p">((</span><span class="nx">e</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="sb">`Error parsing the date </span><span class="si">${</span><span class="nx">e</span><span class="p">.</span><span class="nx">msg</span><span class="si">}</span><span class="sb">`</span><span class="p">)</span>
+<span class="w">  </span><span class="p">)</span>
+
+<span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="nx">todayGreetings</span><span class="p">(</span><span class="s2">"12/3/2020"</span><span class="p">))</span><span class="w"> </span><span class="c1">// Error...</span>
+<span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="nx">todayGreetings</span><span class="p">(</span><span class="s2">"2020-03-12"</span><span class="p">))</span><span class="w"> </span><span class="c1">// Today is...</span>
+</code></pre></div>
+<details>
+<summary>解答例</summary>
+<p><code>block</code> を try で囲み、例外を <code>ThrowableError</code> の失敗に包みます。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code><span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">tryAndCatch</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">&lt;</span><span class="nx">T</span><span class="o">&gt;</span><span class="p">(</span><span class="nx">block</span><span class="o">:</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">T</span><span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="nx">Result</span><span class="p">.</span><span class="nx">Result</span><span class="o">&lt;</span><span class="nx">T</span><span class="p">,</span><span class="w"> </span><span class="nx">ThrowableError</span><span class="o">&gt;</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nx">Result</span><span class="p">.</span><span class="nx">succeed</span><span class="p">(</span><span class="nx">block</span><span class="p">())</span>
+<span class="w">  </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="nx">t</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nx">Result</span><span class="p">.</span><span class="nx">fail</span><span class="p">(</span><span class="ow">new</span><span class="w"> </span><span class="nx">ThrowableError</span><span class="p">(</span><span class="nx">t</span><span class="p">))</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>Effect の <code>Result.try</code> でも同じことができます。</p>
+</details>
+<h2 id="_15">この章で書いたコード<a class="headerlink" href="#_15" title="Permanent link">&para;</a></h2>
 <ul>
 <li><code>apps/typescript-fp/zettai/zettai-step5-errors/src/domain/</code>（<code>errors.ts</code>、<code>handle.ts</code>、<code>hub.ts</code>）</li>
 <li><code>apps/typescript-fp/zettai/zettai-step5-errors/src/web/app.ts</code></li>
 <li><code>apps/typescript-fp/zettai/zettai-step5-errors/test/</code>（<code>errors.test.ts</code>、<code>functor-laws.test.ts</code>）</li>
 </ul>
-<h2 id="_15">参照<a class="headerlink" href="#_15" title="Permanent link">&para;</a></h2>
+<h2 id="_16">参照<a class="headerlink" href="#_16" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Uberto Barbini『From Objects to Functions』第 7 章。章の題材と順序、ファンクタを使って失敗を扱う考え方は本書に拠っています。本連載のコードはすべて書き起こした自作実装です。原著が作る <code>Outcome</code> は、この版では作らず、Effect の <code>Result</code> を使います</li>
 <li><a href="https://effect.website/">Effect の公式サイト</a>。この章の API は、版 4.1.6 の型定義と、テストの実行で確かめました</li>

@@ -8157,6 +8157,56 @@
   <a href="#_7" class="md-nav__link">
     <span class="md-ellipsis">
       
+        演習問題
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="演習問題">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#61" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 6.1: ステートマシンとしてエレベータをモデル化する
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#62" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 6.2: イベントを使用してエレベータの状態を保持する
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#63" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 6.3: 故障状態を追加する
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_8" class="md-nav__link">
+    <span class="md-ellipsis">
+      
         この章で書いたコード
       
     </span>
@@ -8165,7 +8215,7 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#_8" class="md-nav__link">
+  <a href="#_9" class="md-nav__link">
     <span class="md-ellipsis">
       
         参照
@@ -13616,7 +13666,158 @@
 <li>in-memory adapter の可変 alias を境界で切りました。</li>
 </ul>
 <p>次章では、この章ですでに登場した <code>Either</code> と四つの error type に焦点を当てます。なぜ <code>null</code> や空 list よりも情報を失わず、どう合成できるのかを法則から確かめます。</p>
-<h2 id="_7">この章で書いたコード<a class="headerlink" href="#_7" title="Permanent link">&para;</a></h2>
+<h2 id="_7">演習問題<a class="headerlink" href="#_7" title="Permanent link">&para;</a></h2>
+<p>書籍『Kotlinによる関数型プログラミング入門』6.8 節の演習問題です。テーマは関数型プログラミングにおける有限ステートマシンです。</p>
+<ul>
+<li>問題文は要点をまとめた要約です。シグネチャとテストコードは書籍から書き起こしました（書籍のコードは Arrow を使わない Kotlin です）</li>
+<li>開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります</li>
+<li>「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です</li>
+<li>各演習の末尾の「解答例」は折りたたんであり、クリックすると開きます。まず自分で解いてから開いてください</li>
+</ul>
+<h3 id="61">演習 6.1: ステートマシンとしてエレベータをモデル化する<a class="headerlink" href="#61" title="Permanent link">&para;</a></h3>
+<ul>
+<li>エレベータを表す単純なステートマシンを実装します。コマンドと状態を定義してください。</li>
+<li>コマンド：エレベータを呼ぶボタン、エレベータ内の階指定ボタンなど、ユーザの操作を表します（例：<code>CallElevator</code>）。</li>
+<li>状態：「x 階でドアが開いている」「y 階へ移動中」のような形です（例：<code>ElevatorTraveling</code>、<code>ElevatorWaitingAtFloor</code>）。</li>
+<li>この段階ではイベントを使わず、現在の状態を保存するだけにします。</li>
+<li>コマンドハンドラは、状態（例：<code>ElevatorTraveling</code>）とコマンドを受け取り、新しい状態（例：<code>ElevatorWaitingAtFloor</code>）を返す関数です。</li>
+<li>コマンドが期待どおりに動くことを確かめるテストを書きます。</li>
+</ul>
+<p>※ 書籍の写真では 1 行目の右端（「コマンドと状態を定義する必要があります」付近）が一部切れていましたが、文意は読み取れました。</p>
+<details>
+<summary>解答例</summary>
+<p>状態とコマンドをシールドインタフェースで表し、コマンドハンドラは「状態 × コマンド → 新しい状態」の関数にします。到着はセンサーから届くコマンドとして扱いました。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code><span class="kd">sealed</span><span class="w"> </span><span class="kd">interface</span><span class="w"> </span><span class="nc">ElevatorCommand</span>
+<span class="kd">data</span><span class="w"> </span><span class="kd">class</span><span class="w"> </span><span class="nc">CallElevator</span><span class="p">(</span><span class="kd">val</span><span class="w"> </span><span class="nv">floor</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">)</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">ElevatorCommand</span>
+<span class="kd">data</span><span class="w"> </span><span class="kd">class</span><span class="w"> </span><span class="nc">SelectFloor</span><span class="p">(</span><span class="kd">val</span><span class="w"> </span><span class="nv">floor</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">)</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">ElevatorCommand</span>
+<span class="kd">data</span><span class="w"> </span><span class="kd">object</span><span class="w"> </span><span class="nc">ArriveAtDestination</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">ElevatorCommand</span>
+
+<span class="kd">sealed</span><span class="w"> </span><span class="kd">interface</span><span class="w"> </span><span class="nc">ElevatorState</span>
+<span class="kd">data</span><span class="w"> </span><span class="kd">class</span><span class="w"> </span><span class="nc">WaitingAtFloor</span><span class="p">(</span><span class="kd">val</span><span class="w"> </span><span class="nv">floor</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">)</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">ElevatorState</span>
+<span class="kd">data</span><span class="w"> </span><span class="kd">class</span><span class="w"> </span><span class="nc">Traveling</span><span class="p">(</span><span class="kd">val</span><span class="w"> </span><span class="nv">from</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">,</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">to</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">)</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">ElevatorState</span>
+
+<span class="kd">fun</span><span class="w"> </span><span class="nf">handle</span><span class="p">(</span><span class="n">state</span><span class="p">:</span><span class="w"> </span><span class="n">ElevatorState</span><span class="p">,</span><span class="w"> </span><span class="n">command</span><span class="p">:</span><span class="w"> </span><span class="n">ElevatorCommand</span><span class="p">):</span><span class="w"> </span><span class="n">ElevatorState</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">when</span><span class="w"> </span><span class="p">(</span><span class="n">state</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">is</span><span class="w"> </span><span class="n">WaitingAtFloor</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="k">when</span><span class="w"> </span><span class="p">(</span><span class="n">command</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">is</span><span class="w"> </span><span class="n">CallElevator</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">moveOrStay</span><span class="p">(</span><span class="n">state</span><span class="p">.</span><span class="na">floor</span><span class="p">,</span><span class="w"> </span><span class="n">command</span><span class="p">.</span><span class="na">floor</span><span class="p">)</span>
+<span class="w">        </span><span class="k">is</span><span class="w"> </span><span class="n">SelectFloor</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">moveOrStay</span><span class="p">(</span><span class="n">state</span><span class="p">.</span><span class="na">floor</span><span class="p">,</span><span class="w"> </span><span class="n">command</span><span class="p">.</span><span class="na">floor</span><span class="p">)</span>
+<span class="w">        </span><span class="n">ArriveAtDestination</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">state</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">is</span><span class="w"> </span><span class="n">Traveling</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">command</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">ArriveAtDestination</span><span class="p">)</span><span class="w"> </span><span class="n">WaitingAtFloor</span><span class="p">(</span><span class="n">state</span><span class="p">.</span><span class="na">to</span><span class="p">)</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="n">state</span>
+<span class="p">}</span>
+
+<span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">moveOrStay</span><span class="p">(</span><span class="n">current</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">,</span><span class="w"> </span><span class="n">target</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">):</span><span class="w"> </span><span class="n">ElevatorState</span><span class="w"> </span><span class="o">=</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">current</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">target</span><span class="p">)</span><span class="w"> </span><span class="n">WaitingAtFloor</span><span class="p">(</span><span class="n">current</span><span class="p">)</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="n">Traveling</span><span class="p">(</span><span class="n">current</span><span class="p">,</span><span class="w"> </span><span class="n">target</span><span class="p">)</span>
+
+<span class="kd">class</span><span class="w"> </span><span class="nc">ElevatorStateMachineTest</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nd">@Test</span>
+<span class="w">    </span><span class="kd">fun</span><span class="w"> </span><span class="nf">`calling the elevator makes it travel`</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">expectThat</span><span class="p">(</span><span class="n">handle</span><span class="p">(</span><span class="n">WaitingAtFloor</span><span class="p">(</span><span class="m">0</span><span class="p">),</span><span class="w"> </span><span class="n">CallElevator</span><span class="p">(</span><span class="m">3</span><span class="p">))).</span><span class="na">isEqualTo</span><span class="p">(</span><span class="n">Traveling</span><span class="p">(</span><span class="m">0</span><span class="p">,</span><span class="w"> </span><span class="m">3</span><span class="p">))</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Test</span>
+<span class="w">    </span><span class="kd">fun</span><span class="w"> </span><span class="nf">`calls while traveling are ignored`</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">expectThat</span><span class="p">(</span><span class="n">handle</span><span class="p">(</span><span class="n">Traveling</span><span class="p">(</span><span class="m">0</span><span class="p">,</span><span class="w"> </span><span class="m">3</span><span class="p">),</span><span class="w"> </span><span class="n">SelectFloor</span><span class="p">(</span><span class="m">5</span><span class="p">))).</span><span class="na">isEqualTo</span><span class="p">(</span><span class="n">Traveling</span><span class="p">(</span><span class="m">0</span><span class="p">,</span><span class="w"> </span><span class="m">3</span><span class="p">))</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Test</span>
+<span class="w">    </span><span class="kd">fun</span><span class="w"> </span><span class="nf">`a full trip ends waiting at the selected floor`</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">commands</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">listOf</span><span class="p">(</span><span class="n">CallElevator</span><span class="p">(</span><span class="m">3</span><span class="p">),</span><span class="w"> </span><span class="n">ArriveAtDestination</span><span class="p">,</span><span class="w"> </span><span class="n">SelectFloor</span><span class="p">(</span><span class="m">1</span><span class="p">),</span><span class="w"> </span><span class="n">ArriveAtDestination</span><span class="p">)</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">initial</span><span class="p">:</span><span class="w"> </span><span class="n">ElevatorState</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">WaitingAtFloor</span><span class="p">(</span><span class="m">0</span><span class="p">)</span>
+<span class="w">        </span><span class="n">expectThat</span><span class="p">(</span><span class="n">commands</span><span class="p">.</span><span class="na">fold</span><span class="p">(</span><span class="n">initial</span><span class="p">,</span><span class="w"> </span><span class="o">::</span><span class="n">handle</span><span class="p">)).</span><span class="na">isEqualTo</span><span class="p">(</span><span class="n">WaitingAtFloor</span><span class="p">(</span><span class="m">1</span><span class="p">))</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+</details>
+<h3 id="62">演習 6.2: イベントを使用してエレベータの状態を保持する<a class="headerlink" href="#62" title="Permanent link">&para;</a></h3>
+<ul>
+<li>演習 6.1 に続けて、状態の変化を表すイベント（例：「ボタンが押された」「エレベータが別の階へ移動した」）を追加します。</li>
+<li>Zettai と同じ形（イベントを畳み込んで現在の状態を決め、コマンドハンドラがイベントを生成する）で、コマンドハンドラを実装します。</li>
+</ul>
+<details>
+<summary>解答例</summary>
+<p>演習 6.1 の状態とコマンドはそのまま使い、イベントを足します。状態はイベントを畳み込んで求め、コマンドハンドラは状態を見てイベントを返します。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code><span class="kd">sealed</span><span class="w"> </span><span class="kd">interface</span><span class="w"> </span><span class="nc">ElevatorEvent</span>
+<span class="kd">data</span><span class="w"> </span><span class="kd">class</span><span class="w"> </span><span class="nc">ButtonPressed</span><span class="p">(</span><span class="kd">val</span><span class="w"> </span><span class="nv">floor</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">)</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">ElevatorEvent</span>
+<span class="kd">data</span><span class="w"> </span><span class="kd">class</span><span class="w"> </span><span class="nc">ElevatorDeparted</span><span class="p">(</span><span class="kd">val</span><span class="w"> </span><span class="nv">from</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">,</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">to</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">)</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">ElevatorEvent</span>
+<span class="kd">data</span><span class="w"> </span><span class="kd">class</span><span class="w"> </span><span class="nc">ElevatorArrived</span><span class="p">(</span><span class="kd">val</span><span class="w"> </span><span class="nv">floor</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">)</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">ElevatorEvent</span>
+
+<span class="kd">fun</span><span class="w"> </span><span class="n">ElevatorState</span><span class="p">.</span><span class="nf">combine</span><span class="p">(</span><span class="n">event</span><span class="p">:</span><span class="w"> </span><span class="n">ElevatorEvent</span><span class="p">):</span><span class="w"> </span><span class="n">ElevatorState</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">when</span><span class="w"> </span><span class="p">(</span><span class="n">event</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">is</span><span class="w"> </span><span class="n">ButtonPressed</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="k">this</span>
+<span class="w">    </span><span class="k">is</span><span class="w"> </span><span class="n">ElevatorDeparted</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">Traveling</span><span class="p">(</span><span class="n">event</span><span class="p">.</span><span class="na">from</span><span class="p">,</span><span class="w"> </span><span class="n">event</span><span class="p">.</span><span class="na">to</span><span class="p">)</span>
+<span class="w">    </span><span class="k">is</span><span class="w"> </span><span class="n">ElevatorArrived</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">WaitingAtFloor</span><span class="p">(</span><span class="n">event</span><span class="p">.</span><span class="na">floor</span><span class="p">)</span>
+<span class="p">}</span>
+
+<span class="kd">fun</span><span class="w"> </span><span class="nf">List</span><span class="o">&lt;</span><span class="n">ElevatorEvent</span><span class="o">&gt;</span><span class="p">.</span><span class="na">toState</span><span class="p">():</span><span class="w"> </span><span class="n">ElevatorState</span><span class="w"> </span><span class="o">=</span>
+<span class="w">    </span><span class="n">fold</span><span class="p">(</span><span class="n">WaitingAtFloor</span><span class="p">(</span><span class="m">0</span><span class="p">)</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="n">ElevatorState</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">state</span><span class="p">,</span><span class="w"> </span><span class="n">event</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">state</span><span class="p">.</span><span class="na">combine</span><span class="p">(</span><span class="n">event</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+
+<span class="kd">fun</span><span class="w"> </span><span class="nf">handleCommand</span><span class="p">(</span><span class="n">events</span><span class="p">:</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="n">ElevatorEvent</span><span class="o">&gt;</span><span class="p">,</span><span class="w"> </span><span class="n">command</span><span class="p">:</span><span class="w"> </span><span class="n">ElevatorCommand</span><span class="p">):</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="n">ElevatorEvent</span><span class="o">&gt;</span><span class="w"> </span><span class="o">=</span>
+<span class="w">    </span><span class="k">when</span><span class="w"> </span><span class="p">(</span><span class="kd">val</span><span class="w"> </span><span class="nv">state</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">events</span><span class="p">.</span><span class="na">toState</span><span class="p">())</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">is</span><span class="w"> </span><span class="n">WaitingAtFloor</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="k">when</span><span class="w"> </span><span class="p">(</span><span class="n">command</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">is</span><span class="w"> </span><span class="n">CallElevator</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">listOf</span><span class="p">(</span><span class="n">ButtonPressed</span><span class="p">(</span><span class="n">command</span><span class="p">.</span><span class="na">floor</span><span class="p">))</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">departure</span><span class="p">(</span><span class="n">state</span><span class="p">.</span><span class="na">floor</span><span class="p">,</span><span class="w"> </span><span class="n">command</span><span class="p">.</span><span class="na">floor</span><span class="p">)</span>
+<span class="w">            </span><span class="k">is</span><span class="w"> </span><span class="n">SelectFloor</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">listOf</span><span class="p">(</span><span class="n">ButtonPressed</span><span class="p">(</span><span class="n">command</span><span class="p">.</span><span class="na">floor</span><span class="p">))</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">departure</span><span class="p">(</span><span class="n">state</span><span class="p">.</span><span class="na">floor</span><span class="p">,</span><span class="w"> </span><span class="n">command</span><span class="p">.</span><span class="na">floor</span><span class="p">)</span>
+<span class="w">            </span><span class="n">ArriveAtDestination</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">emptyList</span><span class="p">()</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="k">is</span><span class="w"> </span><span class="n">Traveling</span><span class="w"> </span><span class="o">-&gt;</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">command</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">ArriveAtDestination</span><span class="p">)</span><span class="w"> </span><span class="n">listOf</span><span class="p">(</span><span class="n">ElevatorArrived</span><span class="p">(</span><span class="n">state</span><span class="p">.</span><span class="na">to</span><span class="p">))</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="n">emptyList</span><span class="p">()</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">departure</span><span class="p">(</span><span class="n">current</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">,</span><span class="w"> </span><span class="n">target</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">):</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="n">ElevatorEvent</span><span class="o">&gt;</span><span class="w"> </span><span class="o">=</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">current</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">target</span><span class="p">)</span><span class="w"> </span><span class="n">emptyList</span><span class="p">()</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="n">listOf</span><span class="p">(</span><span class="n">ElevatorDeparted</span><span class="p">(</span><span class="n">current</span><span class="p">,</span><span class="w"> </span><span class="n">target</span><span class="p">))</span>
+
+<span class="kd">class</span><span class="w"> </span><span class="nc">ElevatorEventsTest</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nd">@Test</span>
+<span class="w">    </span><span class="kd">fun</span><span class="w"> </span><span class="nf">`commands produce events and events rebuild the state`</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">events</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">listOf</span><span class="p">(</span><span class="n">CallElevator</span><span class="p">(</span><span class="m">3</span><span class="p">),</span><span class="w"> </span><span class="n">ArriveAtDestination</span><span class="p">)</span>
+<span class="w">            </span><span class="p">.</span><span class="na">fold</span><span class="p">(</span><span class="n">emptyList</span><span class="o">&lt;</span><span class="n">ElevatorEvent</span><span class="o">&gt;</span><span class="p">())</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">history</span><span class="p">,</span><span class="w"> </span><span class="n">command</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">history</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">handleCommand</span><span class="p">(</span><span class="n">history</span><span class="p">,</span><span class="w"> </span><span class="n">command</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="n">expectThat</span><span class="p">(</span><span class="n">events</span><span class="p">).</span><span class="na">isEqualTo</span><span class="p">(</span>
+<span class="w">            </span><span class="n">listOf</span><span class="p">(</span><span class="n">ButtonPressed</span><span class="p">(</span><span class="m">3</span><span class="p">),</span><span class="w"> </span><span class="n">ElevatorDeparted</span><span class="p">(</span><span class="m">0</span><span class="p">,</span><span class="w"> </span><span class="m">3</span><span class="p">),</span><span class="w"> </span><span class="n">ElevatorArrived</span><span class="p">(</span><span class="m">3</span><span class="p">))</span>
+<span class="w">        </span><span class="p">)</span>
+<span class="w">        </span><span class="n">expectThat</span><span class="p">(</span><span class="n">events</span><span class="p">.</span><span class="na">toState</span><span class="p">()).</span><span class="na">isEqualTo</span><span class="p">(</span><span class="n">WaitingAtFloor</span><span class="p">(</span><span class="m">3</span><span class="p">))</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+</details>
+<h3 id="63">演習 6.3: 故障状態を追加する<a class="headerlink" href="#63" title="Permanent link">&para;</a></h3>
+<ul>
+<li>エレベータのステートマシンに「故障中」の状態を追加します。</li>
+<li>「エレベータ故障」イベントと、「エレベータを修理する」コマンドが必要です。</li>
+<li>イベント・状態・コマンドがすべて一貫して動くことを確かめるテストを書きます。</li>
+</ul>
+<details>
+<summary>解答例</summary>
+<p>シールド型に状態・イベント・コマンドを 1 つずつ足すと、<code>when</code> が網羅していない箇所をコンパイラが教えてくれます。演習 6.1・6.2 の定義に、次の差分を加えます。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code><span class="c1">// 状態・イベント・コマンドに追加する</span>
+<span class="kd">data</span><span class="w"> </span><span class="kd">class</span><span class="w"> </span><span class="nc">OutOfOrder</span><span class="p">(</span><span class="kd">val</span><span class="w"> </span><span class="nv">floor</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">)</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">ElevatorState</span>
+<span class="kd">data</span><span class="w"> </span><span class="kd">class</span><span class="w"> </span><span class="nc">ElevatorBroke</span><span class="p">(</span><span class="kd">val</span><span class="w"> </span><span class="nv">floor</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">)</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">ElevatorEvent</span>
+<span class="kd">data</span><span class="w"> </span><span class="kd">class</span><span class="w"> </span><span class="nc">ElevatorRepaired</span><span class="p">(</span><span class="kd">val</span><span class="w"> </span><span class="nv">floor</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">)</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">ElevatorEvent</span>
+<span class="kd">data</span><span class="w"> </span><span class="kd">object</span><span class="w"> </span><span class="nc">ReportBreakdown</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">ElevatorCommand</span>
+<span class="kd">data</span><span class="w"> </span><span class="kd">object</span><span class="w"> </span><span class="nc">RepairElevator</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">ElevatorCommand</span>
+
+<span class="c1">// combine に追加する分岐</span>
+<span class="k">is</span><span class="w"> </span><span class="n">ElevatorBroke</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">OutOfOrder</span><span class="p">(</span><span class="n">event</span><span class="p">.</span><span class="na">floor</span><span class="p">)</span>
+<span class="k">is</span><span class="w"> </span><span class="n">ElevatorRepaired</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">WaitingAtFloor</span><span class="p">(</span><span class="n">event</span><span class="p">.</span><span class="na">floor</span><span class="p">)</span>
+
+<span class="c1">// handleCommand に追加する分岐（WaitingAtFloor と Traveling の中では、</span>
+<span class="c1">// ReportBreakdown -&gt; listOf(ElevatorBroke(現在の階))、RepairElevator -&gt; emptyList() を足す）</span>
+<span class="k">is</span><span class="w"> </span><span class="n">OutOfOrder</span><span class="w"> </span><span class="o">-&gt;</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">command</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">RepairElevator</span><span class="p">)</span><span class="w"> </span><span class="n">listOf</span><span class="p">(</span><span class="n">ElevatorRepaired</span><span class="p">(</span><span class="n">state</span><span class="p">.</span><span class="na">floor</span><span class="p">))</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="n">emptyList</span><span class="p">()</span>
+</code></pre></div>
+<p>テストでは「故障中はどのコマンドも無視される」「修理すると同じ階で待機に戻る」「イベント列から求めた状態とコマンドの結果が一致する」を確かめます。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code><span class="nd">@Test</span>
+<span class="kd">fun</span><span class="w"> </span><span class="nf">`a broken elevator ignores calls until repaired`</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">history</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">listOf</span><span class="p">(</span><span class="n">ElevatorBroke</span><span class="p">(</span><span class="m">2</span><span class="p">))</span>
+<span class="w">    </span><span class="n">expectThat</span><span class="p">(</span><span class="n">history</span><span class="p">.</span><span class="na">toState</span><span class="p">()).</span><span class="na">isEqualTo</span><span class="p">(</span><span class="n">OutOfOrder</span><span class="p">(</span><span class="m">2</span><span class="p">))</span>
+<span class="w">    </span><span class="n">expectThat</span><span class="p">(</span><span class="n">handleCommand</span><span class="p">(</span><span class="n">history</span><span class="p">,</span><span class="w"> </span><span class="n">CallElevator</span><span class="p">(</span><span class="m">5</span><span class="p">))).</span><span class="na">isEqualTo</span><span class="p">(</span><span class="n">emptyList</span><span class="p">())</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">repaired</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">history</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">handleCommand</span><span class="p">(</span><span class="n">history</span><span class="p">,</span><span class="w"> </span><span class="n">RepairElevator</span><span class="p">)</span>
+<span class="w">    </span><span class="n">expectThat</span><span class="p">(</span><span class="n">repaired</span><span class="p">.</span><span class="na">toState</span><span class="p">()).</span><span class="na">isEqualTo</span><span class="p">(</span><span class="n">WaitingAtFloor</span><span class="p">(</span><span class="m">2</span><span class="p">))</span>
+<span class="p">}</span>
+</code></pre></div>
+</details>
+<h2 id="_8">この章で書いたコード<a class="headerlink" href="#_8" title="Permanent link">&para;</a></h2>
 <ul>
 <li>コマンド: <code>apps/kotlin-fp/zettai/zettai-step4-command-errors/src/main/kotlin/zettai/domain/commands/ToDoListCommand.kt</code></li>
 <li>ステートマシン: <code>apps/kotlin-fp/zettai/zettai-step4-command-errors/src/main/kotlin/zettai/domain/commands/CommandHandler.kt</code></li>
@@ -13631,7 +13832,7 @@
 <p>Windows PowerShell:</p>
 <div class="highlight"><pre><span></span><code>.\gradlew.bat :zettai-step4-command-errors:test
 </code></pre></div>
-<h2 id="_8">参照<a class="headerlink" href="#_8" title="Permanent link">&para;</a></h2>
+<h2 id="_9">参照<a class="headerlink" href="#_9" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Uberto Barbini『From Objects to Functions』第 6 章</li>
 <li>Michał Płachta『Grokking Functional Programming』Kotlin 版。immutable data と副作用を境界へ押し出す構成を参照しました</li>

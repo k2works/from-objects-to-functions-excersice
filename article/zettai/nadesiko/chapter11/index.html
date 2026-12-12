@@ -8975,6 +8975,67 @@
   <a href="#_9" class="md-nav__link">
     <span class="md-ellipsis">
       
+        演習問題
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="演習問題">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#111-outcome-reduce" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 11.1: Outcome の reduce
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#112-contextreader" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 11.2: アプリカティブ ContextReader
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#113-todo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 11.3: ToDo リストのアイテムを編集する
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#114-todo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 11.4: ToDo リストのアイテムを削除する
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_10" class="md-nav__link">
+    <span class="md-ellipsis">
+      
         この章で書いたコード
       
     </span>
@@ -8983,7 +9044,7 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#_10" class="md-nav__link">
+  <a href="#_11" class="md-nav__link">
     <span class="md-ellipsis">
       
         参照
@@ -13738,8 +13799,133 @@
 <li><strong>画面から書く経路を通して、実装の欠陥が 1 つ見つかりました。</strong> <code>/rename</code> 以外への POST も名前変更として処理していました。2 経路で走らせていなければ通り抜けていました</li>
 </ul>
 <p>次の章では監視と JSON を扱います。ここまで作ったものが<strong>動いているかどうか</strong>を、外から見られるようにします。</p>
+<h2 id="_9">演習問題<a class="headerlink" href="#_9" title="Permanent link">&para;</a></h2>
+<p>書籍『Kotlinによる関数型プログラミング入門』11.7 節の演習問題です。テーマはアプリカティブファンクタを使った、複数の <code>Outcome</code> の結合です。</p>
+<ul>
+<li>問題文は書籍の要約です。書籍のシグネチャとテストコードは Kotlin で書かれているので、なでしこ3 に置き換えて載せています（「ここを実装する」の箇所が演習で書く部分です）</li>
+<li>型が無いので、Kotlin の型やクラスは辞書と関数値で表し、テストは本編と同じ自作の <code>検証</code> で書いています。配列や辞書を比べるときは <code>比較用文字列</code>（JSON にして比べる）を使います</li>
+<li>開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります（Kotlin）</li>
+<li>「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です</li>
+<li>各演習の末尾の「解答例」は折りたたんであり、クリックすると開きます。まず自分で解いてから開いてください</li>
+</ul>
+<blockquote>
+<p><strong>本連載の実装との対応</strong>: 書籍の <code>Outcome</code> は本連載の結果辞書に、書籍の <code>!</code> と <code>*</code> は本章の検証結果（<code>検証結果結合</code>）にあたります。<code>retrieveOldAndNewListName()</code> と、コメントアウトされた <code>EditToDoItem</code> は書籍のコードリポジトリにあるもので、本連載の実装にはありません。本連載の実装で演習 11.3・11.4 に取り組む場合は、コマンドを自分で追加してください。</p>
+</blockquote>
+<h3 id="111-outcome-reduce">演習 11.1: Outcome の reduce<a class="headerlink" href="#111-outcome-reduce" title="Permanent link">&para;</a></h3>
+<ul>
+<li>書籍の本文では失敗を結合する <code>reduce</code> を定義しましたが、成功についても同じことができます。</li>
+<li>すべての <code>Outcome</code> が成功なら、それらを畳み込んだ結果を成功として返します。1 つでも失敗があれば、そのエラーを返します。</li>
+</ul>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code>●(結果列とFで)成功畳込
+    # すべて成功なら値を F で畳み込んだ成功を、1 つでも失敗があればその失敗を返す。
+    # 空の配列をどう扱うかも決める。
+    # ここを実装する
+    空で戻る
+ここまで
+</code></pre></div>
+<details>
+<summary>解答例</summary>
+<p>最初の失敗があればそれを返し、すべて成功なら値を左から畳み込みます。空の配列は畳み込む値が無いので、ここでは失敗 <code>NothingToReduce</code> にしました。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code>●(結果列とFで)成功畳込
+    件数=結果列の要素数
+    もし、件数=0ならば
+        「NothingToReduce」で失敗で戻る
+    ここまで
+    結果列を反復
+        もし、対象["成功"]=偽ならば
+            対象で戻る
+        ここまで
+    ここまで
+    累積=結果列[0]["値"]
+    I=1
+    (I&lt;件数)の間
+        累積=F(累積,結果列[I]["値"])
+        I=I+1
+    ここまで
+    累積で成功で戻る
+ここまで
+
+和F=関数(A,B)
+    A+Bで戻る
+ここまで
+「すべて成功なら畳み込む」と(成功畳込([1で成功,2で成功,3で成功],和F)の比較用文字列)と(6で成功の比較用文字列)で検証
+「失敗があればその失敗」と(成功畳込([1で成功,「E1」で失敗,「E2」で失敗],和F)の比較用文字列)と(「E1」で失敗の比較用文字列)で検証
+空結果=成功畳込([],和F)
+「空は失敗」と(空結果["成功"])と偽で検証
+</code></pre></div>
+</details>
+<h3 id="112-contextreader">演習 11.2: アプリカティブ ContextReader<a class="headerlink" href="#112-contextreader" title="Permanent link">&para;</a></h3>
+<ul>
+<li>書籍の本文でアプリカティブを定義したのは <code>Outcome</code> と <code>List</code> だけです。</li>
+<li>書籍は演算子 <code>!</code> と <code>*</code> で書いています。なでしこ3 では本章の <code>検証結果結合</code> と同じ形の、2 つの <code>ContextReader</code> を関数で合わせる操作を実装し、テストします。</li>
+<li>発展：書籍の Zettai の <code>retrieveOldAndNewListName()</code> を、<code>bind</code> と <code>transform</code> の代わりにアプリカティブの操作で書き直します。</li>
+</ul>
+<details>
+<summary>解答例</summary>
+<p>2 つの <code>ContextReader</code> を同じ文脈で実行し、結果を <code>F</code> で合わせる関数を返します。本編の <code>検証結果結合</code> と同じ形です。どちらの読取も、もう一方の結果に依存しません。これが連鎖（モナド）との違いです。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code>●(読取Aと読取BとFで)文脈結合
+    結合F=関数(文脈)
+        F(読取A(文脈),読取B(文脈))で戻る
+    ここまで
+    結合Fで戻る
+ここまで
+
+名前読取F=関数(文脈)
+    文脈["名"]で戻る
+ここまで
+年齢読取F=関数(文脈)
+    文脈["年齢"]で戻る
+ここまで
+挨拶F=関数(名,年齢)
+    「{名} ({年齢})」で戻る
+ここまで
+読取F=文脈結合(名前読取F,年齢読取F,挨拶F)
+「同じ文脈から 2 つを読んで合わせる」と(文脈実行(読取F,{"名":"Ann","年齢":30}))と「Ann (30)」で検証
+</code></pre></div>
+<p>発展の <code>retrieveOldAndNewListName()</code> は、古いリスト名と新しいリスト名を読む 2 つの読取を作り、<code>文脈結合</code> で組にすると、連鎖の入れ子がなくなります。</p>
+</details>
+<h3 id="113-todo">演習 11.3: ToDo リストのアイテムを編集する<a class="headerlink" href="#113-todo" title="Permanent link">&para;</a></h3>
+<ul>
+<li>ユーザが ToDo リストのアイテムを 1 つ編集できる、新しいストーリーを実装します。</li>
+<li>手順は次のとおりです。</li>
+<li>まず DDT を書き、通るかを試します。</li>
+<li>コマンド <code>EditToDoItem</code> はコメントアウトされた状態で存在するので、コメントアウトを外してコンパイルできるように直します。</li>
+<li>新しいイベントは要りません。既存のイベントを正しい順序で発行します。</li>
+<li>ストーリーを完成させるには、射影のテストと、ユーザ向けの HTML の画面も追加します。</li>
+</ul>
+<details>
+<summary>解答例</summary>
+<p>決まったコードはないので、進め方を示します。</p>
+<ol>
+<li>DDT に「アイテムの説明を編集すると、新しい説明で表示される」シナリオを足し、失敗することを確かめます。</li>
+<li>編集コマンド（リスト名・元の説明・新しい説明を持つ）を足し、コマンドハンドラで受け付けます。対象のアイテムが無ければ失敗を返します。</li>
+<li>新しいイベントは作りません。「アイテムを削除した」と「アイテムを追加した」に相当する既存のイベントを、この順に発行します。順序を逆にすると、同じ説明のアイテムが一時的に 2 つになります。</li>
+<li>射影のテストで、編集後の行が 1 つだけで、説明が新しくなっていることを確かめます。</li>
+<li>最後に HTML の画面に編集フォームを足し、HTTP 経由の DDT も通します。</li>
+</ol>
+</details>
+<h3 id="114-todo">演習 11.4: ToDo リストのアイテムを削除する<a class="headerlink" href="#114-todo" title="Permanent link">&para;</a></h3>
+<ul>
+<li>ToDo リストからアイテムを 1 つ削除する、新しいストーリーを実装します。</li>
+<li>DDT から始め、演習 11.3 と同じ手順で進めます。</li>
+</ul>
+<details>
+<summary>解答例</summary>
+<p>演習 11.3 と同じ流れです。</p>
+<ol>
+<li>DDT に「アイテムを削除すると、一覧に出なくなる」シナリオを足します。存在しないアイテムを削除したときに失敗するシナリオも足します。</li>
+<li>削除コマンドを足し、コマンドハンドラで対象のアイテムを確かめます。</li>
+<li>「アイテムを削除した」イベントを発行します（既存に無ければ、ここで 1 つ足します）。</li>
+<li>射影のテストで、削除したアイテムの行が消えることを確かめます。</li>
+<li>HTML の画面に削除ボタンを足します。</li>
+</ol>
+</details>
 <hr />
-<h2 id="_9">この章で書いたコード<a class="headerlink" href="#_9" title="Permanent link">&para;</a></h2>
+<h2 id="_10">この章で書いたコード<a class="headerlink" href="#_10" title="Permanent link">&para;</a></h2>
 <ul>
 <li>実装: <code>apps/nadesiko/zettai/src/step4/validation.nako3</code>、<code>apps/nadesiko/zettai/src/step4/template.nako3</code>、<code>apps/nadesiko/zettai/src/step4/web.nako3</code>、<code>apps/nadesiko/zettai/src/step4/main.nako3</code></li>
 <li>テスト: <code>apps/nadesiko/zettai/test/step4/validation_test.nako3</code>、<code>apps/nadesiko/zettai/test/step4/template_test.nako3</code>、<code>apps/nadesiko/zettai/test/step4/applicative_test.nako3</code>、<code>apps/nadesiko/zettai/test/step4/web_test.nako3</code></li>
@@ -13751,7 +13937,7 @@
 <li>つまずきの説明のために、わざと壊したコード</li>
 <li>比較のために引いた Kotlin のコード</li>
 </ul>
-<h2 id="_10">参照<a class="headerlink" href="#_10" title="Permanent link">&para;</a></h2>
+<h2 id="_11">参照<a class="headerlink" href="#_11" title="Permanent link">&para;</a></h2>
 <p>Uberto Barbini『From Objects to Functions』第 11 章。題材と章構成をこの本に拠っています。本連載のコードはすべて書き起こした自作実装で、原著のコードを転載したものではありません。</p>
 <ul>
 <li><a href="../">Zettai — なでしこ3 版</a> / <a href="../chapter10/">第 10 章</a> / <a href="../../kotlin/chapter11/">Kotlin 版の第 11 章</a></li>

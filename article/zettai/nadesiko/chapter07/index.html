@@ -8830,6 +8830,67 @@
   <a href="#_13" class="md-nav__link">
     <span class="md-ellipsis">
       
+        演習問題
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="演習問題">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#71" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 7.1: ファンクタを結合する
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#72" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 7.2: ファンクタの規則を検証する
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#73" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 7.3: 失敗を変換する
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#74" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 7.4: 例外を捕捉する
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_14" class="md-nav__link">
+    <span class="md-ellipsis">
+      
         この章で書いたコード
       
     </span>
@@ -8838,7 +8899,7 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#_14" class="md-nav__link">
+  <a href="#_15" class="md-nav__link">
     <span class="md-ellipsis">
       
         参照
@@ -13687,8 +13748,203 @@
 <li><strong>契約テストは型の代わりというより、型を持たないことの授業料です。</strong> テストの無い場所は教えてくれません</li>
 </ul>
 <p>次の章では、表示のためのモデルを本体から切り離します。イベントを畳み込む先が「今の状態」だけでなく「画面に出したい形」にもなります。そこにも <code>map</code> が現れ、同じファンクタの形が繰り返されます。</p>
+<h2 id="_13">演習問題<a class="headerlink" href="#_13" title="Permanent link">&para;</a></h2>
+<p>書籍『Kotlinによる関数型プログラミング入門』7.6 節の演習問題です。テーマはファンクタとエラーです。</p>
+<ul>
+<li>問題文は書籍の要約です。書籍のシグネチャとテストコードは Kotlin で書かれているので、なでしこ3 に置き換えて載せています（「ここを実装する」の箇所が演習で書く部分です）</li>
+<li>型が無いので、Kotlin の型やクラスは辞書と関数値で表し、テストは本編と同じ自作の <code>検証</code> で書いています。配列や辞書を比べるときは <code>比較用文字列</code>（JSON にして比べる）を使います</li>
+<li>開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります（Kotlin）</li>
+<li>「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です</li>
+<li>各演習の末尾の「解答例」は折りたたんであり、クリックすると開きます。まず自分で解いてから開いてください</li>
+</ul>
+<blockquote>
+<p><strong>本連載の実装との対応</strong>: 書籍の <code>Outcome</code> は、本連載の結果辞書（<code>{"成功":真,"値":…}</code> / <code>{"成功":偽,"理由":…}</code>、<code>成功</code>・<code>失敗</code>・<code>結果マップ</code>・<code>成功判定</code>）にあたります（第 7 章）。書籍の <code>transform</code> は <code>結果マップ</code> です。<code>Holder</code> は本連載には出てきません。</p>
+</blockquote>
+<h3 id="71">演習 7.1: ファンクタを結合する<a class="headerlink" href="#71" title="Permanent link">&para;</a></h3>
+<ul>
+<li>書籍の本文で作った、値を 1 つだけ保持する単純なファンクタ <code>Holder</code> に操作を追加します。ここでは辞書 <code>{"値":…}</code> で表します。</li>
+<li><code>ホルダー結合</code>（書籍の <code>combine</code>）は 2 引数の関数を受け取り、2 つのホルダーを結合します。</li>
+</ul>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code>●(値の)ホルダー作成
+    {"値":値}で戻る
+ここまで
+
+●(ホルダーとFで)ホルダーマップ
+    ホルダー作成(F(ホルダー["値"]))で戻る
+ここまで
+
+●(ホルダーと相手とFで)ホルダー結合
+    # ここを実装する
+    空で戻る
+ここまで
+</code></pre></div>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code>結合後=ホルダー結合(ホルダー作成(「hello」),ホルダー作成(「world」),{関数}空白連結)
+# 結合後["値"] は「hello world」
+</code></pre></div>
+<ul>
+<li>発展：<code>ホルダー作成</code> を直接使わずに（<code>ホルダーマップ</code> だけで）実装できるかを考えてみてください。</li>
+</ul>
+<details>
+<summary>解答例</summary>
+<p><code>ホルダーマップ</code> で相手の値を取り出し、自分の値と組み合わせます。<code>ホルダー作成</code> を直接呼ばずに済みます。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code>●(ホルダーと相手とFで)ホルダー結合
+    結合F=関数(相手値)
+        F(ホルダー["値"],相手値)で戻る
+    ここまで
+    ホルダーマップ(相手,結合F)で戻る
+ここまで
+</code></pre></div>
+</details>
+<h3 id="72">演習 7.2: ファンクタの規則を検証する<a class="headerlink" href="#72" title="Permanent link">&para;</a></h3>
+<ul>
+<li>書籍の本文では、<code>Holder</code> でファンクタの規則が成り立つことを確かめました。</li>
+<li>同じ規則を、ファンクタ <code>Outcome</code> について確かめます。</li>
+<li>プロパティテストの考え方にならい、乱数で作った 1,000 個の値で各規則を確かめてください。</li>
+</ul>
+<details>
+<summary>解答例</summary>
+<p>成功と失敗を乱数で混ぜた 1,000 個の結果を作り、恒等則と合成則を確かめます。辞書どうしは JSON にして比べます。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code>●(番号の)乱結果作成
+    もし、(2の乱数)=0ならば
+        値=-1000から1000までの乱整数
+        値で成功で戻る
+    ここまで
+    「error {番号}」で失敗で戻る
+ここまで
+
+恒等F=関数(X)
+    Xで戻る
+ここまで
+二倍F=関数(X)
+    X*2で戻る
+ここまで
+番号付けF=関数(X)
+    「#{X}」で戻る
+ここまで
+合成F=関数(X)
+    番号付けF(二倍F(X))で戻る
+ここまで
+
+恒等違反=0
+合成違反=0
+Iを1から1000まで繰り返す
+    結果=Iの乱結果作成
+    もし、(結果マップ(結果,恒等F)の比較用文字列)≠(結果の比較用文字列)ならば
+        恒等違反=恒等違反+1
+    ここまで
+    左辺=結果マップ(結果マップ(結果,二倍F),番号付けF)
+    右辺=結果マップ(結果,合成F)
+    もし、(左辺の比較用文字列)≠(右辺の比較用文字列)ならば
+        合成違反=合成違反+1
+    ここまで
+ここまで
+「恒等則」と恒等違反と0で検証
+「合成則」と合成違反と0で検証
+</code></pre></div>
+</details>
+<h3 id="73">演習 7.3: 失敗を変換する<a class="headerlink" href="#73" title="Permanent link">&para;</a></h3>
+<ul>
+<li>成功側の値を変える <code>結果マップ</code> と同じように、失敗側の理由を別の理由に変換する <code>失敗変換</code>（書籍の <code>transformFailure</code>）を定義します。</li>
+</ul>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code>●(結果とFで)失敗変換
+    # 成功ならそのまま返す。失敗なら、理由に F を適用した失敗を返す。
+    # ここを実装する
+    空で戻る
+ここまで
+</code></pre></div>
+<ul>
+<li>用途は、決まった型のエラーを返したい関数の中で、別の種類のエラーを返す関数を使う場面です。例えば <code>sendEmail</code> の中で、次のように変換できます。</li>
+</ul>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code>●(理由の)メール失敗化
+    「EmailError: {理由}」で戻る
+ここまで
+
+●(ファイル名の)メール送信
+    読込結果=失敗変換(ファイル名のファイル読込,{関数}メール失敗化)
+    もし、(読込結果の成功判定)=偽ならば
+        読込結果で戻る
+    ここまで
+    読込結果["値"]のメール本文送信で戻る
+ここまで
+</code></pre></div>
+<details>
+<summary>解答例</summary>
+<p>成功はそのまま返し、失敗だけ <code>F</code> で理由を変換します。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code>●(結果とFで)失敗変換
+    もし、結果["成功"]ならば
+        結果で戻る
+    ここまで
+    新理由=F(結果["理由"])
+    新理由で失敗で戻る
+ここまで
+</code></pre></div>
+</details>
+<h3 id="74">演習 7.4: 例外を捕捉する<a class="headerlink" href="#74" title="Permanent link">&para;</a></h3>
+<ul>
+<li>エラーを失敗に変換する <code>例外捕捉</code>（書籍の <code>tryAndCatch</code>）を作ります。下の <code>厳密日付読取</code> は、<code>YYYY-MM-DD</code> でない文字列でエラーを発生させる関数とします。</li>
+</ul>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code>●(処理Fの)例外捕捉
+    # 処理F() を呼び、エラーが起きたら失敗（理由はエラーの内容）に、
+    # 起きなければ成功にする。「エラー監視」と「エラーならば」を使う。
+    # ここを実装する
+    空で戻る
+ここまで
+</code></pre></div>
+<ul>
+<li>次のコードが動くように実装してください。</li>
+</ul>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code>●(日付の)挨拶文作成
+    「Today is {日付}」で戻る
+ここまで
+
+●(日付文字列の)本日挨拶
+    読取F=関数()
+        日付文字列の厳密日付読取で戻る
+    ここまで
+    結果=結果マップ(読取F の例外捕捉,{関数}挨拶文作成)
+    もし、結果の成功判定ならば
+        結果["値"]で戻る
+    ここまで
+    理由=結果["理由"]
+    「Error parsing the date {理由}」で戻る
+ここまで
+
+「12/3/2020」の本日挨拶を表示 # Error...
+「2020-03-12」の本日挨拶を表示 # Today is...
+</code></pre></div>
+<details>
+<summary>解答例</summary>
+<p><code>処理F</code> をエラー監視の中で呼び、エラーが起きたらその内容を理由にした失敗に包みます。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code>●(処理Fの)例外捕捉
+    結果=空
+    エラー監視
+        値=処理F()
+        結果=値で成功
+    エラーならば
+        結果=エラーメッセージで失敗
+    ここまで
+    結果で戻る
+ここまで
+</code></pre></div>
+</details>
 <hr />
-<h2 id="_13">この章で書いたコード<a class="headerlink" href="#_13" title="Permanent link">&para;</a></h2>
+<h2 id="_14">この章で書いたコード<a class="headerlink" href="#_14" title="Permanent link">&para;</a></h2>
 <ul>
 <li>実装: <code>apps/nadesiko/zettai/src/step2/outcome.nako3</code>、<code>apps/nadesiko/zettai/src/step2/commands.nako3</code>、<code>apps/nadesiko/zettai/src/step2/events.nako3</code>、<code>apps/nadesiko/zettai/src/step2/web.nako3</code></li>
 <li>テスト: <code>apps/nadesiko/zettai/test/step2/outcome_test.nako3</code>、<code>apps/nadesiko/zettai/test/step2/functor_test.nako3</code></li>
@@ -13700,7 +13956,7 @@
 <li>比較のために引いた Kotlin のコード</li>
 <li>説明のために書いた、実装に入れていない素朴な書き方</li>
 </ul>
-<h2 id="_14">参照<a class="headerlink" href="#_14" title="Permanent link">&para;</a></h2>
+<h2 id="_15">参照<a class="headerlink" href="#_15" title="Permanent link">&para;</a></h2>
 <p>Uberto Barbini『From Objects to Functions』第 7 章。題材と章構成をこの本に拠っています。本連載のコードはすべて書き起こした自作実装で、原著のコードを転載したものではありません。</p>
 <ul>
 <li><a href="../">Zettai — なでしこ3 版</a> / <a href="../chapter06/">第 6 章</a> / <a href="../../kotlin/chapter07/">Kotlin 版の第 7 章</a></li>

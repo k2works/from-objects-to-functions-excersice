@@ -9827,6 +9827,67 @@
   <a href="#_8" class="md-nav__link">
     <span class="md-ellipsis">
       
+        演習問題
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="演習問題">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#71" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 7.1: ファンクタを結合する
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#72" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 7.2: ファンクタの規則を検証する
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#73" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 7.3: 失敗を変換する
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#74" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 7.4: 例外を捕捉する
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_9" class="md-nav__link">
+    <span class="md-ellipsis">
+      
         この章で書いたコード
       
     </span>
@@ -9835,7 +9896,7 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#_9" class="md-nav__link">
+  <a href="#_10" class="md-nav__link">
     <span class="md-ellipsis">
       
         参照
@@ -13566,14 +13627,161 @@ Err(e) |&gt; map(x -&gt; x + 3)   -&gt; Err(e)
 <li><code>flix test</code> は 66 本が通ります。</li>
 </ul>
 <p>次章では、イベントを読み取り専用のビューに射影します。<code>map</code> が、イベントのリストから表示用の値を作る道具になります。</p>
-<h2 id="_8">この章で書いたコード<a class="headerlink" href="#_8" title="Permanent link">&para;</a></h2>
+<h2 id="_8">演習問題<a class="headerlink" href="#_8" title="Permanent link">&para;</a></h2>
+<p>書籍『Kotlinによる関数型プログラミング入門』7.6 節の演習問題です。テーマはファンクタとエラーです。</p>
+<ul>
+<li>問題文は書籍の要約です。書籍のシグネチャとテストコードは Kotlin で書かれているので、Flix に置き換えて載せています（<code>???</code> の箇所が演習で書く部分です）</li>
+<li>開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります（Kotlin）</li>
+<li>「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です</li>
+<li>各演習の末尾の「解答例」は折りたたんであり、クリックすると開きます。まず自分で解いてから開いてください</li>
+</ul>
+<blockquote>
+<p><strong>本連載の実装との対応</strong>: 書籍は失敗を自作の <code>Outcome</code> で表します。本連載の Flix 版は標準の <code>Result</code> を使い、<code>Outcome</code> を作っていません（第 7 章）。書籍の <code>transform</code> は <code>Result.map</code>、<code>onFailure</code> は <code>forM</code> の連鎖、<code>recover</code> は <code>Result.getWithDefault</code> にあたります。<code>Holder</code> は本連載には出てきません。上の <code>Holder</code> は <code>map</code> だけを持つ最小の形です。</p>
+</blockquote>
+<h3 id="71">演習 7.1: ファンクタを結合する<a class="headerlink" href="#71" title="Permanent link">&para;</a></h3>
+<ul>
+<li>書籍の本文で作った、値を 1 つだけ保持する単純なファンクタ <code>Holder</code> に操作を追加します。</li>
+<li><code>combine</code> は 2 引数の関数を受け取り、2 つの <code>Holder</code> を結合します。</li>
+</ul>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code>enum Holder[t] with Eq, ToString {
+    case Holder(t)
+}
+
+def mapHolder(f: t -&gt; u, h: Holder[t]): Holder[u] = match h {
+    case Holder.Holder(x) =&gt; Holder.Holder(f(x))
+}
+
+def combine(f: (t, t) -&gt; t, other: Holder[t], h: Holder[t]): Holder[t] = ???
+</code></pre></div>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code>let h = Holder.Holder("hello");
+let w = Holder.Holder("world");
+h |&gt; combine((a, b) -&gt; "${a} ${b}", w) // Holder("hello world")
+</code></pre></div>
+<ul>
+<li>発展：<code>Holder.Holder</code> を直接使わずに（<code>mapHolder</code> だけで）実装できるかを考えてみてください。</li>
+</ul>
+<details>
+<summary>解答例</summary>
+<p><code>mapHolder</code> で <code>other</code> の値を取り出し、自分の値と組み合わせます。<code>Holder</code> のコンストラクタを直接呼ばずに済みます。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code>def combine(f: (t, t) -&gt; t, other: Holder[t], h: Holder[t]): Holder[t] = match h {
+    case Holder.Holder(value) =&gt; other |&gt; mapHolder(otherValue -&gt; f(value, otherValue))
+}
+</code></pre></div>
+</details>
+<h3 id="72">演習 7.2: ファンクタの規則を検証する<a class="headerlink" href="#72" title="Permanent link">&para;</a></h3>
+<ul>
+<li>書籍の本文では、<code>Holder</code> でファンクタの規則が成り立つことを確かめました。</li>
+<li>同じ規則を、ファンクタ <code>Outcome</code> について確かめます。</li>
+<li>プロパティテストの考え方にならい、乱数で作った 1,000 個の値で各規則を確かめてください。</li>
+</ul>
+<details>
+<summary>解答例</summary>
+<p>成功と失敗を乱数で混ぜた 1,000 個の <code>Result</code> で、恒等則と合成則を確かめます。乱数は種を固定した <code>Math.Random</code> の効果で作ります。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code>def randomOutcome(i: Int32): Result[String, Int64] \ Math.Random.Random =
+    if (Math.Random.randomFloat64() &lt; 0.5) Ok(Math.Random.randomInt64()) else Err("error ${i}")
+
+@Test
+def resultSatisfiesTheFunctorLaws(): Unit \ Assert =
+    Math.Random.runWithSeed(42i64, () -&gt; {
+        let f = x -&gt; x * 2i64;
+        let g = x -&gt; "#${x}";
+        List.forEach(i -&gt; {
+            let o = randomOutcome(i);
+            Assert.assertEq(expected = o, Result.map(x -&gt; x, o));
+            Assert.assertEq(expected = Result.map(x -&gt; g(f(x)), o), o |&gt; Result.map(f) |&gt; Result.map(g))
+        }, List.range(0, 1000))
+    })
+</code></pre></div>
+</details>
+<h3 id="73">演習 7.3: 失敗を変換する<a class="headerlink" href="#73" title="Permanent link">&para;</a></h3>
+<ul>
+<li>成功側の型を変える <code>Result.map</code> と同じように、失敗側の型を別の型に変換する関数 <code>transformFailure</code> を定義します。標準の <code>Result.mapErr</code> と同じものなので、使わずに書いてみてください。</li>
+</ul>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code>def transformFailure(f: e -&gt; e1, outcome: Result[e, t]): Result[e1, t] = ???
+</code></pre></div>
+<ul>
+<li>用途は、決まった型のエラーを返したい関数の中で、別の種類のエラーを返す関数を使う場面です。例えば <code>sendEmail</code> の中で、次のように変換できます。</li>
+</ul>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code>enum FileError { case FileError(String) }
+enum EmailError { case EmailError(String) }
+
+def sendEmail(fileName: String): Result[EmailError, Unit] = forM (
+    text &lt;- readFile(fileName) |&gt; transformFailure(match FileError.FileError(msg) -&gt; EmailError.EmailError(msg));
+    sent &lt;- sendTextByEmail(text)
+) yield sent
+
+def readFile(fileName: String): Result[FileError, String] = ...
+def sendTextByEmail(text: String): Result[EmailError, Unit] = ...
+</code></pre></div>
+<details>
+<summary>解答例</summary>
+<p>成功はそのまま返し、失敗だけ <code>f</code> でエラーを変換します。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code>def transformFailure(f: e -&gt; e1, outcome: Result[e, t]): Result[e1, t] = match outcome {
+    case Ok(value) =&gt; Ok(value)
+    case Err(error) =&gt; Err(f(error))
+}
+</code></pre></div>
+</details>
+<h3 id="74">演習 7.4: 例外を捕捉する<a class="headerlink" href="#74" title="Permanent link">&para;</a></h3>
+<ul>
+<li>例外を失敗（<code>Err</code>）に変換する try-catch 用の関数 <code>tryAndCatch</code> を作ります。Flix で例外が飛ぶのは Java の相互運用の中だけなので、<code>IO</code> の効果を持つ処理を受け取ります（第 9 章で SQL の例外を値にしたのと同じ形です）。</li>
+</ul>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code>import java.lang.Exception
+
+enum ThrowableError {
+    case ThrowableError(String)
+}
+
+def tryAndCatch(block: Unit -&gt; t \ IO): Result[ThrowableError, t] \ IO = ???
+</code></pre></div>
+<ul>
+<li>次のコードが動くように実装してください（書籍の <code>recover</code> は、エラーの内容を使わずに既定値を返す形にしています）。</li>
+</ul>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code>import java.time.LocalDate
+
+def todayGreetings(dateString: String): String \ IO =
+    tryAndCatch(() -&gt; LocalDate.parse(dateString))
+        |&gt; Result.map(date -&gt; "Today is ${date.toString()}")
+        |&gt; Result.getWithDefault("Error parsing the date")
+
+println(todayGreetings("12/3/2020")); // Error...
+println(todayGreetings("2020-03-12")) // Today is...
+</code></pre></div>
+<details>
+<summary>解答例</summary>
+<p>Flix の <code>try</code>/<code>catch</code> で Java の例外を受け止め、<code>ThrowableError</code> の失敗に包みます。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code>def tryAndCatch(block: Unit -&gt; t \ IO): Result[ThrowableError, t] \ IO =
+    try {
+        Ok(block())
+    } catch {
+        case e: Exception =&gt; Err(ThrowableError.ThrowableError(e.getMessage()))
+    }
+</code></pre></div>
+</details>
+<h2 id="_9">この章で書いたコード<a class="headerlink" href="#_9" title="Permanent link">&para;</a></h2>
 <ul>
 <li>ステータスへの写像: <code>apps/flix/zettai/src/Web.Http.flix</code></li>
 <li>Hub の型: <code>apps/flix/zettai/src/Application.Hub.flix</code></li>
 <li>効果としての依存: <code>apps/flix/zettai/src/Application.Lookup.flix</code></li>
 <li>テスト: <code>apps/flix/zettai/test/TestErrorMapping.flix</code>、<code>TestResultFunctor.flix</code>、<code>TestHub.flix</code></li>
 </ul>
-<h2 id="_9">参照<a class="headerlink" href="#_9" title="Permanent link">&para;</a></h2>
+<h2 id="_10">参照<a class="headerlink" href="#_10" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Uberto Barbini『From Objects to Functions』第 7 章</li>
 <li><a href="../../adr/ADR-047-flix-use-standard-result.md">ADR-047 Flix 版は標準の Result を使い、Outcome を作らない</a></li>

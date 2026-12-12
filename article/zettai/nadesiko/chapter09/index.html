@@ -8978,6 +8978,45 @@
   <a href="#_16" class="md-nav__link">
     <span class="md-ellipsis">
       
+        演習問題
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="演習問題">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#91-contextreader" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 9.1: ContextReader のモナド則
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#92-join-bind" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 9.2: join から bind を実装する
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_17" class="md-nav__link">
+    <span class="md-ellipsis">
+      
         この章で書いたコード
       
     </span>
@@ -8986,7 +9025,7 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#_17" class="md-nav__link">
+  <a href="#_18" class="md-nav__link">
     <span class="md-ellipsis">
       
         参照
@@ -13853,8 +13892,147 @@ $<span class="w"> </span>curl<span class="w"> </span>-s<span class="w"> </span>h
 <li>3 経路目を足しました。<strong>同じシナリオが 3 経路で通ることが、永続化がドメインに漏れていない証拠です</strong></li>
 </ul>
 <p>これで Phase 2 が終わります。次の章からは、文脈を持ち回る計算を扱います。Kotlin 版ではデータベースの接続が文脈でしたが、<strong>この版には持ち回る文脈がありません。</strong> 何を文脈と呼ぶかから考えます。</p>
+<h2 id="_16">演習問題<a class="headerlink" href="#_16" title="Permanent link">&para;</a></h2>
+<p>書籍『Kotlinによる関数型プログラミング入門』9.8 節の演習問題です。テーマはモナドの使い方です。</p>
+<ul>
+<li>問題文は書籍の要約です。書籍のシグネチャとテストコードは Kotlin で書かれているので、なでしこ3 に置き換えて載せています（「ここを実装する」の箇所が演習で書く部分です）</li>
+<li>型が無いので、Kotlin の型やクラスは辞書と関数値で表し、テストは本編と同じ自作の <code>検証</code> で書いています。配列や辞書を比べるときは <code>比較用文字列</code>（JSON にして比べる）を使います</li>
+<li>開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります（Kotlin）</li>
+<li>「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です</li>
+<li>各演習の末尾の「解答例」は折りたたんであり、クリックすると開きます。まず自分で解いてから開いてください</li>
+</ul>
+<blockquote>
+<p><strong>本連載の実装との対応</strong>: 本連載のなでしこ3 版は、関数値ごしにファイル I/O を呼べない制約から、<code>ContextReader</code> を関数値で組み立てず、トランザクションの境界を呼び出しの順序で表しました（第 10 章）。演習では、関数値の範囲で <code>ContextReader</code> を組み立てて、どこまで書けるかを確かめてください。書籍の <code>bind</code> は <code>flatMap</code> にあたります。</p>
+</blockquote>
+<h3 id="91-contextreader">演習 9.1: ContextReader のモナド則<a class="headerlink" href="#91-contextreader" title="Permanent link">&para;</a></h3>
+<ul>
+<li>書籍の本文では、<code>Outcome</code> と <code>List</code> でモナド則を確かめるテストを書きました。</li>
+<li>同じ 3 つのテスト（各法則に 1 つずつ）を、モナド <code>ContextReader</code> についても書きます。</li>
+</ul>
+<details>
+<summary>解答例</summary>
+<p><code>ContextReader</code> は関数なので、そのまま等しさを比べられません。乱数で作った 1,000 個の文脈で両辺を実行し、結果を比べます。<code>文脈連鎖</code> は、文脈を受け取って <code>読取F</code> を実行し、その結果を <code>G</code> に渡して得た読取を同じ文脈で実行する関数です。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code>●(読取FとGで)文脈連鎖
+    連鎖F=関数(文脈)
+        次読取F=G(読取F(文脈))
+        次読取F(文脈)で戻る
+    ここまで
+    連鎖Fで戻る
+ここまで
+
+●(値の)文脈純粋
+    純粋F=関数(文脈)
+        値で戻る
+    ここまで
+    純粋Fで戻る
+ここまで
+
+F=関数(X)
+    読取F=関数(文脈)
+        「{X}/{文脈}」で戻る
+    ここまで
+    読取Fで戻る
+ここまで
+G=関数(S)
+    読取F=関数(文脈)
+        (Sの文字数)*文脈で戻る
+    ここまで
+    読取Fで戻る
+ここまで
+M=関数(文脈)
+    文脈*2で戻る
+ここまで
+包むF=関数(X)
+    Xの文脈純粋で戻る
+ここまで
+結合則右G=関数(X)
+    文脈連鎖(F(X),G)で戻る
+ここまで
+
+左単位違反=0
+右単位違反=0
+結合違反=0
+Iを1から1000まで繰り返す
+    文脈=-1000から1000までの乱整数
+    もし、文脈実行(文脈連鎖(42の文脈純粋,F),文脈)≠文脈実行(F(42),文脈)ならば
+        左単位違反=左単位違反+1
+    ここまで
+    もし、文脈実行(文脈連鎖(M,包むF),文脈)≠文脈実行(M,文脈)ならば
+        右単位違反=右単位違反+1
+    ここまで
+    左辺=文脈連鎖(文脈連鎖(M,F),G)
+    右辺=文脈連鎖(M,結合則右G)
+    もし、文脈実行(左辺,文脈)≠文脈実行(右辺,文脈)ならば
+        結合違反=結合違反+1
+    ここまで
+ここまで
+「左単位元則」と左単位違反と0で検証
+「右単位元則」と右単位違反と0で検証
+「結合則」と結合違反と0で検証
+</code></pre></div>
+</details>
+<h3 id="92-join-bind">演習 9.2: join から bind を実装する<a class="headerlink" href="#92-join-bind" title="Permanent link">&para;</a></h3>
+<ul>
+<li>書籍の本文では <code>bind</code> を使って <code>join</code> を実装しましたが、逆もできます。</li>
+<li><code>ContextReader</code> の <code>join</code>（ここでは <code>文脈平坦化</code>）を <code>bind</code>（ここでは <code>文脈連鎖</code>）を使わずに実装し直し、その <code>join</code> を使って <code>bind</code> を実装してください。</li>
+</ul>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code># 文脈を受け取って値を返す関数値を、ContextReader とみなす。
+●(読取Fと文脈で)文脈実行
+    読取F(文脈)で戻る
+ここまで
+
+●(読取FとGで)文脈連鎖
+    # 文脈を受け取り、読取F の結果を G に渡して得た読取を、同じ文脈で実行する関数を返す。
+    # ここを実装する
+    空で戻る
+ここまで
+
+●(入れ子Fの)文脈平坦化
+    # 文脈を受け取ると「文脈を受け取る関数」を返す関数を、平らにする。
+    # ここを実装する
+    空で戻る
+ここまで
+</code></pre></div>
+<details>
+<summary>解答例</summary>
+<p><code>文脈平坦化</code> は「外側を実行して得た内側を、同じ文脈でもう一度実行する」だけです。<code>文脈連鎖</code> は、値を写す <code>文脈マップ</code> と <code>文脈平坦化</code> の組み合わせになります。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code>●(入れ子Fの)文脈平坦化
+    平坦F=関数(文脈)
+        内側F=入れ子F(文脈)
+        内側F(文脈)で戻る
+    ここまで
+    平坦Fで戻る
+ここまで
+
+●(読取FとGで)文脈マップ
+    写像F=関数(文脈)
+        G(読取F(文脈))で戻る
+    ここまで
+    写像Fで戻る
+ここまで
+
+●(読取FとGで)文脈連鎖
+    文脈マップ(読取F,G)の文脈平坦化で戻る
+ここまで
+
+足す1読取F=関数(X)
+    読取F=関数(文脈)
+        X+文脈+1で戻る
+    ここまで
+    読取Fで戻る
+ここまで
+二倍読取F=関数(文脈)
+    文脈*2で戻る
+ここまで
+「join から作った bind」と(文脈実行(文脈連鎖(二倍読取F,足す1読取F),10))と31で検証
+</code></pre></div>
+</details>
 <hr />
-<h2 id="_16">この章で書いたコード<a class="headerlink" href="#_16" title="Permanent link">&para;</a></h2>
+<h2 id="_17">この章で書いたコード<a class="headerlink" href="#_17" title="Permanent link">&para;</a></h2>
 <ul>
 <li>実装: <code>apps/nadesiko/zettai/src/step3/store.nako3</code>、<code>apps/nadesiko/zettai/src/step3/outcome.nako3</code>、<code>apps/nadesiko/zettai/src/step3/web.nako3</code>、<code>apps/nadesiko/zettai/src/step3/main.nako3</code></li>
 <li>テスト: <code>apps/nadesiko/zettai/test/step3/store_test.nako3</code>、<code>apps/nadesiko/zettai/test/step3/monad_test.nako3</code>、<code>apps/nadesiko/zettai/test/step3/ddt/actions_store.nako3</code></li>
@@ -13866,7 +14044,7 @@ $<span class="w"> </span>curl<span class="w"> </span>-s<span class="w"> </span>h
 <li>比較のために引いた Kotlin のコード</li>
 <li>説明のために書いた、実装に入れていない素朴な書き方</li>
 </ul>
-<h2 id="_17">参照<a class="headerlink" href="#_17" title="Permanent link">&para;</a></h2>
+<h2 id="_18">参照<a class="headerlink" href="#_18" title="Permanent link">&para;</a></h2>
 <p>Uberto Barbini『From Objects to Functions』第 9 章。題材と章構成をこの本に拠っています。本連載のコードはすべて書き起こした自作実装で、原著のコードを転載したものではありません。</p>
 <ul>
 <li><a href="../">Zettai — なでしこ3 版</a> / <a href="../chapter08/">第 8 章</a> / <a href="../../kotlin/chapter09/">Kotlin 版の第 9 章</a></li>

@@ -10230,6 +10230,67 @@
   <a href="#_8" class="md-nav__link">
     <span class="md-ellipsis">
       
+        演習問題
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="演習問題">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#31-ddt" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 3.1: キャッシャーの DDT
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#32-ddt" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 3.2: ディスカウントの DDT
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#33" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 3.3: 結果としての関数
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#34" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 3.4: テンプレートエンジン
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_9" class="md-nav__link">
+    <span class="md-ellipsis">
+      
         この章で書いたコード
       
     </span>
@@ -10238,7 +10299,7 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#_9" class="md-nav__link">
+  <a href="#_10" class="md-nav__link">
     <span class="md-ellipsis">
       
         参照
@@ -13475,7 +13536,163 @@ Tuple2<span class="o">(</span>
 </ul>
 <p><code>sbt test</code> は 16 本が通ります（第 2 章の 13 本に、受け入れテストの 3 本を足しました）。</p>
 <p>次章では、<code>Hub</code> のように依存を渡す形を、関数引数、<code>Resource</code>、タグレス・ファイナルのどれで表すかを比べます。</p>
-<h2 id="_8">この章で書いたコード<a class="headerlink" href="#_8" title="Permanent link">&para;</a></h2>
+<h2 id="_8">演習問題<a class="headerlink" href="#_8" title="Permanent link">&para;</a></h2>
+<p>書籍『Kotlinによる関数型プログラミング入門』3.7 節の演習問題です。テーマは DDT（ドメイン駆動テスト）と高階関数です。</p>
+<ul>
+<li>問題文は書籍の要約です。書籍のシグネチャとテストコードは Kotlin で書かれているので、Scala 3 に置き換えて載せています（<code>???</code> の箇所が演習で書く部分です）</li>
+<li>開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります（Kotlin）</li>
+<li>「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です</li>
+<li>各演習の末尾の「解答例」は折りたたんであり、クリックすると開きます。まず自分で解いてから開いてください</li>
+</ul>
+<h3 id="31-ddt">演習 3.1: キャッシャーの DDT<a class="headerlink" href="#31-ddt" title="Permanent link">&para;</a></h3>
+<ul>
+<li>第 3 章の <code>ZettaiActions</code> と同じ形（操作を関数値のケースクラスにし、シナリオはそれだけを使う）で、ドメインだけを通す経路の DDT を作ります。書籍は Pesticide で書いています。</li>
+<li>視点は「客がセルフレジで食品を何点か追加し、合計金額が正しいかを確かめる」です。</li>
+</ul>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code><span class="k">enum</span><span class="w"> </span><span class="nc">Item</span><span class="p">:</span>
+<span class="w">  </span><span class="k">case</span><span class="w"> </span><span class="nc">Carrot</span><span class="p">,</span><span class="w"> </span><span class="nc">Milk</span>
+
+<span class="k">final</span><span class="w"> </span><span class="k">case</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">CashierActions</span><span class="p">(</span>
+<span class="w">    </span><span class="n">setupPrices</span><span class="p">:</span><span class="w"> </span><span class="nc">Map</span><span class="p">[</span><span class="nc">Item</span><span class="p">,</span><span class="w"> </span><span class="nc">Double</span><span class="p">]</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="nc">Unit</span><span class="p">,</span>
+<span class="w">    </span><span class="n">totalFor</span><span class="p">:</span><span class="w"> </span><span class="nc">String</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="nc">Double</span><span class="p">,</span>
+<span class="w">    </span><span class="n">addItem</span><span class="p">:</span><span class="w"> </span><span class="p">(</span><span class="nc">String</span><span class="p">,</span><span class="w"> </span><span class="nc">Int</span><span class="p">,</span><span class="w"> </span><span class="nc">Item</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="nc">Unit</span>
+<span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">customerCanBuyAnItem</span><span class="p">(</span><span class="n">actions</span><span class="p">:</span><span class="w"> </span><span class="nc">CashierActions</span><span class="p">):</span><span class="w"> </span><span class="nc">Unit</span><span class="w"> </span><span class="o">=</span>
+<span class="w">  </span><span class="n">actions</span><span class="p">.</span><span class="n">setupPrices</span><span class="p">(</span><span class="nc">Map</span><span class="p">(</span><span class="nc">Item</span><span class="p">.</span><span class="nc">Carrot</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="mf">2.0</span><span class="p">,</span><span class="w"> </span><span class="nc">Item</span><span class="p">.</span><span class="nc">Milk</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="mf">5.0</span><span class="p">))</span>
+<span class="w">  </span><span class="n">actions</span><span class="p">.</span><span class="n">addItem</span><span class="p">(</span><span class="s">"alice"</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="nc">Item</span><span class="p">.</span><span class="nc">Carrot</span><span class="p">)</span>
+<span class="w">  </span><span class="n">actions</span><span class="p">.</span><span class="n">addItem</span><span class="p">(</span><span class="s">"alice"</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="nc">Item</span><span class="p">.</span><span class="nc">Milk</span><span class="p">)</span>
+<span class="w">  </span><span class="n">assertEquals</span><span class="p">(</span><span class="n">actions</span><span class="p">.</span><span class="n">totalFor</span><span class="p">(</span><span class="s">"alice"</span><span class="p">),</span><span class="w"> </span><span class="mf">11.0</span><span class="p">)</span>
+</code></pre></div>
+<details>
+<summary>解答例</summary>
+<p>ドメインだけで動く操作を <code>CashierActions</code> の値として組み立て、シナリオ関数に渡します。HTTP の経路を足すときも、同じシナリオ関数に別の <code>CashierActions</code> を渡すだけです。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">domainOnlyActions</span><span class="p">():</span><span class="w"> </span><span class="nc">CashierActions</span><span class="w"> </span><span class="o">=</span>
+<span class="w">  </span><span class="kd">var</span><span class="w"> </span><span class="n">prices</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">Map</span><span class="p">.</span><span class="n">empty</span><span class="p">[</span><span class="nc">Item</span><span class="p">,</span><span class="w"> </span><span class="nc">Double</span><span class="p">]</span>
+<span class="w">  </span><span class="kd">var</span><span class="w"> </span><span class="n">carts</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">Map</span><span class="p">.</span><span class="n">empty</span><span class="p">[</span><span class="nc">String</span><span class="p">,</span><span class="w"> </span><span class="nc">Map</span><span class="p">[</span><span class="nc">Item</span><span class="p">,</span><span class="w"> </span><span class="nc">Int</span><span class="p">]]</span>
+<span class="w">  </span><span class="nc">CashierActions</span><span class="p">(</span>
+<span class="w">    </span><span class="n">setupPrices</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">newPrices</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">prices</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">newPrices</span><span class="p">,</span>
+<span class="w">    </span><span class="n">totalFor</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">name</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">carts</span><span class="p">.</span><span class="n">getOrElse</span><span class="p">(</span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="nc">Map</span><span class="p">.</span><span class="n">empty</span><span class="p">).</span><span class="n">map</span><span class="p">((</span><span class="n">item</span><span class="p">,</span><span class="w"> </span><span class="n">qty</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">prices</span><span class="p">(</span><span class="n">item</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">qty</span><span class="p">).</span><span class="n">sum</span><span class="p">,</span>
+<span class="w">    </span><span class="n">addItem</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="n">qty</span><span class="p">,</span><span class="w"> </span><span class="n">item</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span>
+<span class="w">      </span><span class="kd">val</span><span class="w"> </span><span class="n">cart</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">carts</span><span class="p">.</span><span class="n">getOrElse</span><span class="p">(</span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="nc">Map</span><span class="p">.</span><span class="n">empty</span><span class="p">)</span>
+<span class="w">      </span><span class="n">carts</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">carts</span><span class="p">.</span><span class="n">updated</span><span class="p">(</span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="n">cart</span><span class="p">.</span><span class="n">updated</span><span class="p">(</span><span class="n">item</span><span class="p">,</span><span class="w"> </span><span class="n">cart</span><span class="p">.</span><span class="n">getOrElse</span><span class="p">(</span><span class="n">item</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">qty</span><span class="p">))</span>
+<span class="w">  </span><span class="p">)</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">CashierDdt</span><span class="w"> </span><span class="k">extends</span><span class="w"> </span><span class="n">munit</span><span class="p">.</span><span class="nc">FunSuite</span><span class="p">:</span>
+<span class="w">  </span><span class="n">test</span><span class="p">(</span><span class="s">"customer can buy an item (domain only)"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">customerCanBuyAnItem</span><span class="p">(</span><span class="n">domainOnlyActions</span><span class="p">())</span>
+<span class="w">  </span><span class="p">}</span>
+</code></pre></div>
+</details>
+<h3 id="32-ddt">演習 3.2: ディスカウントの DDT<a class="headerlink" href="#32-ddt" title="Permanent link">&para;</a></h3>
+<ul>
+<li>割引のロジックを確かめる DDT を追加します。</li>
+<li>準備の段階でプロモーション（例：ミルク 3 個で 2 個分の値段）を定義し、対象商品を買って割引後の合計を確かめるステップを足します。</li>
+</ul>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">customerCanBenefitFrom3x2Offer</span><span class="p">(</span><span class="n">actions</span><span class="p">:</span><span class="w"> </span><span class="nc">CashierActions</span><span class="p">):</span><span class="w"> </span><span class="nc">Unit</span><span class="w"> </span><span class="o">=</span>
+<span class="w">  </span><span class="n">actions</span><span class="p">.</span><span class="n">setupPrices</span><span class="p">(</span><span class="nc">Map</span><span class="p">(</span><span class="nc">Item</span><span class="p">.</span><span class="nc">Carrot</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="mf">2.0</span><span class="p">,</span><span class="w"> </span><span class="nc">Item</span><span class="p">.</span><span class="nc">Milk</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="mf">5.0</span><span class="p">))</span>
+<span class="w">  </span><span class="n">actions</span><span class="p">.</span><span class="n">setup3x2</span><span class="p">(</span><span class="nc">Item</span><span class="p">.</span><span class="nc">Milk</span><span class="p">)</span>
+<span class="w">  </span><span class="n">actions</span><span class="p">.</span><span class="n">addItem</span><span class="p">(</span><span class="s">"alice"</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="nc">Item</span><span class="p">.</span><span class="nc">Carrot</span><span class="p">)</span>
+<span class="w">  </span><span class="n">actions</span><span class="p">.</span><span class="n">addItem</span><span class="p">(</span><span class="s">"alice"</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="nc">Item</span><span class="p">.</span><span class="nc">Milk</span><span class="p">)</span>
+<span class="w">  </span><span class="n">assertEquals</span><span class="p">(</span><span class="n">actions</span><span class="p">.</span><span class="n">totalFor</span><span class="p">(</span><span class="s">"alice"</span><span class="p">),</span><span class="w"> </span><span class="mf">16.0</span><span class="p">)</span>
+</code></pre></div>
+<details>
+<summary>解答例</summary>
+<p><code>CashierActions</code> に <code>setup3x2</code> を足し、対象の商品について 3 個ごとに 1 個分を引きます。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code><span class="k">final</span><span class="w"> </span><span class="k">case</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">CashierActions</span><span class="p">(</span>
+<span class="w">    </span><span class="n">setupPrices</span><span class="p">:</span><span class="w"> </span><span class="nc">Map</span><span class="p">[</span><span class="nc">Item</span><span class="p">,</span><span class="w"> </span><span class="nc">Double</span><span class="p">]</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="nc">Unit</span><span class="p">,</span>
+<span class="w">    </span><span class="n">setup3x2</span><span class="p">:</span><span class="w"> </span><span class="nc">Item</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="nc">Unit</span><span class="p">,</span>
+<span class="w">    </span><span class="n">totalFor</span><span class="p">:</span><span class="w"> </span><span class="nc">String</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="nc">Double</span><span class="p">,</span>
+<span class="w">    </span><span class="n">addItem</span><span class="p">:</span><span class="w"> </span><span class="p">(</span><span class="nc">String</span><span class="p">,</span><span class="w"> </span><span class="nc">Int</span><span class="p">,</span><span class="w"> </span><span class="nc">Item</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="nc">Unit</span>
+<span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">domainOnlyActions</span><span class="p">():</span><span class="w"> </span><span class="nc">CashierActions</span><span class="w"> </span><span class="o">=</span>
+<span class="w">  </span><span class="kd">var</span><span class="w"> </span><span class="n">prices</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">Map</span><span class="p">.</span><span class="n">empty</span><span class="p">[</span><span class="nc">Item</span><span class="p">,</span><span class="w"> </span><span class="nc">Double</span><span class="p">]</span>
+<span class="w">  </span><span class="kd">var</span><span class="w"> </span><span class="n">promotions</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">Set</span><span class="p">.</span><span class="n">empty</span><span class="p">[</span><span class="nc">Item</span><span class="p">]</span>
+<span class="w">  </span><span class="kd">var</span><span class="w"> </span><span class="n">carts</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">Map</span><span class="p">.</span><span class="n">empty</span><span class="p">[</span><span class="nc">String</span><span class="p">,</span><span class="w"> </span><span class="nc">Map</span><span class="p">[</span><span class="nc">Item</span><span class="p">,</span><span class="w"> </span><span class="nc">Int</span><span class="p">]]</span>
+<span class="w">  </span><span class="nc">CashierActions</span><span class="p">(</span>
+<span class="w">    </span><span class="n">setupPrices</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">newPrices</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">prices</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">newPrices</span><span class="p">,</span>
+<span class="w">    </span><span class="n">setup3x2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">item</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">promotions</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">promotions</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">item</span><span class="p">,</span>
+<span class="w">    </span><span class="n">totalFor</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">name</span><span class="w"> </span><span class="o">=&gt;</span>
+<span class="w">      </span><span class="n">carts</span><span class="p">.</span><span class="n">getOrElse</span><span class="p">(</span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="nc">Map</span><span class="p">.</span><span class="n">empty</span><span class="p">).</span><span class="n">map</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">(</span><span class="n">item</span><span class="p">,</span><span class="w"> </span><span class="n">qty</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="n">paidQty</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="n">promotions</span><span class="p">.</span><span class="n">contains</span><span class="p">(</span><span class="n">item</span><span class="p">)</span><span class="w"> </span><span class="k">then</span><span class="w"> </span><span class="n">qty</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">qty</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">3</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="n">qty</span>
+<span class="w">        </span><span class="n">prices</span><span class="p">(</span><span class="n">item</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">paidQty</span>
+<span class="w">      </span><span class="p">}.</span><span class="n">sum</span><span class="p">,</span>
+<span class="w">    </span><span class="n">addItem</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="n">qty</span><span class="p">,</span><span class="w"> </span><span class="n">item</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span>
+<span class="w">      </span><span class="kd">val</span><span class="w"> </span><span class="n">cart</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">carts</span><span class="p">.</span><span class="n">getOrElse</span><span class="p">(</span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="nc">Map</span><span class="p">.</span><span class="n">empty</span><span class="p">)</span>
+<span class="w">      </span><span class="n">carts</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">carts</span><span class="p">.</span><span class="n">updated</span><span class="p">(</span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="n">cart</span><span class="p">.</span><span class="n">updated</span><span class="p">(</span><span class="n">item</span><span class="p">,</span><span class="w"> </span><span class="n">cart</span><span class="p">.</span><span class="n">getOrElse</span><span class="p">(</span><span class="n">item</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">qty</span><span class="p">))</span>
+<span class="w">  </span><span class="p">)</span>
+</code></pre></div>
+</details>
+<h3 id="33">演習 3.3: 結果としての関数<a class="headerlink" href="#33" title="Permanent link">&para;</a></h3>
+<ul>
+<li>文字列を受け取り、「その文字列の指定位置の文字を返す関数」を返す関数を書きます。</li>
+</ul>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">buildCharAtPos</span><span class="p">(</span><span class="n">s</span><span class="p">:</span><span class="w"> </span><span class="nc">String</span><span class="p">):</span><span class="w"> </span><span class="nc">Int</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="nc">Char</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">???</span>
+</code></pre></div>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code><span class="kd">val</span><span class="w"> </span><span class="n">myCharAtPos</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">buildCharAtPos</span><span class="p">(</span><span class="s">"Scala"</span><span class="p">)</span>
+<span class="n">assertEquals</span><span class="p">(</span><span class="n">myCharAtPos</span><span class="p">(</span><span class="mi">0</span><span class="p">),</span><span class="w"> </span><span class="sc">'S'</span><span class="p">)</span>
+</code></pre></div>
+<details>
+<summary>解答例</summary>
+<p>引数 <code>s</code> を閉じ込めた関数を返します。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">buildCharAtPos</span><span class="p">(</span><span class="n">s</span><span class="p">:</span><span class="w"> </span><span class="nc">String</span><span class="p">):</span><span class="w"> </span><span class="nc">Int</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="nc">Char</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">pos</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">s</span><span class="p">.</span><span class="n">charAt</span><span class="p">(</span><span class="n">pos</span><span class="p">)</span>
+</code></pre></div>
+</details>
+<h3 id="34">演習 3.4: テンプレートエンジン<a class="headerlink" href="#34" title="Permanent link">&para;</a></h3>
+<ul>
+<li>小さなテンプレートエンジンを作ります。次の 2 つの関数の <code>???</code> を実装してください。</li>
+</ul>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code><span class="k">final</span><span class="w"> </span><span class="k">case</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">StringTag</span><span class="p">(</span><span class="n">text</span><span class="p">:</span><span class="w"> </span><span class="nc">String</span><span class="p">)</span>
+
+<span class="k">extension</span><span class="w"> </span><span class="p">(</span><span class="n">key</span><span class="p">:</span><span class="w"> </span><span class="nc">String</span><span class="p">)</span><span class="w"> </span><span class="k">infix</span><span class="w"> </span><span class="k">def</span><span class="w"> </span><span class="nf">tag</span><span class="p">(</span><span class="n">value</span><span class="p">:</span><span class="w"> </span><span class="nc">String</span><span class="p">):</span><span class="w"> </span><span class="p">(</span><span class="nc">String</span><span class="p">,</span><span class="w"> </span><span class="nc">StringTag</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">???</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">renderTemplate</span><span class="p">(</span><span class="n">template</span><span class="p">:</span><span class="w"> </span><span class="nc">String</span><span class="p">,</span><span class="w"> </span><span class="n">data</span><span class="p">:</span><span class="w"> </span><span class="nc">Map</span><span class="p">[</span><span class="nc">String</span><span class="p">,</span><span class="w"> </span><span class="nc">StringTag</span><span class="p">]):</span><span class="w"> </span><span class="nc">String</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">???</span>
+</code></pre></div>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code><span class="kd">val</span><span class="w"> </span><span class="n">template</span><span class="w"> </span><span class="o">=</span>
+<span class="w">  </span><span class="s">"""Happy Birthday {name} {surname}!</span>
+<span class="s">    |from {sender}."""</span><span class="p">.</span><span class="n">stripMargin</span>
+<span class="kd">val</span><span class="w"> </span><span class="n">data</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">Map</span><span class="p">(</span>
+<span class="w">  </span><span class="s">"name"</span><span class="w"> </span><span class="n">tag</span><span class="w"> </span><span class="s">"Uberto"</span><span class="p">,</span>
+<span class="w">  </span><span class="s">"surname"</span><span class="w"> </span><span class="n">tag</span><span class="w"> </span><span class="s">"Barbini"</span><span class="p">,</span>
+<span class="w">  </span><span class="s">"sender"</span><span class="w"> </span><span class="n">tag</span><span class="w"> </span><span class="s">"PragProg"</span>
+<span class="p">)</span>
+<span class="kd">val</span><span class="w"> </span><span class="n">actual</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">renderTemplate</span><span class="p">(</span><span class="n">template</span><span class="p">,</span><span class="w"> </span><span class="n">data</span><span class="p">)</span>
+<span class="kd">val</span><span class="w"> </span><span class="n">expected</span><span class="w"> </span><span class="o">=</span>
+<span class="w">  </span><span class="s">"""Happy Birthday Uberto Barbini!</span>
+<span class="s">    |from PragProg."""</span><span class="p">.</span><span class="n">stripMargin</span>
+<span class="n">assertEquals</span><span class="p">(</span><span class="n">actual</span><span class="p">,</span><span class="w"> </span><span class="n">expected</span><span class="p">)</span>
+</code></pre></div>
+<details>
+<summary>解答例</summary>
+<p><code>tag</code> は組を作るだけです。<code>renderTemplate</code> はデータを順に畳み込み、<code>{キー}</code> を値に置き換えます。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code><span class="k">final</span><span class="w"> </span><span class="k">case</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">StringTag</span><span class="p">(</span><span class="n">text</span><span class="p">:</span><span class="w"> </span><span class="nc">String</span><span class="p">)</span>
+
+<span class="k">extension</span><span class="w"> </span><span class="p">(</span><span class="n">key</span><span class="p">:</span><span class="w"> </span><span class="nc">String</span><span class="p">)</span><span class="w"> </span><span class="k">infix</span><span class="w"> </span><span class="k">def</span><span class="w"> </span><span class="nf">tag</span><span class="p">(</span><span class="n">value</span><span class="p">:</span><span class="w"> </span><span class="nc">String</span><span class="p">):</span><span class="w"> </span><span class="p">(</span><span class="nc">String</span><span class="p">,</span><span class="w"> </span><span class="nc">StringTag</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">key</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="nc">StringTag</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">renderTemplate</span><span class="p">(</span><span class="n">template</span><span class="p">:</span><span class="w"> </span><span class="nc">String</span><span class="p">,</span><span class="w"> </span><span class="n">data</span><span class="p">:</span><span class="w"> </span><span class="nc">Map</span><span class="p">[</span><span class="nc">String</span><span class="p">,</span><span class="w"> </span><span class="nc">StringTag</span><span class="p">]):</span><span class="w"> </span><span class="nc">String</span><span class="w"> </span><span class="o">=</span>
+<span class="w">  </span><span class="n">data</span><span class="p">.</span><span class="n">foldLeft</span><span class="p">(</span><span class="n">template</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">case</span><span class="w"> </span><span class="p">(</span><span class="n">text</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="n">key</span><span class="p">,</span><span class="w"> </span><span class="nc">StringTag</span><span class="p">(</span><span class="n">value</span><span class="p">)))</span><span class="w"> </span><span class="o">=&gt;</span>
+<span class="w">    </span><span class="n">text</span><span class="p">.</span><span class="n">replace</span><span class="p">(</span><span class="s">s"{</span><span class="si">$</span><span class="n">key</span><span class="s">}"</span><span class="p">,</span><span class="w"> </span><span class="n">value</span><span class="p">)</span>
+<span class="w">  </span><span class="p">}</span>
+</code></pre></div>
+</details>
+<h2 id="_9">この章で書いたコード<a class="headerlink" href="#_9" title="Permanent link">&para;</a></h2>
 <ul>
 <li><code>apps/scala/zettai/src/test/scala/zettai/acceptance/ZettaiActions.scala</code></li>
 <li><code>apps/scala/zettai/src/test/scala/zettai/acceptance/Scenarios.scala</code></li>
@@ -13483,7 +13700,7 @@ Tuple2<span class="o">(</span>
 <li><code>apps/scala/zettai/src/test/scala/zettai/acceptance/HtmlReader.scala</code></li>
 <li><code>apps/scala/zettai/src/test/scala/zettai/acceptance/AcceptanceSuite.scala</code></li>
 </ul>
-<h2 id="_9">参照<a class="headerlink" href="#_9" title="Permanent link">&para;</a></h2>
+<h2 id="_10">参照<a class="headerlink" href="#_10" title="Permanent link">&para;</a></h2>
 <ul>
 <li><a href="../../../../adr/ADR-049-scala-acceptance-by-case-class-of-functions/">ADR-049 受け入れテストの経路を関数値のケースクラスで差し替える</a></li>
 <li><a href="https://typelevel.org/cats-effect/docs/std/resource">Cats Effect の Resource</a></li>

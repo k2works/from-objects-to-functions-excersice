@@ -9786,6 +9786,56 @@
   <a href="#_8" class="md-nav__link">
     <span class="md-ellipsis">
       
+        演習問題
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="演習問題">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#61" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 6.1: ステートマシンとしてエレベータをモデル化する
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#62" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 6.2: イベントを使用してエレベータの状態を保持する
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#63" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 6.3: 故障状態を追加する
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_9" class="md-nav__link">
+    <span class="md-ellipsis">
+      
         この章で書いたコード
       
     </span>
@@ -9794,7 +9844,7 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#_9" class="md-nav__link">
+  <a href="#_10" class="md-nav__link">
     <span class="md-ellipsis">
       
         参照
@@ -13663,7 +13713,155 @@
 </ul>
 <p>つまずきとして、<code>from</code> と <code>run</code> が予約語である点は、第 5 章に続いて再び当たりました。コンパイラは名前の位置のパースエラーを報告するだけなので、予約語の一覧を先に頭に入れておくほうが早いです。</p>
 <p>次章では、<code>Result</code> に載せた失敗を、HTTP の応答へ写します。<code>Result</code> を作らずに標準のものを使う判断と、その判断で何を確かめたかを記録します。</p>
-<h2 id="_8">この章で書いたコード<a class="headerlink" href="#_8" title="Permanent link">&para;</a></h2>
+<h2 id="_8">演習問題<a class="headerlink" href="#_8" title="Permanent link">&para;</a></h2>
+<p>書籍『Kotlinによる関数型プログラミング入門』6.8 節の演習問題です。テーマは関数型プログラミングにおける有限ステートマシンです。</p>
+<ul>
+<li>問題文は書籍の要約です。書籍のシグネチャとテストコードは Kotlin で書かれているので、Flix に置き換えて載せています（<code>???</code> の箇所が演習で書く部分です）</li>
+<li>開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります（Kotlin）</li>
+<li>「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です</li>
+<li>各演習の末尾の「解答例」は折りたたんであり、クリックすると開きます。まず自分で解いてから開いてください</li>
+</ul>
+<h3 id="61">演習 6.1: ステートマシンとしてエレベータをモデル化する<a class="headerlink" href="#61" title="Permanent link">&para;</a></h3>
+<ul>
+<li>エレベータを表す単純なステートマシンを実装します。コマンドと状態を定義してください。</li>
+<li>コマンド：エレベータを呼ぶボタン、エレベータ内の階指定ボタンなど、ユーザの操作を表します（例：<code>CallElevator</code>）。</li>
+<li>状態：「x 階でドアが開いている」「y 階へ移動中」のような形です（例：<code>ElevatorTraveling</code>、<code>ElevatorWaitingAtFloor</code>）。</li>
+<li>この段階ではイベントを使わず、現在の状態を保存するだけにします。</li>
+<li>コマンドハンドラは、状態（例：<code>ElevatorTraveling</code>）とコマンドを受け取り、新しい状態（例：<code>ElevatorWaitingAtFloor</code>）を返す関数です。</li>
+<li>コマンドが期待どおりに動くことを確かめるテストを書きます。</li>
+</ul>
+<p>※ 書籍の写真では 1 行目の右端（「コマンドと状態を定義する必要があります」付近）が一部切れていましたが、文意は読み取れました。</p>
+<details>
+<summary>解答例</summary>
+<p>状態とコマンドを <code>enum</code> で表し、コマンドハンドラは「状態 × コマンド → 新しい状態」の関数にします。到着はセンサーから届くコマンドとして扱いました。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code>enum ElevatorCommand {
+    case CallElevator(Int32),
+    case SelectFloor(Int32),
+    case ArriveAtDestination
+}
+
+enum ElevatorState with Eq, ToString {
+    case WaitingAtFloor(Int32),
+    case Traveling(Int32, Int32)
+}
+
+def moveOrStay(current: Int32, target: Int32): ElevatorState =
+    if (current == target) ElevatorState.WaitingAtFloor(current) else ElevatorState.Traveling(current, target)
+
+def handle(state: ElevatorState, command: ElevatorCommand): ElevatorState = match (state, command) {
+    case (ElevatorState.WaitingAtFloor(floor), ElevatorCommand.CallElevator(target)) =&gt; moveOrStay(floor, target)
+    case (ElevatorState.WaitingAtFloor(floor), ElevatorCommand.SelectFloor(target))  =&gt; moveOrStay(floor, target)
+    case (ElevatorState.WaitingAtFloor(_), ElevatorCommand.ArriveAtDestination)      =&gt; state
+    case (ElevatorState.Traveling(_, to), ElevatorCommand.ArriveAtDestination)       =&gt; ElevatorState.WaitingAtFloor(to)
+    case (ElevatorState.Traveling(_, _), _)                                           =&gt; state
+}
+
+@Test
+def callingTheElevatorMakesItTravel(): Unit \ Assert =
+    Assert.assertEq(expected = ElevatorState.Traveling(0, 3),
+        handle(ElevatorState.WaitingAtFloor(0), ElevatorCommand.CallElevator(3)))
+
+@Test
+def callsWhileTravelingAreIgnored(): Unit \ Assert =
+    Assert.assertEq(expected = ElevatorState.Traveling(0, 3),
+        handle(ElevatorState.Traveling(0, 3), ElevatorCommand.SelectFloor(5)))
+
+@Test
+def aFullTripEndsWaitingAtTheSelectedFloor(): Unit \ Assert = {
+    let commands = List#{ElevatorCommand.CallElevator(3), ElevatorCommand.ArriveAtDestination,
+                         ElevatorCommand.SelectFloor(1), ElevatorCommand.ArriveAtDestination};
+    Assert.assertEq(expected = ElevatorState.WaitingAtFloor(1),
+        List.foldLeft(handle, ElevatorState.WaitingAtFloor(0), commands))
+}
+</code></pre></div>
+</details>
+<h3 id="62">演習 6.2: イベントを使用してエレベータの状態を保持する<a class="headerlink" href="#62" title="Permanent link">&para;</a></h3>
+<ul>
+<li>演習 6.1 に続けて、状態の変化を表すイベント（例：「ボタンが押された」「エレベータが別の階へ移動した」）を追加します。</li>
+<li>Zettai と同じ形（イベントを畳み込んで現在の状態を決め、コマンドハンドラがイベントを生成する）で、コマンドハンドラを実装します。</li>
+</ul>
+<details>
+<summary>解答例</summary>
+<p>演習 6.1 の状態とコマンドはそのまま使い、イベントを足します。状態はイベントを畳み込んで求め、コマンドハンドラは状態を見てイベントを返します。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code>enum ElevatorEvent with Eq, ToString {
+    case ButtonPressed(Int32),
+    case ElevatorDeparted(Int32, Int32),
+    case ElevatorArrived(Int32)
+}
+
+def combine(state: ElevatorState, event: ElevatorEvent): ElevatorState = match event {
+    case ElevatorEvent.ButtonPressed(_)          =&gt; state
+    case ElevatorEvent.ElevatorDeparted(origin, to) =&gt; ElevatorState.Traveling(origin, to)
+    case ElevatorEvent.ElevatorArrived(floor)     =&gt; ElevatorState.WaitingAtFloor(floor)
+}
+
+def toState(events: List[ElevatorEvent]): ElevatorState =
+    List.foldLeft(combine, ElevatorState.WaitingAtFloor(0), events)
+
+def departure(current: Int32, target: Int32): List[ElevatorEvent] =
+    if (current == target) Nil else List#{ElevatorEvent.ElevatorDeparted(current, target)}
+
+def handleCommand(events: List[ElevatorEvent], command: ElevatorCommand): List[ElevatorEvent] =
+    match (toState(events), command) {
+        case (ElevatorState.WaitingAtFloor(floor), ElevatorCommand.CallElevator(target)) =&gt;
+            ElevatorEvent.ButtonPressed(target) :: departure(floor, target)
+        case (ElevatorState.WaitingAtFloor(floor), ElevatorCommand.SelectFloor(target)) =&gt;
+            ElevatorEvent.ButtonPressed(target) :: departure(floor, target)
+        case (ElevatorState.Traveling(_, to), ElevatorCommand.ArriveAtDestination) =&gt;
+            List#{ElevatorEvent.ElevatorArrived(to)}
+        case _ =&gt; Nil
+    }
+
+@Test
+def commandsProduceEventsAndEventsRebuildTheState(): Unit \ Assert = {
+    let events = List.foldLeft((history, command) -&gt; history ::: handleCommand(history, command), Nil,
+        List#{ElevatorCommand.CallElevator(3), ElevatorCommand.ArriveAtDestination});
+    Assert.assertEq(expected = List#{ElevatorEvent.ButtonPressed(3), ElevatorEvent.ElevatorDeparted(0, 3),
+                                     ElevatorEvent.ElevatorArrived(3)}, events);
+    Assert.assertEq(expected = ElevatorState.WaitingAtFloor(3), toState(events))
+}
+</code></pre></div>
+</details>
+<h3 id="63">演習 6.3: 故障状態を追加する<a class="headerlink" href="#63" title="Permanent link">&para;</a></h3>
+<ul>
+<li>エレベータのステートマシンに「故障中」の状態を追加します。</li>
+<li>「エレベータ故障」イベントと、「エレベータを修理する」コマンドが必要です。</li>
+<li>イベント・状態・コマンドがすべて一貫して動くことを確かめるテストを書きます。</li>
+</ul>
+<details>
+<summary>解答例</summary>
+<p><code>enum</code> に状態・イベント・コマンドを 1 つずつ足すと、網羅していない <code>match</code> をコンパイラがエラーにします。演習 6.1・6.2 の定義に、次の差分を加えます。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code>// enum に追加する
+// ElevatorState:   case OutOfOrder(Int32)
+// ElevatorEvent:   case ElevatorBroke(Int32)、case ElevatorRepaired(Int32)
+// ElevatorCommand: case ReportBreakdown、case RepairElevator
+
+// combine に追加する分岐
+case ElevatorEvent.ElevatorBroke(floor)    =&gt; ElevatorState.OutOfOrder(floor)
+case ElevatorEvent.ElevatorRepaired(floor) =&gt; ElevatorState.WaitingAtFloor(floor)
+
+// handleCommand に追加する分岐（`case _ =&gt; Nil` より前に置く）
+case (ElevatorState.WaitingAtFloor(floor), ElevatorCommand.ReportBreakdown) =&gt; List#{ElevatorEvent.ElevatorBroke(floor)}
+case (ElevatorState.Traveling(origin, _), ElevatorCommand.ReportBreakdown)  =&gt; List#{ElevatorEvent.ElevatorBroke(origin)}
+case (ElevatorState.OutOfOrder(floor), ElevatorCommand.RepairElevator)      =&gt; List#{ElevatorEvent.ElevatorRepaired(floor)}
+case (ElevatorState.OutOfOrder(_), _)                                        =&gt; Nil
+</code></pre></div>
+<p>テストでは「故障中はどのコマンドも無視される」「修理すると同じ階で待機に戻る」を確かめます。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code>@Test
+def aBrokenElevatorIgnoresCallsUntilRepaired(): Unit \ Assert = {
+    let history = List#{ElevatorEvent.ElevatorBroke(2)};
+    Assert.assertEq(expected = ElevatorState.OutOfOrder(2), toState(history));
+    Assert.assertEq(expected = Nil, handleCommand(history, ElevatorCommand.CallElevator(5)));
+    let repaired = history ::: handleCommand(history, ElevatorCommand.RepairElevator);
+    Assert.assertEq(expected = ElevatorState.WaitingAtFloor(2), toState(repaired))
+}
+</code></pre></div>
+</details>
+<h2 id="_9">この章で書いたコード<a class="headerlink" href="#_9" title="Permanent link">&para;</a></h2>
 <ul>
 <li>コマンドと <code>handle</code>: <code>apps/flix/zettai/src/Domain.Commands.flix</code></li>
 <li>失敗の型: <code>apps/flix/zettai/src/Domain.Errors.flix</code></li>
@@ -13672,7 +13870,7 @@
 <li>コマンドの入口: <code>apps/flix/zettai/src/Application.CommandHub.flix</code></li>
 <li>テスト: <code>apps/flix/zettai/test/TestCommands.flix</code>、<code>TestStatusRules.flix</code>、<code>TestCommandHub.flix</code>、<code>TestCommandInvariants.flix</code></li>
 </ul>
-<h2 id="_9">参照<a class="headerlink" href="#_9" title="Permanent link">&para;</a></h2>
+<h2 id="_10">参照<a class="headerlink" href="#_10" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Uberto Barbini『From Objects to Functions』第 6 章</li>
 <li><a href="https://doc.flix.dev/">Flix 公式ドキュメント</a></li>

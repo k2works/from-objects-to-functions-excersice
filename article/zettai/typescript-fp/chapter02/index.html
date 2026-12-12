@@ -10877,6 +10877,56 @@
   <a href="#_11" class="md-nav__link">
     <span class="md-ellipsis">
       
+        演習問題
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="演習問題">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#21" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 2.1: 関数をチェーンする
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#22" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 2.2: 関数型のスタック
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#23" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 2.3: 逆ポーランド記法の計算機
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_12" class="md-nav__link">
+    <span class="md-ellipsis">
+      
         この章で書いたコード
       
     </span>
@@ -10885,7 +10935,7 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#_12" class="md-nav__link">
+  <a href="#_13" class="md-nav__link">
     <span class="md-ellipsis">
       
         参照
@@ -13903,7 +13953,135 @@
 </tbody>
 </table>
 <p>次の章では、同じ受け入れシナリオを、domain を直接呼ぶ経路と、HTTP を通る経路の両方で実行できるようにします。</p>
-<h2 id="_11">この章で書いたコード<a class="headerlink" href="#_11" title="Permanent link">&para;</a></h2>
+<h2 id="_11">演習問題<a class="headerlink" href="#_11" title="Permanent link">&para;</a></h2>
+<p>書籍『Kotlinによる関数型プログラミング入門』2.7 節の演習問題です。テーマは関数の組み合わせです。</p>
+<ul>
+<li>問題文は書籍の要約です。書籍のシグネチャとテストコードは Kotlin で書かれているので、TypeScript（Effect と vitest）に置き換えて載せています（<code>TODO</code> の例外を投げている箇所が演習で書く部分です）</li>
+<li>開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります（Kotlin）</li>
+<li>「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です</li>
+<li>各演習の末尾の「解答例」は折りたたんであり、クリックすると開きます。まず自分で解いてから開いてください</li>
+</ul>
+<h3 id="21">演習 2.1: 関数をチェーンする<a class="headerlink" href="#21" title="Permanent link">&para;</a></h3>
+<p>書籍の章の冒頭に出てきた、次のチェーンを読みやすくします。</p>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="nx">response</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">pipe</span><span class="p">(</span><span class="nx">request</span><span class="p">,</span><span class="w"> </span><span class="nx">extractListData</span><span class="p">,</span><span class="w"> </span><span class="nx">fetchListContent</span><span class="p">,</span><span class="w"> </span><span class="nx">renderHtml</span><span class="p">,</span><span class="w"> </span><span class="nx">createResponse</span><span class="p">)</span>
+</code></pre></div>
+<p>書籍は Kotlin の中置関数で <code>::extractListData andThen ::fetchListContent ...</code> と書きます。TypeScript には中置関数がないので、2 つの関数を合成した関数を返す <code>andThen</code> を作ると、次のように書けます。</p>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="nx">processFun</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">andThen</span><span class="p">(</span>
+<span class="w">  </span><span class="nx">andThen</span><span class="p">(</span><span class="nx">andThen</span><span class="p">(</span><span class="nx">extractListData</span><span class="p">,</span><span class="w"> </span><span class="nx">fetchListContent</span><span class="p">),</span><span class="w"> </span><span class="nx">renderHtml</span><span class="p">),</span>
+<span class="w">  </span><span class="nx">createResponse</span>
+<span class="p">)</span>
+</code></pre></div>
+<p><code>andThen(f, g)</code> は <code>g(f(x))</code> と等価です。型エイリアスを使って定義し、<code>TODO</code> の例外を実装に置き換えてください。Effect の <code>flow</code> が同じ働きをしますが、ここでは自分で書きます。</p>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code><span class="kr">type</span><span class="w"> </span><span class="nx">FUN</span><span class="o">&lt;</span><span class="nx">A</span><span class="p">,</span><span class="w"> </span><span class="nx">B</span><span class="o">&gt;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">a</span><span class="o">:</span><span class="w"> </span><span class="kt">A</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">B</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">andThen</span><span class="w"> </span><span class="o">=</span>
+<span class="w">  </span><span class="o">&lt;</span><span class="nx">A</span><span class="p">,</span><span class="w"> </span><span class="nx">B</span><span class="p">,</span><span class="w"> </span><span class="nx">C</span><span class="o">&gt;</span><span class="p">(</span><span class="nx">f</span><span class="o">:</span><span class="w"> </span><span class="kt">FUN</span><span class="o">&lt;</span><span class="nx">A</span><span class="p">,</span><span class="w"> </span><span class="nx">B</span><span class="o">&gt;</span><span class="p">,</span><span class="w"> </span><span class="nx">other</span><span class="o">:</span><span class="w"> </span><span class="kt">FUN</span><span class="o">&lt;</span><span class="nx">B</span><span class="p">,</span><span class="w"> </span><span class="nx">C</span><span class="o">&gt;</span><span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="nx">FUN</span><span class="o">&lt;</span><span class="nx">A</span><span class="p">,</span><span class="w"> </span><span class="nx">C</span><span class="o">&gt;</span><span class="w"> </span><span class="p">=&gt;</span>
+<span class="w">  </span><span class="p">(</span><span class="nx">a</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">throw</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="ne">Error</span><span class="p">(</span><span class="s2">"TODO"</span><span class="p">)</span>
+<span class="w">  </span><span class="p">}</span>
+</code></pre></div>
+<details>
+<summary>解答例</summary>
+<p><code>f</code> を先に呼び、その結果を <code>other</code> に渡す関数を返します。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code><span class="kr">type</span><span class="w"> </span><span class="nx">FUN</span><span class="o">&lt;</span><span class="nx">A</span><span class="p">,</span><span class="w"> </span><span class="nx">B</span><span class="o">&gt;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">a</span><span class="o">:</span><span class="w"> </span><span class="kt">A</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">B</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">andThen</span><span class="w"> </span><span class="o">=</span>
+<span class="w">  </span><span class="o">&lt;</span><span class="nx">A</span><span class="p">,</span><span class="w"> </span><span class="nx">B</span><span class="p">,</span><span class="w"> </span><span class="nx">C</span><span class="o">&gt;</span><span class="p">(</span><span class="nx">f</span><span class="o">:</span><span class="w"> </span><span class="kt">FUN</span><span class="o">&lt;</span><span class="nx">A</span><span class="p">,</span><span class="w"> </span><span class="nx">B</span><span class="o">&gt;</span><span class="p">,</span><span class="w"> </span><span class="nx">other</span><span class="o">:</span><span class="w"> </span><span class="kt">FUN</span><span class="o">&lt;</span><span class="nx">B</span><span class="p">,</span><span class="w"> </span><span class="nx">C</span><span class="o">&gt;</span><span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="nx">FUN</span><span class="o">&lt;</span><span class="nx">A</span><span class="p">,</span><span class="w"> </span><span class="nx">C</span><span class="o">&gt;</span><span class="w"> </span><span class="p">=&gt;</span>
+<span class="w">  </span><span class="p">(</span><span class="nx">a</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span>
+<span class="w">    </span><span class="nx">other</span><span class="p">(</span><span class="nx">f</span><span class="p">(</span><span class="nx">a</span><span class="p">))</span>
+</code></pre></div>
+</details>
+<h3 id="22">演習 2.2: 関数型のスタック<a class="headerlink" href="#22" title="Permanent link">&para;</a></h3>
+<ul>
+<li>LIFO のスタック <code>FunStack</code> を作ります。関数型の原則に従い、不変にします。</li>
+<li><code>push</code> は新しいスタックを返し、<code>pop</code> は「取り出した要素と新しいスタック」の組を返します。</li>
+<li>次のテストが通るように実装してください。</li>
+</ul>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code><span class="nx">it</span><span class="p">(</span><span class="s2">"push into the stack"</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">stack1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">FunStack</span><span class="p">.</span><span class="nx">empty</span><span class="o">&lt;</span><span class="kt">string</span><span class="o">&gt;</span><span class="p">()</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">stack2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">stack1</span><span class="p">.</span><span class="nx">push</span><span class="p">(</span><span class="s2">"A"</span><span class="p">)</span>
+<span class="w">  </span><span class="nx">expect</span><span class="p">(</span><span class="nx">stack1</span><span class="p">.</span><span class="nx">size</span><span class="p">()).</span><span class="nx">toBe</span><span class="p">(</span><span class="mf">0</span><span class="p">)</span>
+<span class="w">  </span><span class="nx">expect</span><span class="p">(</span><span class="nx">stack2</span><span class="p">.</span><span class="nx">size</span><span class="p">()).</span><span class="nx">toBe</span><span class="p">(</span><span class="mf">1</span><span class="p">)</span>
+<span class="p">})</span>
+
+<span class="nx">it</span><span class="p">(</span><span class="s2">"push push pop"</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">b</span><span class="p">,</span><span class="w"> </span><span class="nx">stack</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">FunStack</span><span class="p">.</span><span class="nx">empty</span><span class="o">&lt;</span><span class="kt">string</span><span class="o">&gt;</span><span class="p">().</span><span class="nx">push</span><span class="p">(</span><span class="s2">"A"</span><span class="p">).</span><span class="nx">push</span><span class="p">(</span><span class="s2">"B"</span><span class="p">).</span><span class="nx">pop</span><span class="p">()</span>
+<span class="w">  </span><span class="nx">expect</span><span class="p">(</span><span class="nx">stack</span><span class="p">.</span><span class="nx">size</span><span class="p">()).</span><span class="nx">toBe</span><span class="p">(</span><span class="mf">1</span><span class="p">)</span>
+<span class="w">  </span><span class="nx">expect</span><span class="p">(</span><span class="nx">b</span><span class="p">).</span><span class="nx">toBe</span><span class="p">(</span><span class="s2">"B"</span><span class="p">)</span>
+<span class="p">})</span>
+</code></pre></div>
+<details>
+<summary>解答例</summary>
+<p>要素を読み取り専用の配列で持ち、操作のたびに新しいスタックを作ります。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code><span class="k">export</span><span class="w"> </span><span class="kd">interface</span><span class="w"> </span><span class="nx">FunStack</span><span class="o">&lt;</span><span class="nx">T</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">readonly</span><span class="w"> </span><span class="nx">push</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">element</span><span class="o">:</span><span class="w"> </span><span class="kt">T</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">FunStack</span><span class="o">&lt;</span><span class="nx">T</span><span class="o">&gt;</span>
+<span class="w">  </span><span class="k">readonly</span><span class="w"> </span><span class="nx">pop</span><span class="o">:</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="k">readonly</span><span class="w"> </span><span class="p">[</span><span class="nx">T</span><span class="p">,</span><span class="w"> </span><span class="nx">FunStack</span><span class="o">&lt;</span><span class="nx">T</span><span class="o">&gt;</span><span class="p">]</span>
+<span class="w">  </span><span class="k">readonly</span><span class="w"> </span><span class="nx">size</span><span class="o">:</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="kt">number</span>
+<span class="p">}</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">make</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">&lt;</span><span class="nx">T</span><span class="o">&gt;</span><span class="p">(</span><span class="nx">elements</span><span class="o">:</span><span class="w"> </span><span class="kt">ReadonlyArray</span><span class="o">&lt;</span><span class="nx">T</span><span class="o">&gt;</span><span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="nx">FunStack</span><span class="o">&lt;</span><span class="nx">T</span><span class="o">&gt;</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">({</span>
+<span class="w">  </span><span class="nx">push</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">element</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">make</span><span class="p">([...</span><span class="nx">elements</span><span class="p">,</span><span class="w"> </span><span class="nx">element</span><span class="p">]),</span>
+<span class="w">  </span><span class="nx">pop</span><span class="o">:</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">elements</span><span class="p">.</span><span class="nx">length</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="mf">0</span><span class="p">)</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="ne">Error</span><span class="p">(</span><span class="s2">"空のスタックからは取り出せない"</span><span class="p">)</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="p">[</span><span class="nx">elements</span><span class="p">[</span><span class="nx">elements</span><span class="p">.</span><span class="nx">length</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mf">1</span><span class="p">],</span><span class="w"> </span><span class="nx">make</span><span class="p">(</span><span class="nx">elements</span><span class="p">.</span><span class="nx">slice</span><span class="p">(</span><span class="mf">0</span><span class="p">,</span><span class="w"> </span><span class="o">-</span><span class="mf">1</span><span class="p">))]</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="nx">size</span><span class="o">:</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">elements</span><span class="p">.</span><span class="nx">length</span>
+<span class="p">})</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">FunStack</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">empty</span><span class="o">:</span><span class="w"> </span><span class="o">&lt;</span><span class="nx">T</span><span class="o">&gt;</span><span class="p">()</span><span class="o">:</span><span class="w"> </span><span class="nx">FunStack</span><span class="o">&lt;</span><span class="nx">T</span><span class="o">&gt;</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">make</span><span class="o">&lt;</span><span class="nx">T</span><span class="o">&gt;</span><span class="p">([])</span>
+<span class="p">}</span>
+</code></pre></div>
+</details>
+<h3 id="23">演習 2.3: 逆ポーランド記法の計算機<a class="headerlink" href="#23" title="Permanent link">&para;</a></h3>
+<ul>
+<li>逆ポーランド記法（RPN、演算子がオペランドの後に来る記法）の計算機 <code>calc</code> を作ります。</li>
+</ul>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code><span class="nx">calc</span><span class="p">(</span><span class="s2">"4 5 +"</span><span class="p">)</span><span class="w"> </span><span class="c1">// 9</span>
+<span class="nx">calc</span><span class="p">(</span><span class="s2">"6 2 /"</span><span class="p">)</span><span class="w"> </span><span class="c1">// 3</span>
+<span class="nx">calc</span><span class="p">(</span><span class="s2">"5 6 2 1 + / *"</span><span class="p">)</span><span class="w"> </span><span class="c1">// 10</span>
+<span class="nx">calc</span><span class="p">(</span><span class="s2">"2 5 * 4 + 3 2 * 1 + /"</span><span class="p">)</span><span class="w"> </span><span class="c1">// 2</span>
+</code></pre></div>
+<ul>
+<li>アルゴリズム：トークンを左から順に読み、数値ならスタックに積みます。演算子なら 2 つ取り出して演算し、結果を積みます。</li>
+<li>演習 2.2 の関数型スタックを出発点にするとよいでしょう。</li>
+</ul>
+<details>
+<summary>解答例</summary>
+<p>トークンをスタックに畳み込みます。演算子なら 2 つ取り出し、後から取り出した方を左辺にします。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="nx">operations</span><span class="o">:</span><span class="w"> </span><span class="kt">Readonly</span><span class="o">&lt;</span><span class="nx">Record</span><span class="o">&lt;</span><span class="kt">string</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">a</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">,</span><span class="w"> </span><span class="nx">b</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="kt">number</span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="s2">"+"</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">a</span><span class="p">,</span><span class="w"> </span><span class="nx">b</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">a</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nx">b</span><span class="p">,</span>
+<span class="w">  </span><span class="s2">"-"</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">a</span><span class="p">,</span><span class="w"> </span><span class="nx">b</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">a</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nx">b</span><span class="p">,</span>
+<span class="w">  </span><span class="s2">"*"</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">a</span><span class="p">,</span><span class="w"> </span><span class="nx">b</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">a</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="nx">b</span><span class="p">,</span>
+<span class="w">  </span><span class="s2">"/"</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">a</span><span class="p">,</span><span class="w"> </span><span class="nx">b</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">a</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="nx">b</span>
+<span class="p">}</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">step</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">stack</span><span class="o">:</span><span class="w"> </span><span class="kt">FunStack</span><span class="o">&lt;</span><span class="kt">number</span><span class="o">&gt;</span><span class="p">,</span><span class="w"> </span><span class="nx">token</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="nx">FunStack</span><span class="o">&lt;</span><span class="kt">number</span><span class="o">&gt;</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">operation</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">operations</span><span class="p">[</span><span class="nx">token</span><span class="p">]</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">operation</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="kc">undefined</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="nx">stack</span><span class="p">.</span><span class="nx">push</span><span class="p">(</span><span class="nb">Number</span><span class="p">(</span><span class="nx">token</span><span class="p">))</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">right</span><span class="p">,</span><span class="w"> </span><span class="nx">rest</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">stack</span><span class="p">.</span><span class="nx">pop</span><span class="p">()</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">left</span><span class="p">,</span><span class="w"> </span><span class="nx">remaining</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">rest</span><span class="p">.</span><span class="nx">pop</span><span class="p">()</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">remaining</span><span class="p">.</span><span class="nx">push</span><span class="p">(</span><span class="nx">operation</span><span class="p">(</span><span class="nx">left</span><span class="p">,</span><span class="w"> </span><span class="nx">right</span><span class="p">))</span>
+<span class="p">}</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">calc</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">expression</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="w"> </span><span class="p">=&gt;</span>
+<span class="w">  </span><span class="nx">expression</span><span class="p">.</span><span class="nx">split</span><span class="p">(</span><span class="s2">" "</span><span class="p">).</span><span class="nx">reduce</span><span class="p">(</span><span class="nx">step</span><span class="p">,</span><span class="w"> </span><span class="nx">FunStack</span><span class="p">.</span><span class="nx">empty</span><span class="o">&lt;</span><span class="kt">number</span><span class="o">&gt;</span><span class="p">()).</span><span class="nx">pop</span><span class="p">()[</span><span class="mf">0</span><span class="p">]</span>
+</code></pre></div>
+</details>
+<h2 id="_12">この章で書いたコード<a class="headerlink" href="#_12" title="Permanent link">&para;</a></h2>
 <ul>
 <li><code>apps/typescript-fp/zettai/zettai-step2-http-domain/src/domain/todo-list.ts</code></li>
 <li><code>apps/typescript-fp/zettai/zettai-step2-http-domain/src/domain/find-todo-list.ts</code></li>
@@ -13914,7 +14092,7 @@
 <li><code>apps/typescript-fp/zettai/zettai-step2-http-domain/src/</code>（<code>main.ts</code>、<code>smoke.ts</code>）</li>
 <li><code>apps/typescript-fp/zettai/zettai-step2-http-domain/test/</code></li>
 </ul>
-<h2 id="_12">参照<a class="headerlink" href="#_12" title="Permanent link">&para;</a></h2>
+<h2 id="_13">参照<a class="headerlink" href="#_13" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Uberto Barbini『From Objects to Functions』第 2 章。章の題材と順序は本書に拠っています。本連載のコードはすべて書き起こした自作実装です</li>
 <li><a href="https://nodejs.org/api/http.html">Node.js の <code>http</code> モジュール</a></li>

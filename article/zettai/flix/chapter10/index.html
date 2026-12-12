@@ -9993,6 +9993,56 @@
   <a href="#_11" class="md-nav__link">
     <span class="md-ellipsis">
       
+        演習問題
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="演習問題">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#101-logger" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 10.1: Logger モナド
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#102-console" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 10.2: Console モナド
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#103-console" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 10.3: Console モナドを用いた逆ポーランド記法計算機
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_12" class="md-nav__link">
+    <span class="md-ellipsis">
+      
         この章で書いたコード
       
     </span>
@@ -10001,7 +10051,7 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#_12" class="md-nav__link">
+  <a href="#_13" class="md-nav__link">
     <span class="md-ellipsis">
       
         参照
@@ -13714,7 +13764,179 @@
 </ul>
 <p>つまずきとして、<code>getSQLState()</code> は <code>IO</code> でした。前章で <code>getMessage()</code> が <code>IO</code> にならなかったことと並べると、同じ例外のメソッドでも効果の扱いが違います。理由は、公開後に分かりました（<a href="../chapter13/">第 13 章</a>）。コンパイラが、Java のクラス・メソッドごとの効果の表を持っていて、表に無い呼び出しは <code>IO</code> になるためです。</p>
 <p>次章では、リスト名の変更を作ります。入力の誤りを最初の 1 つで止めず、すべてまとめて知らせるために、<code>Result</code> では足りない場面が出てきます。</p>
-<h2 id="_11">この章で書いたコード<a class="headerlink" href="#_11" title="Permanent link">&para;</a></h2>
+<h2 id="_11">演習問題<a class="headerlink" href="#_11" title="Permanent link">&para;</a></h2>
+<p>書籍『Kotlinによる関数型プログラミング入門』第 10 章の演習問題です。</p>
+<ul>
+<li>問題文は書籍の要約です。書籍のシグネチャとテストコードは Kotlin で書かれているので、Flix に置き換えて載せています（<code>???</code> の箇所が演習で書く部分です）</li>
+<li>開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります（Kotlin）</li>
+<li>「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です</li>
+<li>各演習の末尾の「解答例」は折りたたんであり、クリックすると開きます。まず自分で解いてから開いてください</li>
+</ul>
+<p>※ 書籍の写真には、この章の節番号（「10.x 演習問題」）と冒頭のテーマ説明が写っていませんでした。</p>
+<blockquote>
+<p><strong>本連載の実装との対応</strong>: 演習 10.2 は、演習 9.2 で作った <code>ContextReader</code> を使います。<code>bind</code> の名前は演習 10.1 の <code>bindLogger</code> と分けています。演習 10.1 の <code>Logger</code> は、第 12 章の標準の <code>Logger</code> 効果とは別物です。</p>
+</blockquote>
+<h3 id="101-logger">演習 10.1: Logger モナド<a class="headerlink" href="#101-logger" title="Permanent link">&para;</a></h3>
+<ul>
+<li>書籍の本文では、ファンクタ <code>TaggedValue</code> は、タグの型がモノイドのインスタンスを持たない限りモナドにならないことを確かめました。</li>
+<li>タグの列挙型を、操作ログとして使う文字列のリストに置き換えた、似たものを考えます。</li>
+<li><code>Logger</code> モナドを実装し、モナド則を満たすことを確かめるテストを追加します。</li>
+</ul>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code>enum Logger[t] with Eq, ToString {
+    case Logger(t, List[String])
+}
+
+def transform(f: t -&gt; u, logger: Logger[t]): Logger[u] = ???
+
+def bindLogger(f: t -&gt; Logger[u], logger: Logger[t]): Logger[u] = ???
+</code></pre></div>
+<details>
+<summary>解答例</summary>
+<p>ログは文字列のリスト（連結を結合とし、空リストを単位元とするモノイド）なので、<code>bindLogger</code> で 2 つのログをつなげられます。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code>def pureLogger(value: t): Logger[t] = Logger.Logger(value, Nil)
+
+def transform(f: t -&gt; u, logger: Logger[t]): Logger[u] = match logger {
+    case Logger.Logger(value, log) =&gt; Logger.Logger(f(value), log)
+}
+
+def bindLogger(f: t -&gt; Logger[u], logger: Logger[t]): Logger[u] = match logger {
+    case Logger.Logger(value, log) =&gt; match f(value) {
+        case Logger.Logger(next, nextLog) =&gt; Logger.Logger(next, log ::: nextLog)
+    }
+}
+
+def addOne(x: Int64): Logger[Int64] = Logger.Logger(x + 1i64, List#{"added 1 to ${x}"})
+
+def format(x: Int64): Logger[String] = Logger.Logger("#${x}", List#{"formatted ${x}"})
+
+def start(x: Int64): Logger[Int64] = Logger.Logger(x, List#{"start"})
+
+def forRandomValues(check: Int64 -&gt; Unit \ Assert): Unit \ Assert =
+    Math.Random.runWithSeed(42i64, () -&gt; List.forEach(_ -&gt; check(Math.Random.randomInt64()), List.range(0, 1000)))
+
+@Test
+def loggerLeftIdentity(): Unit \ Assert =
+    forRandomValues(x -&gt; Assert.assertEq(expected = addOne(x), pureLogger(x) |&gt; bindLogger(addOne)))
+
+@Test
+def loggerRightIdentity(): Unit \ Assert =
+    forRandomValues(x -&gt; Assert.assertEq(expected = start(x), start(x) |&gt; bindLogger(pureLogger)))
+
+@Test
+def loggerAssociativity(): Unit \ Assert =
+    forRandomValues(x -&gt; Assert.assertEq(
+        expected = start(x) |&gt; bindLogger(y -&gt; addOne(y) |&gt; bindLogger(format)),
+        start(x) |&gt; bindLogger(addOne) |&gt; bindLogger(format)))
+</code></pre></div>
+</details>
+<h3 id="102-console">演習 10.2: Console モナド<a class="headerlink" href="#102-console" title="Permanent link">&para;</a></h3>
+<ul>
+<li>任意のストリームに読み書きするメソッドを持つインタフェース <code>ConsoleContext</code> を考えます。</li>
+</ul>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code>type alias ConsoleContext = {
+    printLine = String -&gt; String \ IO,
+    readLine = Unit -&gt; String \ IO
+}
+</code></pre></div>
+<ul>
+<li><code>ConsoleContext</code> を実装する <code>SystemConsole</code> を作り、次のプログラムが動くようにします。</li>
+</ul>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code>def contextPrintln(msg: String): ContextReader[ConsoleContext, String] =
+    ContextReader.ContextReader(ctx -&gt; ctx#printLine(msg))
+
+def contextReadln(): ContextReader[ConsoleContext, String] =
+    ContextReader.ContextReader(ctx -&gt; ctx#readLine())
+
+def main(): Unit \ IO = {
+    discard contextPrintln("Hello, what's your name?")
+        |&gt; bind(_ -&gt; contextReadln())
+        |&gt; bind(name -&gt; contextPrintln("Hello, ${name}"))
+        |&gt; runWith(systemConsole());
+    ()
+}
+</code></pre></div>
+<ul>
+<li>コマンドラインで動くことを確かめます。</li>
+<li>書籍は <code>System.setOut()</code> と <code>System.setIn()</code> で標準入出力を差し替えてテストします。Flix では、メモリ上のリストに読み書きする <code>ConsoleContext</code> のレコードを別に作り、ユニットテストを書きます。</li>
+</ul>
+<details>
+<summary>解答例</summary>
+<p><code>systemConsole</code> は標準入出力に読み書きするレコードです。テスト用には、入力の文字列から読み、出力を <code>StringBuilder</code> にためる <code>bufferConsole</code> を作ります。どちらも Java のオブジェクトを使うので、問題文の型どおり効果は <code>IO</code> です。プログラムは関数に切り出し、<code>main</code> とテストの両方から使います。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code>import java.io.StringReader
+import java.lang.{StringBuilder, System}
+import java.util.Scanner
+
+def systemConsole(): ConsoleContext \ IO = {
+    let scanner = new Scanner(System.in);
+    {
+        printLine = msg -&gt; { println(msg); msg },
+        readLine = () -&gt; scanner.nextLine()
+    }
+}
+
+def bufferConsole(input: String, output: StringBuilder): ConsoleContext \ IO = {
+    let scanner = new Scanner(new StringReader(input));
+    {
+        printLine = msg -&gt; { discard output.append("${msg}\n"); msg },
+        readLine = () -&gt; scanner.nextLine()
+    }
+}
+
+def greetingProgram(): ContextReader[ConsoleContext, String] =
+    contextPrintln("Hello, what's your name?")
+        |&gt; bind(_ -&gt; contextReadln())
+        |&gt; bind(name -&gt; contextPrintln("Hello, ${name}"))
+
+def main(): Unit \ IO = {
+    discard greetingProgram() |&gt; runWith(systemConsole());
+    ()
+}
+
+@Test
+def greetsTheUserByName(): Unit \ {Assert, IO} = {
+    let output = new StringBuilder();
+    discard greetingProgram() |&gt; runWith(bufferConsole("Uberto\n", output));
+    Assert.assertEq(expected = "Hello, what's your name?\nHello, Uberto\n", output.toString())
+}
+</code></pre></div>
+</details>
+<h3 id="103-console">演習 10.3: Console モナドを用いた逆ポーランド記法計算機<a class="headerlink" href="#103-console" title="Permanent link">&para;</a></h3>
+<ul>
+<li>第 2 章の演習 2.3 で作った逆ポーランド記法の計算機を、入出力の管理に <code>ConsoleContext</code> を使う形で実装し直します。</li>
+<li>ボーナス：内部のループを再帰で書き、続けて新しい計算をするかをユーザに尋ねられるようにします。</li>
+</ul>
+<details>
+<summary>解答例</summary>
+<p>1 回分の計算を <code>ContextReader</code> で組み、続けるかどうかの答えで自分自身を呼び直します。再帰の呼び出しはラムダの中にあるので、実行するまで評価されません。演習 2.3 の <code>calc</code> と演習 10.2 の <code>bufferConsole</code> を使います。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code>def calculatorProgram(): ContextReader[ConsoleContext, String] =
+    contextPrintln("Enter an RPN expression:")
+        |&gt; bind(_ -&gt; contextReadln())
+        |&gt; bind(expression -&gt; contextPrintln("Result: ${calc(expression)}"))
+        |&gt; bind(_ -&gt; contextPrintln("Another calculation? (y/n)"))
+        |&gt; bind(_ -&gt; contextReadln())
+        |&gt; bind(answer -&gt; if (answer == "y") calculatorProgram() else contextPrintln("Bye"))
+
+@Test
+def runsCalculationsUntilTheUserStops(): Unit \ {Assert, IO} = {
+    let output = new StringBuilder();
+    discard calculatorProgram() |&gt; runWith(bufferConsole("4 5 +\ny\n6 2 /\nn\n", output));
+    let lines = String.splitOn(substr = "\n", output.toString());
+    Assert.assertEq(expected = List#{"Result: 9.0", "Result: 3.0"},
+        List.filter(line -&gt; String.startsWith(prefix = "Result", line), lines));
+    Assert.assertTrue(List.memberOf("Bye", lines))
+}
+</code></pre></div>
+</details>
+<h2 id="_12">この章で書いたコード<a class="headerlink" href="#_12" title="Permanent link">&para;</a></h2>
 <ul>
 <li>文脈の効果とハンドラ: <code>apps/flix/zettai/src/Application.Process.flix</code></li>
 <li>版つきのイベントストア: <code>apps/flix/zettai/src/Application.EventStore.flix</code></li>
@@ -13722,7 +13944,7 @@
 <li>コマンドの入口: <code>apps/flix/zettai/src/Application.CommandHub.flix</code></li>
 <li>テスト: <code>apps/flix/zettai/test/TestVersionedStore.flix</code>、<code>TestTransactionIsolation.flix</code>、<code>TestProcess.flix</code>、<code>TestQueryOnDatabase.flix</code></li>
 </ul>
-<h2 id="_12">参照<a class="headerlink" href="#_12" title="Permanent link">&para;</a></h2>
+<h2 id="_13">参照<a class="headerlink" href="#_13" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Uberto Barbini『From Objects to Functions』第 10 章</li>
 <li><a href="https://doc.flix.dev/">Flix 公式ドキュメント</a></li>

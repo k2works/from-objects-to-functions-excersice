@@ -8192,6 +8192,67 @@
   <a href="#_6" class="md-nav__link">
     <span class="md-ellipsis">
       
+        演習問題
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="演習問題">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#71" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 7.1: ファンクタを結合する
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#72" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 7.2: ファンクタの規則を検証する
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#73" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 7.3: 失敗を変換する
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#74" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 7.4: 例外を捕捉する
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_7" class="md-nav__link">
+    <span class="md-ellipsis">
+      
         この章で書いたコード
       
     </span>
@@ -8200,7 +8261,7 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#_7" class="md-nav__link">
+  <a href="#_8" class="md-nav__link">
     <span class="md-ellipsis">
       
         参照
@@ -13645,7 +13706,151 @@ Left(error).map { it + 3 }    -&gt; Left(error)
 <li>suspend と HTTP の橋渡しは driving adapter に限定しました。</li>
 </ul>
 <p>次章では read model を分け、表示のための query と変更のための command を別の流れとして扱います。</p>
-<h2 id="_6">この章で書いたコード<a class="headerlink" href="#_6" title="Permanent link">&para;</a></h2>
+<h2 id="_6">演習問題<a class="headerlink" href="#_6" title="Permanent link">&para;</a></h2>
+<p>書籍『Kotlinによる関数型プログラミング入門』7.6 節の演習問題です。テーマはファンクタとエラーです。</p>
+<ul>
+<li>問題文は要点をまとめた要約です。シグネチャとテストコードは書籍から書き起こしました（書籍のコードは Arrow を使わない Kotlin です）</li>
+<li>開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります</li>
+<li>「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です</li>
+<li>各演習の末尾の「解答例」は折りたたんであり、クリックすると開きます。まず自分で解いてから開いてください</li>
+</ul>
+<blockquote>
+<p><strong>本連載の実装との対応</strong>: 書籍の <code>Outcome</code> は、本連載の Kotlin FP 版では Arrow の <code>Either</code> にあたります（第 7 章）。書籍の <code>transform</code> は <code>map</code>、<code>transformFailure</code> は <code>mapLeft</code>、<code>onFailure { return ... }</code> は Raise の <code>bind()</code>、<code>recover</code> は <code>getOrElse</code>、<code>tryAndCatch</code> は <code>Either.catch</code> です。演習では、まず Arrow を使わずに書き、それから Arrow の対応する関数と見比べてください。<code>Holder</code> は本連載には出てきません。</p>
+</blockquote>
+<h3 id="71">演習 7.1: ファンクタを結合する<a class="headerlink" href="#71" title="Permanent link">&para;</a></h3>
+<ul>
+<li>書籍の本文で作った、値を 1 つだけ保持する単純なファンクタ <code>Holder</code> にメソッドを追加します。</li>
+<li><code>combine</code> は 2 引数の関数を受け取り、2 つの <code>Holder</code> を結合します。</li>
+</ul>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code><span class="kd">fun</span><span class="w"> </span><span class="nf">combine</span><span class="p">(</span><span class="n">other</span><span class="p">:</span><span class="w"> </span><span class="n">Holder</span><span class="o">&lt;</span><span class="n">T</span><span class="o">&gt;</span><span class="p">,</span><span class="w"> </span><span class="n">f</span><span class="p">:</span><span class="w"> </span><span class="p">(</span><span class="n">T</span><span class="p">,</span><span class="w"> </span><span class="n">T</span><span class="p">)</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">T</span><span class="p">):</span><span class="w"> </span><span class="n">Holder</span><span class="o">&lt;</span><span class="n">T</span><span class="o">&gt;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">TODO</span><span class="p">()</span>
+</code></pre></div>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code><span class="kd">val</span><span class="w"> </span><span class="nv">h</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Holder</span><span class="p">(</span><span class="s">"hello"</span><span class="p">)</span>
+<span class="kd">val</span><span class="w"> </span><span class="nv">w</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Holder</span><span class="p">(</span><span class="s">"world"</span><span class="p">)</span>
+<span class="n">h</span><span class="p">.</span><span class="na">combine</span><span class="p">(</span><span class="n">w</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="n">b</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="s">"</span><span class="si">$</span><span class="n">a</span><span class="s"> </span><span class="si">$</span><span class="n">b</span><span class="s">"</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="c1">// "hello world"</span>
+</code></pre></div>
+<ul>
+<li>発展：<code>Holder</code> のコンストラクタを直接使わずに実装できるかを考えてみてください。</li>
+</ul>
+<details>
+<summary>解答例</summary>
+<p><code>transform</code> で <code>other</code> の値を取り出し、自分の値と組み合わせます。<code>Holder</code> のコンストラクタを直接呼ばずに済みます。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code><span class="kd">data</span><span class="w"> </span><span class="kd">class</span><span class="w"> </span><span class="nc">Holder</span><span class="o">&lt;</span><span class="n">T</span><span class="o">&gt;</span><span class="p">(</span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">value</span><span class="p">:</span><span class="w"> </span><span class="n">T</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">fun</span><span class="w"> </span><span class="o">&lt;</span><span class="n">U</span><span class="o">&gt;</span><span class="w"> </span><span class="nf">transform</span><span class="p">(</span><span class="n">f</span><span class="p">:</span><span class="w"> </span><span class="p">(</span><span class="n">T</span><span class="p">)</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">U</span><span class="p">):</span><span class="w"> </span><span class="n">Holder</span><span class="o">&lt;</span><span class="n">U</span><span class="o">&gt;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Holder</span><span class="p">(</span><span class="n">f</span><span class="p">(</span><span class="n">value</span><span class="p">))</span>
+
+<span class="w">    </span><span class="kd">fun</span><span class="w"> </span><span class="nf">combine</span><span class="p">(</span><span class="n">other</span><span class="p">:</span><span class="w"> </span><span class="n">Holder</span><span class="o">&lt;</span><span class="n">T</span><span class="o">&gt;</span><span class="p">,</span><span class="w"> </span><span class="n">f</span><span class="p">:</span><span class="w"> </span><span class="p">(</span><span class="n">T</span><span class="p">,</span><span class="w"> </span><span class="n">T</span><span class="p">)</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">T</span><span class="p">):</span><span class="w"> </span><span class="n">Holder</span><span class="o">&lt;</span><span class="n">T</span><span class="o">&gt;</span><span class="w"> </span><span class="o">=</span>
+<span class="w">        </span><span class="n">other</span><span class="p">.</span><span class="na">transform</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">otherValue</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">f</span><span class="p">(</span><span class="n">value</span><span class="p">,</span><span class="w"> </span><span class="n">otherValue</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+</details>
+<h3 id="72">演習 7.2: ファンクタの規則を検証する<a class="headerlink" href="#72" title="Permanent link">&para;</a></h3>
+<ul>
+<li>書籍の本文では、<code>Holder</code> でファンクタの規則が成り立つことを確かめました。</li>
+<li>同じ規則を、ファンクタ <code>Outcome</code> について確かめます。</li>
+<li>プロパティテストの考え方にならい、乱数で作った 1,000 個の値で各規則を確かめてください。</li>
+</ul>
+<details>
+<summary>解答例</summary>
+<p>成功と失敗を乱数で混ぜた 1,000 個の <code>Outcome</code> を作り、恒等則と合成則を確かめます。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code><span class="kd">data</span><span class="w"> </span><span class="kd">class</span><span class="w"> </span><span class="nc">SomeError</span><span class="p">(</span><span class="kd">override</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">msg</span><span class="p">:</span><span class="w"> </span><span class="kt">String</span><span class="p">)</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">OutcomeError</span>
+
+<span class="kd">class</span><span class="w"> </span><span class="nc">OutcomeFunctorLawsTest</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">outcomes</span><span class="p">:</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="n">Outcome</span><span class="o">&lt;</span><span class="n">SomeError</span><span class="p">,</span><span class="w"> </span><span class="kt">Int</span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">List</span><span class="p">(</span><span class="m">1000</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">-&gt;</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">Random</span><span class="p">.</span><span class="na">nextBoolean</span><span class="p">())</span><span class="w"> </span><span class="n">Random</span><span class="p">.</span><span class="na">nextInt</span><span class="p">().</span><span class="na">asSuccess</span><span class="p">()</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="n">SomeError</span><span class="p">(</span><span class="s">"error </span><span class="si">$</span><span class="n">i</span><span class="s">"</span><span class="p">).</span><span class="na">asFailure</span><span class="p">()</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">f</span><span class="p">:</span><span class="w"> </span><span class="p">(</span><span class="kt">Int</span><span class="p">)</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="kt">Int</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nb">it</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="m">2</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">g</span><span class="p">:</span><span class="w"> </span><span class="p">(</span><span class="kt">Int</span><span class="p">)</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="kt">String</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s">"#</span><span class="si">$</span><span class="n">it</span><span class="s">"</span><span class="w"> </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Test</span>
+<span class="w">    </span><span class="kd">fun</span><span class="w"> </span><span class="nf">`identity law`</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">outcomes</span><span class="p">.</span><span class="na">forEach</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">o</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">expectThat</span><span class="p">(</span><span class="n">o</span><span class="p">.</span><span class="na">transform</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nb">it</span><span class="w"> </span><span class="p">}).</span><span class="na">isEqualTo</span><span class="p">(</span><span class="n">o</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Test</span>
+<span class="w">    </span><span class="kd">fun</span><span class="w"> </span><span class="nf">`composition law`</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">outcomes</span><span class="p">.</span><span class="na">forEach</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">o</span><span class="w"> </span><span class="o">-&gt;</span>
+<span class="w">            </span><span class="n">expectThat</span><span class="p">(</span><span class="n">o</span><span class="p">.</span><span class="na">transform</span><span class="p">(</span><span class="n">f</span><span class="p">).</span><span class="na">transform</span><span class="p">(</span><span class="n">g</span><span class="p">)).</span><span class="na">isEqualTo</span><span class="p">(</span><span class="n">o</span><span class="p">.</span><span class="na">transform</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">g</span><span class="p">(</span><span class="n">f</span><span class="p">(</span><span class="nb">it</span><span class="p">))</span><span class="w"> </span><span class="p">})</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+</details>
+<h3 id="73">演習 7.3: 失敗を変換する<a class="headerlink" href="#73" title="Permanent link">&para;</a></h3>
+<ul>
+<li>成功側の型を変える <code>transform</code> と同じように、失敗側の型を別の型に変換するメソッド <code>transformFailure</code> を定義します。</li>
+</ul>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code><span class="kd">fun</span><span class="w"> </span><span class="o">&lt;</span><span class="n">F</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">OutcomeError</span><span class="o">&gt;</span><span class="w"> </span><span class="nf">transformFailure</span><span class="p">(</span><span class="n">f</span><span class="p">:</span><span class="w"> </span><span class="p">(</span><span class="n">E</span><span class="p">)</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">F</span><span class="p">):</span><span class="w"> </span><span class="n">Outcome</span><span class="o">&lt;</span><span class="n">F</span><span class="p">,</span><span class="w"> </span><span class="n">T</span><span class="o">&gt;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">TODO</span><span class="p">()</span>
+</code></pre></div>
+<ul>
+<li>用途は、決まった型のエラーを返したい関数の中で、別の種類のエラーを返す関数を使う場面です。例えば <code>sendEmail</code> の中で、次のように変換できます。</li>
+</ul>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code><span class="kd">fun</span><span class="w"> </span><span class="nf">sendEmail</span><span class="p">(</span><span class="n">fileName</span><span class="p">:</span><span class="w"> </span><span class="kt">String</span><span class="p">):</span><span class="w"> </span><span class="n">Outcome</span><span class="o">&lt;</span><span class="n">EmailError</span><span class="p">,</span><span class="w"> </span><span class="kt">Unit</span><span class="o">&gt;</span><span class="w"> </span><span class="o">=</span>
+<span class="w">    </span><span class="n">readFile</span><span class="p">(</span><span class="n">fileName</span><span class="p">)</span>
+<span class="w">        </span><span class="p">.</span><span class="na">transformFailure</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">EmailError</span><span class="p">(</span><span class="nb">it</span><span class="p">.</span><span class="na">msg</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="p">.</span><span class="na">onFailure</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="nd">@sendEmail</span><span class="w"> </span><span class="nb">it</span><span class="p">.</span><span class="na">asFailure</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="p">.</span><span class="na">let</span><span class="p">(</span><span class="o">::</span><span class="n">sendTextByEmail</span><span class="p">)</span>
+<span class="kd">class</span><span class="w"> </span><span class="nc">FileError</span><span class="p">(</span><span class="kd">override</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">msg</span><span class="p">:</span><span class="w"> </span><span class="kt">String</span><span class="p">)</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">OutcomeError</span>
+<span class="kd">class</span><span class="w"> </span><span class="nc">EmailError</span><span class="p">(</span><span class="kd">override</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">msg</span><span class="p">:</span><span class="w"> </span><span class="kt">String</span><span class="p">)</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">OutcomeError</span>
+<span class="kd">fun</span><span class="w"> </span><span class="nf">readFile</span><span class="p">(</span><span class="n">fileName</span><span class="p">:</span><span class="w"> </span><span class="kt">String</span><span class="p">):</span><span class="w"> </span><span class="n">Outcome</span><span class="o">&lt;</span><span class="n">FileError</span><span class="p">,</span><span class="w"> </span><span class="kt">String</span><span class="o">&gt;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">...</span>
+<span class="kd">fun</span><span class="w"> </span><span class="nf">sendTextByEmail</span><span class="p">(</span><span class="n">text</span><span class="p">:</span><span class="w"> </span><span class="kt">String</span><span class="p">):</span><span class="w"> </span><span class="n">Outcome</span><span class="o">&lt;</span><span class="n">EmailError</span><span class="p">,</span><span class="w"> </span><span class="kt">Unit</span><span class="o">&gt;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">...</span>
+</code></pre></div>
+<details>
+<summary>解答例</summary>
+<p>成功はそのまま返し、失敗だけ <code>f</code> でエラーを変換します。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code><span class="kd">fun</span><span class="w"> </span><span class="o">&lt;</span><span class="n">E</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">OutcomeError</span><span class="p">,</span><span class="w"> </span><span class="n">F</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">OutcomeError</span><span class="p">,</span><span class="w"> </span><span class="n">T</span><span class="o">&gt;</span><span class="w"> </span><span class="nf">Outcome</span><span class="o">&lt;</span><span class="n">E</span><span class="p">,</span><span class="w"> </span><span class="n">T</span><span class="o">&gt;</span><span class="p">.</span><span class="na">transformFailure</span><span class="p">(</span>
+<span class="w">    </span><span class="n">f</span><span class="p">:</span><span class="w"> </span><span class="p">(</span><span class="n">E</span><span class="p">)</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">F</span>
+<span class="p">):</span><span class="w"> </span><span class="n">Outcome</span><span class="o">&lt;</span><span class="n">F</span><span class="p">,</span><span class="w"> </span><span class="n">T</span><span class="o">&gt;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">when</span><span class="w"> </span><span class="p">(</span><span class="k">this</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">is</span><span class="w"> </span><span class="n">Success</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="k">this</span>
+<span class="w">    </span><span class="k">is</span><span class="w"> </span><span class="n">Failure</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">Failure</span><span class="p">(</span><span class="n">f</span><span class="p">(</span><span class="n">error</span><span class="p">))</span>
+<span class="p">}</span>
+</code></pre></div>
+</details>
+<h3 id="74">演習 7.4: 例外を捕捉する<a class="headerlink" href="#74" title="Permanent link">&para;</a></h3>
+<ul>
+<li>例外を失敗（<code>Failure</code>）に変換する try-catch 用のメソッド <code>tryAndCatch</code> を、<code>Outcome</code> に追加します。</li>
+</ul>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code><span class="kd">fun</span><span class="w"> </span><span class="o">&lt;</span><span class="n">T</span><span class="o">&gt;</span><span class="w"> </span><span class="nf">tryAndCatch</span><span class="p">(</span><span class="n">block</span><span class="p">:</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">T</span><span class="p">):</span><span class="w"> </span><span class="n">Outcome</span><span class="o">&lt;</span><span class="n">ThrowableError</span><span class="p">,</span><span class="w"> </span><span class="n">T</span><span class="o">&gt;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">TODO</span><span class="p">()</span>
+<span class="kd">data</span><span class="w"> </span><span class="kd">class</span><span class="w"> </span><span class="nc">ThrowableError</span><span class="p">(</span><span class="kd">val</span><span class="w"> </span><span class="nv">t</span><span class="p">:</span><span class="w"> </span><span class="n">Throwable</span><span class="p">)</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">OutcomeError</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">msg</span><span class="p">:</span><span class="w"> </span><span class="kt">String</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">t</span><span class="p">.</span><span class="na">message</span><span class="p">.</span><span class="na">orEmpty</span><span class="p">()</span>
+<span class="p">}</span>
+</code></pre></div>
+<ul>
+<li>次のコードが動くように実装してください。</li>
+</ul>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code><span class="kd">fun</span><span class="w"> </span><span class="nf">todayGreetings</span><span class="p">(</span><span class="n">dateString</span><span class="p">:</span><span class="w"> </span><span class="kt">String</span><span class="p">)</span><span class="w"> </span><span class="o">=</span>
+<span class="w">    </span><span class="n">tryAndCatch</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">LocalDate</span><span class="p">.</span><span class="na">parse</span><span class="p">(</span><span class="n">dateString</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="p">.</span><span class="na">transform</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s">"Today is </span><span class="si">$</span><span class="n">it</span><span class="s">"</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="p">.</span><span class="na">recover</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s">"Error parsing the date </span><span class="si">${</span><span class="nb">it</span><span class="p">.</span><span class="na">msg</span><span class="si">}</span><span class="s">"</span><span class="w"> </span><span class="p">}</span>
+<span class="n">println</span><span class="p">(</span><span class="n">todayGreetings</span><span class="p">(</span><span class="s">"12/3/2020"</span><span class="p">))</span><span class="w"> </span><span class="c1">// Error...</span>
+<span class="n">println</span><span class="p">(</span><span class="n">todayGreetings</span><span class="p">(</span><span class="s">"2020-03-12"</span><span class="p">))</span><span class="w"> </span><span class="c1">// Today is...</span>
+</code></pre></div>
+<details>
+<summary>解答例</summary>
+<p><code>block</code> を try で囲み、例外を <code>ThrowableError</code> の失敗に包みます。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code><span class="kd">fun</span><span class="w"> </span><span class="o">&lt;</span><span class="n">T</span><span class="o">&gt;</span><span class="w"> </span><span class="nf">tryAndCatch</span><span class="p">(</span><span class="n">block</span><span class="p">:</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">T</span><span class="p">):</span><span class="w"> </span><span class="n">Outcome</span><span class="o">&lt;</span><span class="n">ThrowableError</span><span class="p">,</span><span class="w"> </span><span class="n">T</span><span class="o">&gt;</span><span class="w"> </span><span class="o">=</span>
+<span class="w">    </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">block</span><span class="p">().</span><span class="na">asSuccess</span><span class="p">()</span>
+<span class="w">    </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">t</span><span class="p">:</span><span class="w"> </span><span class="n">Throwable</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">ThrowableError</span><span class="p">(</span><span class="n">t</span><span class="p">).</span><span class="na">asFailure</span><span class="p">()</span>
+<span class="w">    </span><span class="p">}</span>
+</code></pre></div>
+</details>
+<h2 id="_7">この章で書いたコード<a class="headerlink" href="#_7" title="Permanent link">&para;</a></h2>
 <ul>
 <li>error type: <code>apps/kotlin-fp/zettai/zettai-step4-command-errors/src/main/kotlin/zettai/domain/errors/ZettaiError.kt</code></li>
 <li>command handler: <code>apps/kotlin-fp/zettai/zettai-step4-command-errors/src/main/kotlin/zettai/domain/commands/CommandHandler.kt</code></li>
@@ -13660,7 +13865,7 @@ Left(error).map { it + 3 }    -&gt; Left(error)
 <p>Windows PowerShell:</p>
 <div class="highlight"><pre><span></span><code>.\gradlew.bat :zettai-step4-command-errors:test --tests "zettai.domain.errors.*"
 </code></pre></div>
-<h2 id="_7">参照<a class="headerlink" href="#_7" title="Permanent link">&para;</a></h2>
+<h2 id="_8">参照<a class="headerlink" href="#_8" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Uberto Barbini『From Objects to Functions』第 7 章</li>
 <li>Michał Płachta『Grokking Functional Programming』Kotlin 版。<code>Either</code>、typed error、functor law、property-based testing の説明を参照しました</li>

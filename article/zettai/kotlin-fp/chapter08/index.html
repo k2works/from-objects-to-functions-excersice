@@ -8316,6 +8316,56 @@
   <a href="#_11" class="md-nav__link">
     <span class="md-ellipsis">
       
+        演習問題
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="演習問題">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#81" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 8.1: 遅延計算機
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#82" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 8.2: ステートフルな関数
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#83" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 8.3: エレベータの射影
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_12" class="md-nav__link">
+    <span class="md-ellipsis">
+      
         この章で書いたコード
       
     </span>
@@ -8324,7 +8374,7 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#_12" class="md-nav__link">
+  <a href="#_13" class="md-nav__link">
     <span class="md-ellipsis">
       
         参照
@@ -13787,7 +13837,180 @@
 <li>代償も書きました。モデルが 2 つになり、規則が 2 か所になります。</li>
 </ul>
 <p>次の章では、そのイベントをデータベースに保存します。ここまでメモリの中にあったので、再起動すると消えていました。</p>
-<h2 id="_11">この章で書いたコード<a class="headerlink" href="#_11" title="Permanent link">&para;</a></h2>
+<h2 id="_11">演習問題<a class="headerlink" href="#_11" title="Permanent link">&para;</a></h2>
+<p>書籍『Kotlinによる関数型プログラミング入門』8.6 節の演習問題です。テーマは遅延シーケンスと射影です。</p>
+<ul>
+<li>問題文は要点をまとめた要約です。シグネチャとテストコードは書籍から書き起こしました（書籍のコードは Arrow を使わない Kotlin です）</li>
+<li>開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります</li>
+<li>「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です</li>
+<li>各演習の末尾の「解答例」は折りたたんであり、クリックすると開きます。まず自分で解いてから開いてください</li>
+</ul>
+<h3 id="81">演習 8.1: 遅延計算機<a class="headerlink" href="#81" title="Permanent link">&para;</a></h3>
+<ul>
+<li>遅延評価と Kotlin のシーケンス（書籍の付録 B の「シーケンス」）の演習です。</li>
+<li>2 つの正の整数の間にあるすべての奇数について、その二乗の和を求めます。書籍には、次のような for ループによる非関数型の実装が載っています。</li>
+</ul>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code><span class="kd">fun</span><span class="w"> </span><span class="n">Long</span><span class="p">.</span><span class="nf">isOdd</span><span class="p">():</span><span class="w"> </span><span class="kt">Boolean</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">this</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="m">2</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="m">0L</span>
+<span class="kd">fun</span><span class="w"> </span><span class="nf">sumOfOddSquares</span><span class="p">(</span><span class="cm">/* ※引数は写真で切れて読めず */</span><span class="p">):</span><span class="w"> </span><span class="kt">Long</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">var</span><span class="w"> </span><span class="nv">tot</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0L</span>
+<span class="w">    </span><span class="k">for</span><span class="p">(</span><span class="n">i</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="n">numbers</span><span class="p">){</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">i</span><span class="p">.</span><span class="na">isOdd</span><span class="p">())</span><span class="w"> </span><span class="n">tot</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">i</span><span class="o">*</span><span class="n">i</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">tot</span>
+<span class="p">}</span>
+</code></pre></div>
+<ul>
+<li>これを <code>List</code> で書き直すと、とても遅くなったり、メモリが足りなくなったりします。代わりに <code>Sequence</code> で実装し直してください。</li>
+<li>3 つの実装（for ループ、<code>List</code>、<code>Sequence</code>）の性能を比べてもよいでしょう。ただし、for ループがやはり最速になりやすい点に注意してください。</li>
+</ul>
+<p>※ <code>sumOfOddSquares</code> の宣言行は書籍の写真の上端で切れており、引数リストが読めませんでした。本体の <code>numbers</code> から、範囲を表す引数があると考えられます。</p>
+<details>
+<summary>解答例</summary>
+<p>範囲をシーケンスに変えると、各要素は <code>filter</code>・<code>map</code>・<code>sum</code> を 1 つずつ流れ、途中のリストを作りません。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code><span class="kd">fun</span><span class="w"> </span><span class="nf">sumOfOddSquares</span><span class="p">(</span><span class="n">numbers</span><span class="p">:</span><span class="w"> </span><span class="n">LongRange</span><span class="p">):</span><span class="w"> </span><span class="kt">Long</span><span class="w"> </span><span class="o">=</span>
+<span class="w">    </span><span class="n">numbers</span><span class="p">.</span><span class="na">asSequence</span><span class="p">()</span>
+<span class="w">        </span><span class="p">.</span><span class="na">filter</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nb">it</span><span class="p">.</span><span class="na">isOdd</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="p">.</span><span class="na">map</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nb">it</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="nb">it</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="p">.</span><span class="na">sum</span><span class="p">()</span>
+</code></pre></div>
+<p>性能は <code>measureTimeMillis { sumOfOddSquares(1L..100_000_000L) }</code> のように測れます。<code>List</code> 版（<code>numbers.toList().filter …</code>）は途中で 1 億要素のリストを作るため、遅くなるかメモリ不足になります。</p>
+</details>
+<h3 id="82">演習 8.2: ステートフルな関数<a class="headerlink" href="#82" title="Permanent link">&para;</a></h3>
+<ul>
+<li>呼び出し可能なクラス <code>NextFunction</code> を作ります。呼び出すたびにリストの次の要素を返す、ステートフルな関数として働きます。</li>
+<li>ここでの「ステートフル」は、呼び出しをまたいで自分の状態（リスト内の現在位置）を覚えていることです。</li>
+</ul>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code><span class="kd">data</span><span class="w"> </span><span class="kd">class</span><span class="w"> </span><span class="nc">NextFunction</span><span class="o">&lt;</span><span class="n">T</span><span class="o">&gt;</span><span class="p">(</span><span class="kd">val</span><span class="w"> </span><span class="nv">list</span><span class="p">:</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="n">T</span><span class="o">&gt;</span><span class="p">):</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">T?</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">invoke</span><span class="p">():</span><span class="w"> </span><span class="n">T</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">TODO</span><span class="p">()</span>
+<span class="p">}</span>
+</code></pre></div>
+<ul>
+<li>次のように使えるように実装してください。</li>
+</ul>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code><span class="kd">val</span><span class="w"> </span><span class="nv">names</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">listOf</span><span class="p">(</span><span class="w"> </span><span class="s">"Ann"</span><span class="p">,</span><span class="w"> </span><span class="s">"Bob"</span><span class="p">,</span><span class="w"> </span><span class="s">"Charlie"</span><span class="p">,</span><span class="w"> </span><span class="s">"Dorothy"</span><span class="p">)</span>
+<span class="kd">val</span><span class="w"> </span><span class="nv">nextName</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">NextFunction</span><span class="p">(</span><span class="n">names</span><span class="p">)</span>
+<span class="n">expectThat</span><span class="p">(</span><span class="w"> </span><span class="n">nextName</span><span class="p">()</span><span class="w"> </span><span class="p">).</span><span class="na">isEqualTo</span><span class="p">(</span><span class="s">"Ann"</span><span class="p">)</span>
+<span class="n">expectThat</span><span class="p">(</span><span class="w"> </span><span class="n">nextName</span><span class="p">()</span><span class="w"> </span><span class="p">).</span><span class="na">isEqualTo</span><span class="p">(</span><span class="s">"Bob"</span><span class="p">)</span>
+<span class="n">expectThat</span><span class="p">(</span><span class="w"> </span><span class="n">nextName</span><span class="p">()</span><span class="w"> </span><span class="p">).</span><span class="na">isEqualTo</span><span class="p">(</span><span class="s">"Charlie"</span><span class="p">)</span>
+<span class="n">expectThat</span><span class="p">(</span><span class="w"> </span><span class="n">nextName</span><span class="p">()</span><span class="w"> </span><span class="p">).</span><span class="na">isEqualTo</span><span class="p">(</span><span class="s">"Dorothy"</span><span class="p">)</span>
+<span class="n">expectThat</span><span class="p">(</span><span class="w"> </span><span class="n">nextName</span><span class="p">()</span><span class="w"> </span><span class="p">).</span><span class="na">isEqualTo</span><span class="p">(</span><span class="kc">null</span><span class="p">)</span>
+</code></pre></div>
+<p>※ 書籍では <code>invoke()</code> の戻り値が <code>T</code> になっていますが、テストでは最後に <code>null</code> を返すため、実装では <code>T?</code> にする必要があります。</p>
+<details>
+<summary>解答例</summary>
+<p>次に返す位置を、インスタンスの中の変数に持ちます。リストの外に出たら <code>getOrNull</code> が <code>null</code> を返します。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code><span class="kd">data</span><span class="w"> </span><span class="kd">class</span><span class="w"> </span><span class="nc">NextFunction</span><span class="o">&lt;</span><span class="n">T</span><span class="o">&gt;</span><span class="p">(</span><span class="kd">val</span><span class="w"> </span><span class="nv">list</span><span class="p">:</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="n">T</span><span class="o">&gt;</span><span class="p">)</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">T?</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">var</span><span class="w"> </span><span class="nv">index</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span>
+
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">invoke</span><span class="p">():</span><span class="w"> </span><span class="n">T?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">list</span><span class="p">.</span><span class="na">getOrNull</span><span class="p">(</span><span class="n">index</span><span class="o">++</span><span class="p">)</span>
+<span class="p">}</span>
+</code></pre></div>
+</details>
+<h3 id="83">演習 8.3: エレベータの射影<a class="headerlink" href="#83" title="Permanent link">&para;</a></h3>
+<ul>
+<li>第 6 章の演習のエレベータの続きです。複数のエレベータが同時に動いている前提で、各エレベータの現在の状態を追う射影を作ります。</li>
+<li>射影の行は、次のような形になります。</li>
+</ul>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code><span class="kd">data</span><span class="w"> </span><span class="kd">class</span><span class="w"> </span><span class="nc">ElevatorProjectionRow</span><span class="p">(</span><span class="kd">val</span><span class="w"> </span><span class="nv">elevatorId</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">,</span>
+<span class="w">                                 </span><span class="kd">val</span><span class="w"> </span><span class="nv">floor</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">,</span>
+<span class="w">                                 </span><span class="kd">val</span><span class="w"> </span><span class="nv">state</span><span class="p">:</span><span class="w"> </span><span class="n">ElevatorState</span><span class="p">)</span>
+</code></pre></div>
+<ul>
+<li>エレベータのイベントに ID を含めるように変え、そのイベントを処理して射影を作ります。射影はエレベータごとに 1 行を持ち、Zettai と同じ形に従います。</li>
+<li>イベントの永続化は要りません。次のインタフェースを実装すれば十分です。</li>
+</ul>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code><span class="kd">interface</span><span class="w"> </span><span class="nc">ElevatorProjection</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">fun</span><span class="w"> </span><span class="nf">allRows</span><span class="p">():</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="n">ElevatorProjectionRow</span><span class="o">&gt;</span>
+<span class="w">    </span><span class="kd">fun</span><span class="w"> </span><span class="nf">getRow</span><span class="p">(</span><span class="n">elevatorId</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">):</span><span class="w"> </span><span class="n">ElevatorProjectionRow?</span>
+<span class="p">}</span>
+</code></pre></div>
+<ul>
+<li>射影が期待どおりに動くことを確かめるユニットテストを追加します。</li>
+</ul>
+<p>※ <code>interface ElevatorProjection: {</code> のコロンは書籍の表記どおりです。Kotlin としてはコロンを取る必要があります。</p>
+<details>
+<summary>解答例</summary>
+<p>イベントにエレベータの ID を持たせ、射影は ID ごとの行を更新します。まだ読んでいないイベントだけを処理する形は Zettai の射影と同じです。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code><span class="kd">sealed</span><span class="w"> </span><span class="kd">interface</span><span class="w"> </span><span class="nc">ElevatorEvent</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">elevatorId</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="w"> </span><span class="p">}</span>
+<span class="kd">data</span><span class="w"> </span><span class="kd">class</span><span class="w"> </span><span class="nc">ElevatorDeparted</span><span class="p">(</span><span class="kd">override</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">elevatorId</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">,</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">from</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">,</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">to</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">)</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">ElevatorEvent</span>
+<span class="kd">data</span><span class="w"> </span><span class="kd">class</span><span class="w"> </span><span class="nc">ElevatorArrived</span><span class="p">(</span><span class="kd">override</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">elevatorId</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">,</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">floor</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">)</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">ElevatorEvent</span>
+<span class="kd">data</span><span class="w"> </span><span class="kd">class</span><span class="w"> </span><span class="nc">ElevatorBroke</span><span class="p">(</span><span class="kd">override</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">elevatorId</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">,</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">floor</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">)</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">ElevatorEvent</span>
+
+<span class="kd">enum</span><span class="w"> </span><span class="kd">class</span><span class="w"> </span><span class="nc">ElevatorState</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Waiting</span><span class="p">,</span><span class="w"> </span><span class="n">Traveling</span><span class="p">,</span><span class="w"> </span><span class="n">OutOfOrder</span><span class="w"> </span><span class="p">}</span>
+
+<span class="kd">data</span><span class="w"> </span><span class="kd">class</span><span class="w"> </span><span class="nc">ElevatorProjectionRow</span><span class="p">(</span><span class="kd">val</span><span class="w"> </span><span class="nv">elevatorId</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">,</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">floor</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">,</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">state</span><span class="p">:</span><span class="w"> </span><span class="n">ElevatorState</span><span class="p">)</span>
+
+<span class="kd">interface</span><span class="w"> </span><span class="nc">ElevatorProjection</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">fun</span><span class="w"> </span><span class="nf">allRows</span><span class="p">():</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="n">ElevatorProjectionRow</span><span class="o">&gt;</span>
+<span class="w">    </span><span class="kd">fun</span><span class="w"> </span><span class="nf">getRow</span><span class="p">(</span><span class="n">elevatorId</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">):</span><span class="w"> </span><span class="n">ElevatorProjectionRow?</span>
+<span class="p">}</span>
+
+<span class="kd">class</span><span class="w"> </span><span class="nc">InMemoryElevatorProjection</span><span class="p">(</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">fetchEvents</span><span class="p">:</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="n">ElevatorEvent</span><span class="o">&gt;</span>
+<span class="p">)</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">ElevatorProjection</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">rows</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">mutableMapOf</span><span class="o">&lt;</span><span class="kt">Int</span><span class="p">,</span><span class="w"> </span><span class="n">ElevatorProjectionRow</span><span class="o">&gt;</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">var</span><span class="w"> </span><span class="nv">processed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span>
+
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">allRows</span><span class="p">():</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="n">ElevatorProjectionRow</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">update</span><span class="p">()</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">rows</span><span class="p">.</span><span class="na">values</span><span class="p">.</span><span class="na">sortedBy</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nb">it</span><span class="p">.</span><span class="na">elevatorId</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">getRow</span><span class="p">(</span><span class="n">elevatorId</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">):</span><span class="w"> </span><span class="n">ElevatorProjectionRow?</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">update</span><span class="p">()</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">rows</span><span class="o">[</span><span class="n">elevatorId</span><span class="o">]</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">update</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">events</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">fetchEvents</span><span class="p">()</span>
+<span class="w">        </span><span class="n">events</span><span class="p">.</span><span class="na">drop</span><span class="p">(</span><span class="n">processed</span><span class="p">).</span><span class="na">forEach</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">event</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">rows</span><span class="o">[</span><span class="n">event</span><span class="p">.</span><span class="na">elevatorId</span><span class="o">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">rowFor</span><span class="p">(</span><span class="n">event</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="n">processed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">events</span><span class="p">.</span><span class="na">size</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">rowFor</span><span class="p">(</span><span class="n">event</span><span class="p">:</span><span class="w"> </span><span class="n">ElevatorEvent</span><span class="p">):</span><span class="w"> </span><span class="n">ElevatorProjectionRow</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">when</span><span class="w"> </span><span class="p">(</span><span class="n">event</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">is</span><span class="w"> </span><span class="n">ElevatorDeparted</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">ElevatorProjectionRow</span><span class="p">(</span><span class="n">event</span><span class="p">.</span><span class="na">elevatorId</span><span class="p">,</span><span class="w"> </span><span class="n">event</span><span class="p">.</span><span class="na">from</span><span class="p">,</span><span class="w"> </span><span class="n">ElevatorState</span><span class="p">.</span><span class="na">Traveling</span><span class="p">)</span>
+<span class="w">        </span><span class="k">is</span><span class="w"> </span><span class="n">ElevatorArrived</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">ElevatorProjectionRow</span><span class="p">(</span><span class="n">event</span><span class="p">.</span><span class="na">elevatorId</span><span class="p">,</span><span class="w"> </span><span class="n">event</span><span class="p">.</span><span class="na">floor</span><span class="p">,</span><span class="w"> </span><span class="n">ElevatorState</span><span class="p">.</span><span class="na">Waiting</span><span class="p">)</span>
+<span class="w">        </span><span class="k">is</span><span class="w"> </span><span class="n">ElevatorBroke</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">ElevatorProjectionRow</span><span class="p">(</span><span class="n">event</span><span class="p">.</span><span class="na">elevatorId</span><span class="p">,</span><span class="w"> </span><span class="n">event</span><span class="p">.</span><span class="na">floor</span><span class="p">,</span><span class="w"> </span><span class="n">ElevatorState</span><span class="p">.</span><span class="na">OutOfOrder</span><span class="p">)</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+
+<span class="kd">class</span><span class="w"> </span><span class="nc">ElevatorProjectionTest</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nd">@Test</span>
+<span class="w">    </span><span class="kd">fun</span><span class="w"> </span><span class="nf">`projection keeps one row per elevator`</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">events</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">mutableListOf</span><span class="o">&lt;</span><span class="n">ElevatorEvent</span><span class="o">&gt;</span><span class="p">(</span>
+<span class="w">            </span><span class="n">ElevatorDeparted</span><span class="p">(</span><span class="m">1</span><span class="p">,</span><span class="w"> </span><span class="m">0</span><span class="p">,</span><span class="w"> </span><span class="m">4</span><span class="p">),</span>
+<span class="w">            </span><span class="n">ElevatorDeparted</span><span class="p">(</span><span class="m">2</span><span class="p">,</span><span class="w"> </span><span class="m">0</span><span class="p">,</span><span class="w"> </span><span class="m">2</span><span class="p">),</span>
+<span class="w">            </span><span class="n">ElevatorArrived</span><span class="p">(</span><span class="m">2</span><span class="p">,</span><span class="w"> </span><span class="m">2</span><span class="p">)</span>
+<span class="w">        </span><span class="p">)</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">projection</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">InMemoryElevatorProjection</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">events</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="n">expectThat</span><span class="p">(</span><span class="n">projection</span><span class="p">.</span><span class="na">allRows</span><span class="p">()).</span><span class="na">isEqualTo</span><span class="p">(</span>
+<span class="w">            </span><span class="n">listOf</span><span class="p">(</span>
+<span class="w">                </span><span class="n">ElevatorProjectionRow</span><span class="p">(</span><span class="m">1</span><span class="p">,</span><span class="w"> </span><span class="m">0</span><span class="p">,</span><span class="w"> </span><span class="n">ElevatorState</span><span class="p">.</span><span class="na">Traveling</span><span class="p">),</span>
+<span class="w">                </span><span class="n">ElevatorProjectionRow</span><span class="p">(</span><span class="m">2</span><span class="p">,</span><span class="w"> </span><span class="m">2</span><span class="p">,</span><span class="w"> </span><span class="n">ElevatorState</span><span class="p">.</span><span class="na">Waiting</span><span class="p">)</span>
+<span class="w">            </span><span class="p">)</span>
+<span class="w">        </span><span class="p">)</span>
+
+<span class="w">        </span><span class="n">events</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">ElevatorBroke</span><span class="p">(</span><span class="m">1</span><span class="p">,</span><span class="w"> </span><span class="m">3</span><span class="p">)</span>
+<span class="w">        </span><span class="n">expectThat</span><span class="p">(</span><span class="n">projection</span><span class="p">.</span><span class="na">getRow</span><span class="p">(</span><span class="m">1</span><span class="p">)).</span><span class="na">isEqualTo</span><span class="p">(</span><span class="n">ElevatorProjectionRow</span><span class="p">(</span><span class="m">1</span><span class="p">,</span><span class="w"> </span><span class="m">3</span><span class="p">,</span><span class="w"> </span><span class="n">ElevatorState</span><span class="p">.</span><span class="na">OutOfOrder</span><span class="p">))</span>
+<span class="w">        </span><span class="n">expectThat</span><span class="p">(</span><span class="n">projection</span><span class="p">.</span><span class="na">getRow</span><span class="p">(</span><span class="m">3</span><span class="p">)).</span><span class="na">isEqualTo</span><span class="p">(</span><span class="kc">null</span><span class="p">)</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+</details>
+<h2 id="_12">この章で書いたコード<a class="headerlink" href="#_12" title="Permanent link">&para;</a></h2>
 <ul>
 <li>射影: <code>apps/kotlin-fp/zettai/zettai-step5-cqrs-persistence/src/main/kotlin/zettai/domain/queries/Projection.kt</code></li>
 <li>Hub: <code>apps/kotlin-fp/zettai/zettai-step5-cqrs-persistence/src/main/kotlin/zettai/application/ToDoListHub.kt</code></li>
@@ -13803,7 +14026,7 @@
 <p>Windows PowerShell:</p>
 <div class="highlight"><pre><span></span><code>.\gradlew.bat :zettai-step5-cqrs-persistence:test --tests "zettai.domain.*" --tests "zettai.application.ToDoListHubTest" --tests "zettai.web.*" --tests "zettai.adapter.inmemory.*" --tests "zettai.smoke.*"
 </code></pre></div>
-<h2 id="_12">参照<a class="headerlink" href="#_12" title="Permanent link">&para;</a></h2>
+<h2 id="_13">参照<a class="headerlink" href="#_13" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Uberto Barbini『From Objects to Functions』第 8 章</li>
 <li>Michał Płachta『Grokking Functional Programming』Kotlin 版。<code>map</code> とファンクタ、immutable data の説明を参照しました</li>

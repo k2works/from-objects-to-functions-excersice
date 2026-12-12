@@ -9924,6 +9924,45 @@
   <a href="#_9" class="md-nav__link">
     <span class="md-ellipsis">
       
+        演習問題
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="演習問題">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#91-contextreader" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 9.1: ContextReader のモナド則
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#92-join-bind" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 9.2: join から bind を実装する
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_10" class="md-nav__link">
+    <span class="md-ellipsis">
+      
         この章で書いたコード
       
     </span>
@@ -9932,7 +9971,7 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#_10" class="md-nav__link">
+  <a href="#_11" class="md-nav__link">
     <span class="md-ellipsis">
       
         参照
@@ -13739,7 +13778,85 @@
 </ul>
 <p>最後の 1 つは、ローカルで検査スクリプトを回せば防げたものです。以後は、実装を変えるたびに、記事の検査を先に回します。</p>
 <p>次章では、コマンドの処理に文脈を持ち回ります。データベースの接続やトランザクションを、引数ではなく効果として渡せるかを検討します。</p>
-<h2 id="_9">この章で書いたコード<a class="headerlink" href="#_9" title="Permanent link">&para;</a></h2>
+<h2 id="_9">演習問題<a class="headerlink" href="#_9" title="Permanent link">&para;</a></h2>
+<p>書籍『Kotlinによる関数型プログラミング入門』9.8 節の演習問題です。テーマはモナドの使い方です。</p>
+<ul>
+<li>問題文は書籍の要約です。書籍のシグネチャとテストコードは Kotlin で書かれているので、Flix に置き換えて載せています（<code>???</code> の箇所が演習で書く部分です）</li>
+<li>開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります（Kotlin）</li>
+<li>「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です</li>
+<li>各演習の末尾の「解答例」は折りたたんであり、クリックすると開きます。まず自分で解いてから開いてください</li>
+</ul>
+<blockquote>
+<p><strong>本連載の実装との対応</strong>: 本連載の Flix 版は、コマンドの処理に必要な文脈を <code>ContextReader</code> ではなく効果ハンドラで持ち回しました（第 10 章）。演習では、上の小さな <code>ContextReader</code> を自分で書いてから、効果で書いた形と見比べてください。書籍の <code>bind</code> は <code>flatMap</code> にあたります。</p>
+</blockquote>
+<h3 id="91-contextreader">演習 9.1: ContextReader のモナド則<a class="headerlink" href="#91-contextreader" title="Permanent link">&para;</a></h3>
+<ul>
+<li>書籍の本文では、<code>Outcome</code> と <code>List</code> でモナド則を確かめるテストを書きました。</li>
+<li>同じ 3 つのテスト（各法則に 1 つずつ）を、モナド <code>ContextReader</code> についても書きます。</li>
+</ul>
+<details>
+<summary>解答例</summary>
+<p><code>ContextReader</code> は関数を包むので、そのまま等しさを比べられません。乱数で作った 1,000 個のコンテキストで両辺を実行し、結果を比べます。<code>bind</code> は演習 9.2 のものを使います。問題文の <code>ContextReader</code> は包む関数の効果を <code>IO</code> に決めているので、効果のない式は <code>checked_ecast</code> で <code>IO</code> に広げてから包みます。テストも <code>IO</code> を持ちます。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code>def pure(value: t): ContextReader[ctx, t] = ContextReader.ContextReader(_ -&gt; checked_ecast(value))
+
+def f(x: Int64): ContextReader[Int64, String] = ContextReader.ContextReader(c -&gt; checked_ecast("${x}/${c}"))
+
+def g(s: String): ContextReader[Int64, Int64] = ContextReader.ContextReader(c -&gt; checked_ecast(Int32.toInt64(String.length(s)) * c))
+
+def m(): ContextReader[Int64, Int64] = ContextReader.ContextReader(c -&gt; checked_ecast(c * 2i64))
+
+def assertSameResults(a: ContextReader[Int64, t], b: ContextReader[Int64, t]): Unit \ {Assert, IO} with Eq[t], ToString[t] =
+    Math.Random.runWithSeed(42i64, () -&gt; List.forEach(_ -&gt; {
+        let c = Int64.modulo(Math.Random.randomInt64(), 2000i64) - 1000i64;
+        Assert.assertEq(expected = runWith(c, b), runWith(c, a))
+    }, List.range(0, 1000)))
+
+@Test
+def leftIdentity(): Unit \ {Assert, IO} = assertSameResults(pure(42i64) |&gt; bind(f), f(42i64))
+
+@Test
+def rightIdentity(): Unit \ {Assert, IO} = assertSameResults(m() |&gt; bind(pure), m())
+
+@Test
+def associativity(): Unit \ {Assert, IO} =
+    assertSameResults(m() |&gt; bind(f) |&gt; bind(g), m() |&gt; bind(x -&gt; f(x) |&gt; bind(g)))
+</code></pre></div>
+</details>
+<h3 id="92-join-bind">演習 9.2: join から bind を実装する<a class="headerlink" href="#92-join-bind" title="Permanent link">&para;</a></h3>
+<ul>
+<li>書籍の本文では <code>bind</code> を使って <code>join</code> を実装しましたが、逆もできます。</li>
+<li><code>ContextReader</code> の <code>join</code> を <code>bind</code> を使わずに実装し直し、その <code>join</code> を使って <code>bind</code> を実装してください。</li>
+</ul>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code>enum ContextReader[ctx, t] {
+    case ContextReader(ctx -&gt; t \ IO)
+}
+
+def runWith(context: ctx, reader: ContextReader[ctx, t]): t \ IO = match reader {
+    case ContextReader.ContextReader(f) =&gt; f(context)
+}
+
+def bind(f: t -&gt; ContextReader[ctx, u], reader: ContextReader[ctx, t]): ContextReader[ctx, u] = ???
+
+def join(nested: ContextReader[ctx, ContextReader[ctx, t]]): ContextReader[ctx, t] = ???
+</code></pre></div>
+<details>
+<summary>解答例</summary>
+<p><code>join</code> は「外側を実行して得た内側を、同じコンテキストでもう一度実行する」だけです。<code>bind</code> は <code>transform</code> と <code>join</code> の組み合わせになります。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code>def transform(f: t -&gt; u, reader: ContextReader[ctx, t]): ContextReader[ctx, u] =
+    ContextReader.ContextReader(c -&gt; f(runWith(c, reader)))
+
+def join(nested: ContextReader[ctx, ContextReader[ctx, t]]): ContextReader[ctx, t] =
+    ContextReader.ContextReader(c -&gt; runWith(c, runWith(c, nested)))
+
+def bind(f: t -&gt; ContextReader[ctx, u], reader: ContextReader[ctx, t]): ContextReader[ctx, u] =
+    join(transform(f, reader))
+</code></pre></div>
+</details>
+<h2 id="_10">この章で書いたコード<a class="headerlink" href="#_10" title="Permanent link">&para;</a></h2>
 <ul>
 <li>PostgreSQL のストア: <code>apps/flix/zettai/src/Adapter.Postgres.PostgresStore.flix</code></li>
 <li>コーデック: <code>apps/flix/zettai/src/Adapter.Postgres.Codec.flix</code></li>
@@ -13748,7 +13865,7 @@
 <li>依存: <code>apps/flix/zettai/flix.toml</code></li>
 <li>テスト: <code>apps/flix/zettai/test/TestPostgresStore.flix</code>、<code>TestCodec.flix</code>、<code>TestResultMonad.flix</code>、<code>Routes.flix</code></li>
 </ul>
-<h2 id="_10">参照<a class="headerlink" href="#_10" title="Permanent link">&para;</a></h2>
+<h2 id="_11">参照<a class="headerlink" href="#_11" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Uberto Barbini『From Objects to Functions』第 9 章</li>
 <li><a href="../../adr/ADR-046-flix-acceptance-by-record-of-functions.md">ADR-046 Flix 版は受け入れテストの経路を関数値のレコードで差し替え、Cucumber を入れない</a></li>

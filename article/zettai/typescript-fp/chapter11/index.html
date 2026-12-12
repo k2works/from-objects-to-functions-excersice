@@ -11103,6 +11103,67 @@
   <a href="#_10" class="md-nav__link">
     <span class="md-ellipsis">
       
+        演習問題
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="演習問題">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#111-outcome-reduce" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 11.1: Outcome の reduce
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#112-contextreader" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 11.2: アプリカティブ ContextReader
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#113-todo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 11.3: ToDo リストのアイテムを編集する
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#114-todo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 11.4: ToDo リストのアイテムを削除する
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_11" class="md-nav__link">
+    <span class="md-ellipsis">
+      
         この章で書いたコード
       
     </span>
@@ -11111,7 +11172,7 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#_11" class="md-nav__link">
+  <a href="#_12" class="md-nav__link">
     <span class="md-ellipsis">
       
         参照
@@ -13635,13 +13696,138 @@
 </tr>
 </tbody>
 </table>
-<h2 id="_10">この章で書いたコード<a class="headerlink" href="#_10" title="Permanent link">&para;</a></h2>
+<h2 id="_10">演習問題<a class="headerlink" href="#_10" title="Permanent link">&para;</a></h2>
+<p>書籍『Kotlinによる関数型プログラミング入門』11.7 節の演習問題です。テーマはアプリカティブファンクタを使った、複数の <code>Outcome</code> の結合です。</p>
+<ul>
+<li>問題文は書籍の要約です。書籍のシグネチャとテストコードは Kotlin で書かれているので、TypeScript（Effect と vitest）に置き換えて載せています（<code>TODO</code> の例外を投げている箇所が演習で書く部分です）</li>
+<li>開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります（Kotlin）</li>
+<li>「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です</li>
+<li>各演習の末尾の「解答例」は折りたたんであり、クリックすると開きます。まず自分で解いてから開いてください</li>
+</ul>
+<blockquote>
+<p><strong>本連載の実装との対応</strong>: 書籍の <code>Outcome</code> は Effect の <code>Result</code> に、書籍の <code>!</code> と <code>*</code> は本章の自作の合成にあたります。<code>retrieveOldAndNewListName()</code> と、コメントアウトされた <code>EditToDoItem</code> は書籍のコードリポジトリにあるもので、本連載の実装にはありません。本連載の実装で演習 11.3・11.4 に取り組む場合は、コマンドを自分で追加してください。</p>
+</blockquote>
+<h3 id="111-outcome-reduce">演習 11.1: Outcome の reduce<a class="headerlink" href="#111-outcome-reduce" title="Permanent link">&para;</a></h3>
+<ul>
+<li>書籍の本文では失敗を結合する <code>reduce</code> を定義しましたが、成功についても同じことができます。</li>
+<li>すべての <code>Outcome</code> が成功なら、それらを畳み込んだ結果を成功として返します。1 つでも失敗があれば、そのエラーを返します。</li>
+</ul>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code><span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">reduceSuccess</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">&lt;</span><span class="nx">T</span><span class="p">,</span><span class="w"> </span><span class="nx">E</span><span class="o">&gt;</span><span class="p">(</span>
+<span class="w">  </span><span class="nx">outcomes</span><span class="o">:</span><span class="w"> </span><span class="kt">ReadonlyArray</span><span class="o">&lt;</span><span class="nx">Result</span><span class="p">.</span><span class="nx">Result</span><span class="o">&lt;</span><span class="nx">T</span><span class="p">,</span><span class="w"> </span><span class="nx">E</span><span class="o">&gt;&gt;</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">f</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">a</span><span class="o">:</span><span class="w"> </span><span class="kt">T</span><span class="p">,</span><span class="w"> </span><span class="nx">b</span><span class="o">:</span><span class="w"> </span><span class="kt">T</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">T</span>
+<span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="nx">Result</span><span class="p">.</span><span class="nx">Result</span><span class="o">&lt;</span><span class="nx">T</span><span class="p">,</span><span class="w"> </span><span class="nx">E</span><span class="o">&gt;</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">throw</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="ne">Error</span><span class="p">(</span><span class="s2">"TODO"</span><span class="p">)</span><span class="w"> </span><span class="c1">// 空の配列をどう扱うかも決める</span>
+<span class="p">}</span>
+</code></pre></div>
+<details>
+<summary>解答例</summary>
+<p>左から順に畳み込み、途中で失敗があればそれを返します。空の配列は、ここでは失敗の理由を作れないため例外にしました（成功の単位元を引数で受け取る形にもできます）。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code><span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">reduceSuccess</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">&lt;</span><span class="nx">T</span><span class="p">,</span><span class="w"> </span><span class="nx">E</span><span class="o">&gt;</span><span class="p">(</span>
+<span class="w">  </span><span class="nx">outcomes</span><span class="o">:</span><span class="w"> </span><span class="kt">ReadonlyArray</span><span class="o">&lt;</span><span class="nx">Result</span><span class="p">.</span><span class="nx">Result</span><span class="o">&lt;</span><span class="nx">T</span><span class="p">,</span><span class="w"> </span><span class="nx">E</span><span class="o">&gt;&gt;</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">f</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">a</span><span class="o">:</span><span class="w"> </span><span class="kt">T</span><span class="p">,</span><span class="w"> </span><span class="nx">b</span><span class="o">:</span><span class="w"> </span><span class="kt">T</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">T</span>
+<span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="nx">Result</span><span class="p">.</span><span class="nx">Result</span><span class="o">&lt;</span><span class="nx">T</span><span class="p">,</span><span class="w"> </span><span class="nx">E</span><span class="o">&gt;</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">outcomes</span><span class="p">.</span><span class="nx">length</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="mf">0</span><span class="p">)</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="ne">Error</span><span class="p">(</span><span class="s2">"空の配列は畳み込めない"</span><span class="p">)</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">outcomes</span>
+<span class="w">    </span><span class="p">.</span><span class="nx">slice</span><span class="p">(</span><span class="mf">1</span><span class="p">)</span>
+<span class="w">    </span><span class="p">.</span><span class="nx">reduce</span><span class="p">((</span><span class="nx">acc</span><span class="p">,</span><span class="w"> </span><span class="nx">next</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">Result</span><span class="p">.</span><span class="nx">flatMap</span><span class="p">(</span><span class="nx">acc</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">a</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">Result</span><span class="p">.</span><span class="nx">map</span><span class="p">(</span><span class="nx">next</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">b</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">f</span><span class="p">(</span><span class="nx">a</span><span class="p">,</span><span class="w"> </span><span class="nx">b</span><span class="p">))),</span><span class="w"> </span><span class="nx">outcomes</span><span class="p">[</span><span class="mf">0</span><span class="p">])</span>
+<span class="p">}</span>
+
+<span class="nx">it</span><span class="p">(</span><span class="s2">"reduces successes or returns the first failure"</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">expect</span><span class="p">(</span><span class="nx">reduceSuccess</span><span class="p">([</span><span class="nx">Result</span><span class="p">.</span><span class="nx">succeed</span><span class="p">(</span><span class="mf">1</span><span class="p">),</span><span class="w"> </span><span class="nx">Result</span><span class="p">.</span><span class="nx">succeed</span><span class="p">(</span><span class="mf">2</span><span class="p">)],</span><span class="w"> </span><span class="p">(</span><span class="nx">a</span><span class="p">,</span><span class="w"> </span><span class="nx">b</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">a</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nx">b</span><span class="p">)).</span><span class="nx">toEqual</span><span class="p">(</span><span class="nx">Result</span><span class="p">.</span><span class="nx">succeed</span><span class="p">(</span><span class="mf">3</span><span class="p">))</span>
+<span class="w">  </span><span class="nx">expect</span><span class="p">(</span>
+<span class="w">    </span><span class="nx">reduceSuccess</span><span class="o">&lt;</span><span class="kt">number</span><span class="p">,</span><span class="w"> </span><span class="kt">string</span><span class="o">&gt;</span><span class="p">([</span><span class="nx">Result</span><span class="p">.</span><span class="nx">succeed</span><span class="p">(</span><span class="mf">1</span><span class="p">),</span><span class="w"> </span><span class="nx">Result</span><span class="p">.</span><span class="nx">fail</span><span class="p">(</span><span class="s2">"x"</span><span class="p">),</span><span class="w"> </span><span class="nx">Result</span><span class="p">.</span><span class="nx">fail</span><span class="p">(</span><span class="s2">"y"</span><span class="p">)],</span><span class="w"> </span><span class="p">(</span><span class="nx">a</span><span class="p">,</span><span class="w"> </span><span class="nx">b</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">a</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nx">b</span><span class="p">)</span>
+<span class="w">  </span><span class="p">).</span><span class="nx">toEqual</span><span class="p">(</span><span class="nx">Result</span><span class="p">.</span><span class="nx">fail</span><span class="p">(</span><span class="s2">"x"</span><span class="p">))</span>
+<span class="p">})</span>
+</code></pre></div>
+</details>
+<h3 id="112-contextreader">演習 11.2: アプリカティブ ContextReader<a class="headerlink" href="#112-contextreader" title="Permanent link">&para;</a></h3>
+<ul>
+<li>書籍の本文でアプリカティブを定義したのは <code>Outcome</code> と <code>List</code> だけです。</li>
+<li>書籍は演算子 <code>!</code> と <code>*</code> で書いています。TypeScript では本章の合成と同じ形の、2 つの <code>ContextReader</code> を関数で合わせる操作を実装し、テストします。</li>
+<li>発展：書籍の Zettai の <code>retrieveOldAndNewListName()</code> を、<code>bind</code> と <code>transform</code> の代わりにアプリカティブの操作で書き直します。</li>
+</ul>
+<details>
+<summary>解答例</summary>
+<p>第 11 章の <code>zipWith</code> と同じ形で、2 つの <code>ContextReader</code> を同じコンテキストで実行し、関数で合わせます。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code><span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">zipWith</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">&lt;</span><span class="nx">CTX</span><span class="p">,</span><span class="w"> </span><span class="nx">A</span><span class="p">,</span><span class="w"> </span><span class="nx">B</span><span class="p">,</span><span class="w"> </span><span class="nx">C</span><span class="o">&gt;</span><span class="p">(</span>
+<span class="w">  </span><span class="nx">left</span><span class="o">:</span><span class="w"> </span><span class="kt">ContextReader</span><span class="o">&lt;</span><span class="nx">CTX</span><span class="p">,</span><span class="w"> </span><span class="nx">A</span><span class="o">&gt;</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">right</span><span class="o">:</span><span class="w"> </span><span class="kt">ContextReader</span><span class="o">&lt;</span><span class="nx">CTX</span><span class="p">,</span><span class="w"> </span><span class="nx">B</span><span class="o">&gt;</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">combine</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">a</span><span class="o">:</span><span class="w"> </span><span class="kt">A</span><span class="p">,</span><span class="w"> </span><span class="nx">b</span><span class="o">:</span><span class="w"> </span><span class="kt">B</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">C</span>
+<span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="nx">ContextReader</span><span class="o">&lt;</span><span class="nx">CTX</span><span class="p">,</span><span class="w"> </span><span class="nx">C</span><span class="o">&gt;</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">({</span>
+<span class="w">  </span><span class="nx">runWith</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">combine</span><span class="p">(</span><span class="nx">left</span><span class="p">.</span><span class="nx">runWith</span><span class="p">(</span><span class="nx">ctx</span><span class="p">),</span><span class="w"> </span><span class="nx">right</span><span class="p">.</span><span class="nx">runWith</span><span class="p">(</span><span class="nx">ctx</span><span class="p">))</span>
+<span class="p">})</span>
+
+<span class="kd">interface</span><span class="w"> </span><span class="nx">Greeting</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">readonly</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span>
+<span class="w">  </span><span class="k">readonly</span><span class="w"> </span><span class="nx">age</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span>
+<span class="p">}</span>
+
+<span class="nx">it</span><span class="p">(</span><span class="s2">"combines readers sharing the same context"</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kr">type</span><span class="w"> </span><span class="nx">Ctx</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">ReadonlyMap</span><span class="o">&lt;</span><span class="kt">string</span><span class="p">,</span><span class="w"> </span><span class="kt">string</span><span class="o">&gt;</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">readName</span><span class="o">:</span><span class="w"> </span><span class="kt">ContextReader</span><span class="o">&lt;</span><span class="nx">Ctx</span><span class="p">,</span><span class="w"> </span><span class="kt">string</span><span class="o">&gt;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">runWith</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">ctx</span><span class="p">.</span><span class="nx">get</span><span class="p">(</span><span class="s2">"name"</span><span class="p">)</span><span class="w"> </span><span class="o">??</span><span class="w"> </span><span class="s2">""</span><span class="w"> </span><span class="p">}</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">readAge</span><span class="o">:</span><span class="w"> </span><span class="kt">ContextReader</span><span class="o">&lt;</span><span class="nx">Ctx</span><span class="p">,</span><span class="w"> </span><span class="kt">number</span><span class="o">&gt;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">runWith</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nb">Number</span><span class="p">(</span><span class="nx">ctx</span><span class="p">.</span><span class="nx">get</span><span class="p">(</span><span class="s2">"age"</span><span class="p">))</span><span class="w"> </span><span class="p">}</span>
+
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">reader</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">zipWith</span><span class="p">(</span><span class="nx">readName</span><span class="p">,</span><span class="w"> </span><span class="nx">readAge</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">name</span><span class="p">,</span><span class="w"> </span><span class="nx">age</span><span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="nx">Greeting</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">name</span><span class="p">,</span><span class="w"> </span><span class="nx">age</span><span class="w"> </span><span class="p">}))</span>
+
+<span class="w">  </span><span class="nx">expect</span><span class="p">(</span>
+<span class="w">    </span><span class="nx">reader</span><span class="p">.</span><span class="nx">runWith</span><span class="p">(</span>
+<span class="w">      </span><span class="ow">new</span><span class="w"> </span><span class="nb">Map</span><span class="p">([</span>
+<span class="w">        </span><span class="p">[</span><span class="s2">"name"</span><span class="p">,</span><span class="w"> </span><span class="s2">"Ann"</span><span class="p">],</span>
+<span class="w">        </span><span class="p">[</span><span class="s2">"age"</span><span class="p">,</span><span class="w"> </span><span class="s2">"30"</span><span class="p">]</span>
+<span class="w">      </span><span class="p">])</span>
+<span class="w">    </span><span class="p">)</span>
+<span class="w">  </span><span class="p">).</span><span class="nx">toEqual</span><span class="p">({</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s2">"Ann"</span><span class="p">,</span><span class="w"> </span><span class="nx">age</span><span class="o">:</span><span class="w"> </span><span class="kt">30</span><span class="w"> </span><span class="p">})</span>
+<span class="p">})</span>
+</code></pre></div>
+<p>発展の <code>retrieveOldAndNewListName()</code> は、古いリスト名と新しいリスト名を読む 2 つの <code>ContextReader</code> を <code>zipWith</code> でまとめると、<code>bind</code> の入れ子がなくなります。</p>
+</details>
+<h3 id="113-todo">演習 11.3: ToDo リストのアイテムを編集する<a class="headerlink" href="#113-todo" title="Permanent link">&para;</a></h3>
+<ul>
+<li>ユーザが ToDo リストのアイテムを 1 つ編集できる、新しいストーリーを実装します。</li>
+<li>手順は次のとおりです。</li>
+<li>まず DDT を書き、通るかを試します。</li>
+<li>コマンド <code>EditToDoItem</code> はコメントアウトされた状態で存在するので、コメントアウトを外してコンパイルできるように直します。</li>
+<li>新しいイベントは要りません。既存のイベントを正しい順序で発行します。</li>
+<li>ストーリーを完成させるには、射影のテストと、ユーザ向けの HTML の画面も追加します。</li>
+</ul>
+<details>
+<summary>解答例</summary>
+<p>決まったコードはないので、進め方を示します。</p>
+<ol>
+<li>DDT に「アイテムの説明を編集すると、新しい説明で表示される」シナリオを足し、失敗することを確かめます。</li>
+<li>編集コマンド（リスト名・元の説明・新しい説明を持つ）を足し、コマンドハンドラで受け付けます。対象のアイテムが無ければ失敗を返します。</li>
+<li>新しいイベントは作りません。「アイテムを削除した」と「アイテムを追加した」に相当する既存のイベントを、この順に発行します。順序を逆にすると、同じ説明のアイテムが一時的に 2 つになります。</li>
+<li>射影のテストで、編集後の行が 1 つだけで、説明が新しくなっていることを確かめます。</li>
+<li>最後に HTML の画面に編集フォームを足し、HTTP 経由の DDT も通します。</li>
+</ol>
+</details>
+<h3 id="114-todo">演習 11.4: ToDo リストのアイテムを削除する<a class="headerlink" href="#114-todo" title="Permanent link">&para;</a></h3>
+<ul>
+<li>ToDo リストからアイテムを 1 つ削除する、新しいストーリーを実装します。</li>
+<li>DDT から始め、演習 11.3 と同じ手順で進めます。</li>
+</ul>
+<details>
+<summary>解答例</summary>
+<p>演習 11.3 と同じ流れです。</p>
+<ol>
+<li>DDT に「アイテムを削除すると、一覧に出なくなる」シナリオを足します。存在しないアイテムを削除したときに失敗するシナリオも足します。</li>
+<li>削除コマンドを足し、コマンドハンドラで対象のアイテムを確かめます。</li>
+<li>「アイテムを削除した」イベントを発行します（既存に無ければ、ここで 1 つ足します）。</li>
+<li>射影のテストで、削除したアイテムの行が消えることを確かめます。</li>
+<li>HTML の画面に削除ボタンを足します。</li>
+</ol>
+</details>
+<h2 id="_11">この章で書いたコード<a class="headerlink" href="#_11" title="Permanent link">&para;</a></h2>
 <ul>
 <li><code>apps/typescript-fp/zettai/zettai-step9-validation/src/domain/</code>（<code>validation.ts</code>、<code>todo-list.ts</code>、<code>handle.ts</code>、<code>streams.ts</code>、<code>events.ts</code>、<code>commands.ts</code>）</li>
 <li><code>apps/typescript-fp/zettai/zettai-step9-validation/src/web/</code>（<code>template.ts</code>、<code>html.ts</code>、<code>app.ts</code>、<code>server.ts</code>）</li>
 <li><code>apps/typescript-fp/zettai/zettai-step9-validation/test/</code>（<code>validation.test.ts</code>、<code>rename.test.ts</code>、<code>rename-form.test.ts</code>、<code>html-template.test.ts</code>）</li>
 </ul>
-<h2 id="_11">参照<a class="headerlink" href="#_11" title="Permanent link">&para;</a></h2>
+<h2 id="_12">参照<a class="headerlink" href="#_12" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Uberto Barbini『From Objects to Functions』第 11 章。章の題材と順序、アプリカティブで検証の問題を集める考え方は本書に拠っています。本連載のコードはすべて書き起こした自作実装です</li>
 <li><a href="https://prettier.io/docs/options#embedded-language-formatting">Prettier の埋め込み言語の整形</a></li>

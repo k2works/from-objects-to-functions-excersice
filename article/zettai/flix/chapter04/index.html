@@ -9733,6 +9733,67 @@
   <a href="#_8" class="md-nav__link">
     <span class="md-ellipsis">
       
+        演習問題
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="演習問題">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#41-discardunless" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 4.1: 関数 discardUnless
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#42-null" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 4.2: null 許容型を返す関数のチェーン呼び出し
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#43" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 4.3: カリー化
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#44" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 4.4: 呼び出し可能なクラス
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_9" class="md-nav__link">
+    <span class="md-ellipsis">
+      
         この章で書いたコード
       
     </span>
@@ -9741,7 +9802,7 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#_9" class="md-nav__link">
+  <a href="#_10" class="md-nav__link">
     <span class="md-ellipsis">
       
         参照
@@ -13570,7 +13631,144 @@
 </ul>
 <p>つまずきとして、効果を持たない型を <code>ToDoListHub[Pure]</code> と書くとコンパイルが通りませんでした。空の効果は <code>{}</code> と書きます。</p>
 <p>次章では、変更後の値を直接上書きせず、何が起きたかをイベントとして残します。イベント列を再帰と <code>fold</code> で状態へ畳み込み、Flix 標準の <code>Monoid</code> で合成します。</p>
-<h2 id="_8">この章で書いたコード<a class="headerlink" href="#_8" title="Permanent link">&para;</a></h2>
+<h2 id="_8">演習問題<a class="headerlink" href="#_8" title="Permanent link">&para;</a></h2>
+<p>書籍『Kotlinによる関数型プログラミング入門』4.6 節の演習問題です。テーマは null 許容型と部分適用です。</p>
+<ul>
+<li>問題文は書籍の要約です。書籍のシグネチャとテストコードは Kotlin で書かれているので、Flix に置き換えて載せています（<code>???</code> の箇所が演習で書く部分です）</li>
+<li>開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります（Kotlin）</li>
+<li>「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です</li>
+<li>各演習の末尾の「解答例」は折りたたんであり、クリックすると開きます。まず自分で解いてから開いてください</li>
+</ul>
+<h3 id="41-discardunless">演習 4.1: 関数 discardUnless<a class="headerlink" href="#41-discardunless" title="Permanent link">&para;</a></h3>
+<ul>
+<li>述語（predicate）が true のときは値を <code>Some</code> で返し、false のときは <code>None</code> を返す、汎用の高階関数を作ります。</li>
+<li>述語は、引数を 1 つ取り真偽値を返す関数です。書籍は Kotlin の null 許容型と拡張関数で書いています。Flix では <code>Option</code> で表し、対象の値を最後の引数にして <code>|&gt;</code> で呼べるようにします。標準の <code>Option.filter</code> を使わずに書いてみてください。</li>
+</ul>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code>def discardUnless(predicate: t -&gt; Bool, value: t): Option[t] = ???
+</code></pre></div>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code>let itemInProgress = ToDoItem.ToDoItem("doing something", ToDoStatus.InProgress);
+let itemBlocked = ToDoItem.ToDoItem("must do something", ToDoStatus.Blocked);
+let isInProgress = item -&gt; match item {
+    case ToDoItem.ToDoItem(_, status) =&gt; status == ToDoStatus.InProgress
+};
+Assert.assertEq(expected = Some(itemInProgress), itemInProgress |&gt; discardUnless(isInProgress));
+Assert.assertEq(expected = None, itemBlocked |&gt; discardUnless(isInProgress))
+</code></pre></div>
+<p>※ 書籍の本文には「true の場合に null を返す」とありますが、テストでは条件が true のとき元の値を返しています。ここではテストの振る舞いに合わせて要約しました。</p>
+<details>
+<summary>解答例</summary>
+<p>述語の結果で分けます。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code>def discardUnless(predicate: t -&gt; Bool, value: t): Option[t] =
+    if (predicate(value)) Some(value) else None
+</code></pre></div>
+</details>
+<h3 id="42-null">演習 4.2: null 許容型を返す関数のチェーン呼び出し<a class="headerlink" href="#42-null" title="Permanent link">&para;</a></h3>
+<ul>
+<li><code>Option</code> を返す関数をつなぐ <code>andUnlessNone</code> を実装します（書籍の <code>andUnlessNull</code>）。途中の関数が <code>None</code> を返したら、後続の関数は呼ばずに <code>None</code> を返します。</li>
+</ul>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code>def andUnlessNone(f: FUN[a, Option[b]], other: FUN[b, Option[c]]): FUN[a, Option[c]] = ???
+
+def fetchList(request: Request): Response = {
+    let processUnlessNone = extractListData `andUnlessNone`
+        fetchListContent `andUnlessNone`
+        renderHtml `andUnlessNone`
+        createResponse;
+    processUnlessNone(request) |&gt; Option.getWithDefault(Response.Response(404, "Not found"))
+}
+</code></pre></div>
+<details>
+<summary>解答例</summary>
+<p>前の関数の結果に <code>Option.flatMap</code> を使うと、<code>None</code> のときは後続を呼びません。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code>def andUnlessNone(f: FUN[a, Option[b]], other: FUN[b, Option[c]]): FUN[a, Option[c]] =
+    x -&gt; f(x) |&gt; Option.flatMap(other)
+</code></pre></div>
+</details>
+<h3 id="43">演習 4.3: カリー化<a class="headerlink" href="#43" title="Permanent link">&para;</a></h3>
+<ul>
+<li>2 引数の関数を「1 引数の関数を返す 1 引数の関数」に分ける <code>curry</code> を実装します。</li>
+</ul>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code>def sum(num1: Int32, num2: Int32): Int32 = num1 + num2
+
+def strConcat(s1: String, s2: String): String = "${s1} ${s2}"
+</code></pre></div>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code>def curry(f: (a, b) -&gt; c): a -&gt; (b -&gt; c) = ???
+
+let plus3Fn = curry(sum)(3);
+Assert.assertEq(expected = 7, plus3Fn(4));
+let starPrefixFn = curry(strConcat)("*");
+Assert.assertEq(expected = "* abc", starPrefixFn("abc"))
+</code></pre></div>
+<ul>
+<li>続いて、引数を順に適用する中置の操作を作ります。書籍は中置関数 <code>+++</code> で <code>curriedSum +++ 4 +++ 5</code> と書きます。ここでは関数 <code>applyArg</code> をバッククォートで中置にして使います。</li>
+</ul>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code>def applyArg(f: a -&gt; b, x: a): b = ???
+</code></pre></div>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code>let curriedConcat = curry(strConcat);
+Assert.assertEq(expected = "head tail", (curriedConcat `applyArg` "head") `applyArg` "tail");
+let curriedSum = curry(sum);
+Assert.assertEq(expected = 9, (curriedSum `applyArg` 4) `applyArg` 5)
+</code></pre></div>
+<ul>
+<li>同じ考え方で、3・4・5 引数の <code>curry</code> も定義できます。</li>
+</ul>
+<details>
+<summary>解答例</summary>
+<p>1 つ目の引数を受け取ると、2 つ目の引数を待つ関数を返します。<code>applyArg</code> はただの関数適用です。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code>def curry(f: (a, b) -&gt; c): a -&gt; (b -&gt; c) = x -&gt; y -&gt; f(x, y)
+
+def applyArg(f: a -&gt; b, x: a): b = f(x)
+</code></pre></div>
+</details>
+<h3 id="44">演習 4.4: 呼び出し可能なクラス<a class="headerlink" href="#44" title="Permanent link">&para;</a></h3>
+<ul>
+<li>書籍は、部分適用の慣用的な書き方として Kotlin の呼び出し可能なクラスを使います。Flix にクラスはないので、テンプレートを閉じ込めた関数を返す関数で表します。</li>
+<li>受信者のファーストネームでパーソナライズした E メール本文を作る <code>emailTemplate</code> を完成させます。<code>templateText</code> をテンプレートにして、返した関数に渡された <code>Person</code> の情報から本文を作ります。演習 3.4 のテンプレートエンジンを使って構いません。</li>
+<li>異なる人物に対してテンプレートが正しく適用されることを確かめるテストを書きます。</li>
+</ul>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code>def emailTemplate(templateText: String): Person -&gt; String = ???
+</code></pre></div>
+<p>※ 書籍の Kotlin コードは、写真では <code>}</code> の位置が斜めに写っていて読み取りにくい箇所でした。また <code>invoke</code> に <code>override</code> が付いておらず、そのままではコンパイルできません。</p>
+<details>
+<summary>解答例</summary>
+<p>テンプレートの文字列を閉じ込めた関数を返し、呼ばれたら人物ごとの値を当てはめます。演習 3.4 の <code>tag</code> と <code>renderTemplate</code> を使います。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code>enum Person {
+    case Person(String, String)
+}
+
+def emailTemplate(templateText: String): Person -&gt; String = person -&gt; match person {
+    case Person.Person(firstName, lastName) =&gt;
+        renderTemplate(templateText, List.toMap(List#{"name" `tag` firstName, "surname" `tag` lastName}))
+}
+
+@Test
+def templateIsPersonalisedForEachPerson(): Unit \ Assert = {
+    let template = emailTemplate("Dear {name}, welcome!");
+    Assert.assertEq(expected = "Dear Ann, welcome!", template(Person.Person("Ann", "Smith")));
+    Assert.assertEq(expected = "Dear Bob, welcome!", template(Person.Person("Bob", "Jones")))
+}
+</code></pre></div>
+</details>
+<h2 id="_9">この章で書いたコード<a class="headerlink" href="#_9" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Hub: <code>apps/flix/zettai/src/Application.Hub.flix</code></li>
 <li>効果としての依存: <code>apps/flix/zettai/src/Application.Lookup.flix</code></li>
@@ -13578,7 +13776,7 @@
 <li>ドメイン: <code>apps/flix/zettai/src/Domain.flix</code></li>
 <li>テスト: <code>apps/flix/zettai/test/TestHub.flix</code>、<code>TestEffectDi.flix</code>、<code>TestDomainModel.flix</code></li>
 </ul>
-<h2 id="_9">参照<a class="headerlink" href="#_9" title="Permanent link">&para;</a></h2>
+<h2 id="_10">参照<a class="headerlink" href="#_10" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Uberto Barbini『From Objects to Functions』第 4 章</li>
 <li><a href="https://doc.flix.dev/">Flix 公式ドキュメント</a></li>

@@ -8414,6 +8414,56 @@
   <a href="#_10" class="md-nav__link">
     <span class="md-ellipsis">
       
+        演習問題
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="演習問題">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#101-logger" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 10.1: Logger モナド
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#102-console" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 10.2: Console モナド
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#103-console" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 10.3: Console モナドを用いた逆ポーランド記法計算機
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_11" class="md-nav__link">
+    <span class="md-ellipsis">
+      
         この章で書いたコード
       
     </span>
@@ -8422,7 +8472,7 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#_11" class="md-nav__link">
+  <a href="#_12" class="md-nav__link">
     <span class="md-ellipsis">
       
         参照
@@ -13745,7 +13795,170 @@
 <li>実装中に踏んだ間違いは 2 つでした。待ち合わせの位置が、変えた口に追いついていなかったこと。複数の stream を、stream ごとにまとめて挿入して、順序を崩したことです。</li>
 </ul>
 <p>次の章では、名前変更を作ります。名前変更は、旧い名前の stream と新しい名前の stream に書きます。この章の、複数の stream を 1 つの transaction で書く契約が、そのまま土台になります。あわせて、利用者が入力した名前の誤りを、まとめて知らせる方法を扱います。</p>
-<h2 id="_10">この章で書いたコード<a class="headerlink" href="#_10" title="Permanent link">&para;</a></h2>
+<h2 id="_10">演習問題<a class="headerlink" href="#_10" title="Permanent link">&para;</a></h2>
+<p>書籍『Kotlinによる関数型プログラミング入門』第 10 章の演習問題です。</p>
+<ul>
+<li>問題文は要点をまとめた要約です。シグネチャとテストコードは書籍から書き起こしました（書籍のコードは Arrow を使わない Kotlin です）</li>
+<li>開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります</li>
+<li>「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です</li>
+<li>各演習の末尾の「解答例」は折りたたんであり、クリックすると開きます。まず自分で解いてから開いてください</li>
+</ul>
+<p>※ 書籍の写真には、この章の節番号（「10.x 演習問題」）と冒頭のテーマ説明が写っていませんでした。</p>
+<blockquote>
+<p><strong>本連載の実装との対応</strong>: 演習 10.2 は、演習 9.2 で書いた <code>ContextReader</code> を使います。<code>TaggedValue</code> は本連載には出てきません。演習 10.1 の <code>Logger</code> は、第 12 章のログとは別物です。</p>
+</blockquote>
+<h3 id="101-logger">演習 10.1: Logger モナド<a class="headerlink" href="#101-logger" title="Permanent link">&para;</a></h3>
+<ul>
+<li>書籍の本文では、ファンクタ <code>TaggedValue</code> は、タグの型がモノイドのインスタンスを持たない限りモナドにならないことを確かめました。</li>
+<li>タグの列挙型を、操作ログとして使う文字列のリストに置き換えた、似たものを考えます。</li>
+<li><code>Logger</code> モナドを実装し、モナド則を満たすことを確かめるテストを追加します。</li>
+</ul>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code><span class="kd">data</span><span class="w"> </span><span class="kd">class</span><span class="w"> </span><span class="nc">Logger</span><span class="o">&lt;</span><span class="n">T</span><span class="o">&gt;</span><span class="p">(</span><span class="kd">val</span><span class="w"> </span><span class="nv">value</span><span class="p">:</span><span class="w"> </span><span class="n">T</span><span class="p">,</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">log</span><span class="p">:</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="kt">String</span><span class="o">&gt;</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">fun</span><span class="w"> </span><span class="o">&lt;</span><span class="n">U</span><span class="o">&gt;</span><span class="w"> </span><span class="nf">transform</span><span class="p">(</span><span class="n">f</span><span class="p">:</span><span class="w"> </span><span class="p">(</span><span class="n">T</span><span class="p">)</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">U</span><span class="p">):</span><span class="w"> </span><span class="n">Logger</span><span class="o">&lt;</span><span class="n">U</span><span class="o">&gt;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">TODO</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">fun</span><span class="w"> </span><span class="o">&lt;</span><span class="n">U</span><span class="o">&gt;</span><span class="w"> </span><span class="nf">bind</span><span class="p">(</span><span class="n">f</span><span class="p">:</span><span class="w"> </span><span class="p">(</span><span class="n">T</span><span class="p">)</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">Logger</span><span class="o">&lt;</span><span class="n">U</span><span class="o">&gt;</span><span class="p">):</span><span class="w"> </span><span class="n">Logger</span><span class="o">&lt;</span><span class="n">U</span><span class="o">&gt;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">TODO</span><span class="p">()</span>
+<span class="p">}</span>
+</code></pre></div>
+<details>
+<summary>解答例</summary>
+<p>ログは文字列のリスト（連結を結合とし、空リストを単位元とするモノイド）なので、<code>bind</code> で 2 つのログをつなげられます。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code><span class="kd">data</span><span class="w"> </span><span class="kd">class</span><span class="w"> </span><span class="nc">Logger</span><span class="o">&lt;</span><span class="n">T</span><span class="o">&gt;</span><span class="p">(</span><span class="kd">val</span><span class="w"> </span><span class="nv">value</span><span class="p">:</span><span class="w"> </span><span class="n">T</span><span class="p">,</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">log</span><span class="p">:</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="kt">String</span><span class="o">&gt;</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">fun</span><span class="w"> </span><span class="o">&lt;</span><span class="n">U</span><span class="o">&gt;</span><span class="w"> </span><span class="nf">transform</span><span class="p">(</span><span class="n">f</span><span class="p">:</span><span class="w"> </span><span class="p">(</span><span class="n">T</span><span class="p">)</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">U</span><span class="p">):</span><span class="w"> </span><span class="n">Logger</span><span class="o">&lt;</span><span class="n">U</span><span class="o">&gt;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Logger</span><span class="p">(</span><span class="n">f</span><span class="p">(</span><span class="n">value</span><span class="p">),</span><span class="w"> </span><span class="n">log</span><span class="p">)</span>
+
+<span class="w">    </span><span class="kd">fun</span><span class="w"> </span><span class="o">&lt;</span><span class="n">U</span><span class="o">&gt;</span><span class="w"> </span><span class="nf">bind</span><span class="p">(</span><span class="n">f</span><span class="p">:</span><span class="w"> </span><span class="p">(</span><span class="n">T</span><span class="p">)</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">Logger</span><span class="o">&lt;</span><span class="n">U</span><span class="o">&gt;</span><span class="p">):</span><span class="w"> </span><span class="n">Logger</span><span class="o">&lt;</span><span class="n">U</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">next</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">f</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">Logger</span><span class="p">(</span><span class="n">next</span><span class="p">.</span><span class="na">value</span><span class="p">,</span><span class="w"> </span><span class="n">log</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">next</span><span class="p">.</span><span class="na">log</span><span class="p">)</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kd">companion</span><span class="w"> </span><span class="kd">object</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">fun</span><span class="w"> </span><span class="o">&lt;</span><span class="n">T</span><span class="o">&gt;</span><span class="w"> </span><span class="nf">pure</span><span class="p">(</span><span class="n">value</span><span class="p">:</span><span class="w"> </span><span class="n">T</span><span class="p">):</span><span class="w"> </span><span class="n">Logger</span><span class="o">&lt;</span><span class="n">T</span><span class="o">&gt;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Logger</span><span class="p">(</span><span class="n">value</span><span class="p">,</span><span class="w"> </span><span class="n">emptyList</span><span class="p">())</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+
+<span class="kd">class</span><span class="w"> </span><span class="nc">LoggerMonadLawsTest</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">f</span><span class="p">:</span><span class="w"> </span><span class="p">(</span><span class="kt">Int</span><span class="p">)</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">Logger</span><span class="o">&lt;</span><span class="kt">Int</span><span class="o">&gt;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Logger</span><span class="p">(</span><span class="nb">it</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="m">1</span><span class="p">,</span><span class="w"> </span><span class="n">listOf</span><span class="p">(</span><span class="s">"added 1 to </span><span class="si">$</span><span class="n">it</span><span class="s">"</span><span class="p">))</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">g</span><span class="p">:</span><span class="w"> </span><span class="p">(</span><span class="kt">Int</span><span class="p">)</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">Logger</span><span class="o">&lt;</span><span class="kt">String</span><span class="o">&gt;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Logger</span><span class="p">(</span><span class="s">"#</span><span class="si">$</span><span class="n">it</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">listOf</span><span class="p">(</span><span class="s">"formatted </span><span class="si">$</span><span class="n">it</span><span class="s">"</span><span class="p">))</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">values</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">List</span><span class="p">(</span><span class="m">1000</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Random</span><span class="p">.</span><span class="na">nextInt</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Test</span>
+<span class="w">    </span><span class="kd">fun</span><span class="w"> </span><span class="nf">`left identity`</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">values</span><span class="p">.</span><span class="na">forEach</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">-&gt;</span>
+<span class="w">        </span><span class="n">expectThat</span><span class="p">(</span><span class="n">Logger</span><span class="p">.</span><span class="na">pure</span><span class="p">(</span><span class="n">x</span><span class="p">).</span><span class="na">bind</span><span class="p">(</span><span class="n">f</span><span class="p">)).</span><span class="na">isEqualTo</span><span class="p">(</span><span class="n">f</span><span class="p">(</span><span class="n">x</span><span class="p">))</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Test</span>
+<span class="w">    </span><span class="kd">fun</span><span class="w"> </span><span class="nf">`right identity`</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">values</span><span class="p">.</span><span class="na">forEach</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">-&gt;</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">m</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Logger</span><span class="p">(</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="n">listOf</span><span class="p">(</span><span class="s">"start"</span><span class="p">))</span>
+<span class="w">        </span><span class="n">expectThat</span><span class="p">(</span><span class="n">m</span><span class="p">.</span><span class="na">bind</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Logger</span><span class="p">.</span><span class="na">pure</span><span class="p">(</span><span class="nb">it</span><span class="p">)</span><span class="w"> </span><span class="p">}).</span><span class="na">isEqualTo</span><span class="p">(</span><span class="n">m</span><span class="p">)</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Test</span>
+<span class="w">    </span><span class="kd">fun</span><span class="w"> </span><span class="nf">`associativity`</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">values</span><span class="p">.</span><span class="na">forEach</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">-&gt;</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">m</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Logger</span><span class="p">(</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="n">listOf</span><span class="p">(</span><span class="s">"start"</span><span class="p">))</span>
+<span class="w">        </span><span class="n">expectThat</span><span class="p">(</span><span class="n">m</span><span class="p">.</span><span class="na">bind</span><span class="p">(</span><span class="n">f</span><span class="p">).</span><span class="na">bind</span><span class="p">(</span><span class="n">g</span><span class="p">)).</span><span class="na">isEqualTo</span><span class="p">(</span><span class="n">m</span><span class="p">.</span><span class="na">bind</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">f</span><span class="p">(</span><span class="nb">it</span><span class="p">).</span><span class="na">bind</span><span class="p">(</span><span class="n">g</span><span class="p">)</span><span class="w"> </span><span class="p">})</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+</details>
+<h3 id="102-console">演習 10.2: Console モナド<a class="headerlink" href="#102-console" title="Permanent link">&para;</a></h3>
+<ul>
+<li>任意のストリームに読み書きするメソッドを持つインタフェース <code>ConsoleContext</code> を考えます。</li>
+</ul>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code><span class="kd">interface</span><span class="w"> </span><span class="nc">ConsoleContext</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">fun</span><span class="w"> </span><span class="nf">printLine</span><span class="p">(</span><span class="n">msg</span><span class="p">:</span><span class="w"> </span><span class="kt">String</span><span class="p">):</span><span class="w"> </span><span class="kt">String</span>
+<span class="w">    </span><span class="kd">fun</span><span class="w"> </span><span class="nf">readLine</span><span class="p">():</span><span class="w"> </span><span class="kt">String</span>
+<span class="p">}</span>
+</code></pre></div>
+<ul>
+<li><code>ConsoleContext</code> を実装する <code>SystemConsole</code> を作り、次のプログラムが動くようにします。</li>
+</ul>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code><span class="kd">fun</span><span class="w"> </span><span class="nf">contextPrintln</span><span class="p">(</span><span class="n">msg</span><span class="p">:</span><span class="w"> </span><span class="kt">String</span><span class="p">)</span><span class="w"> </span><span class="o">=</span>
+<span class="w">    </span><span class="n">ContextReader</span><span class="o">&lt;</span><span class="n">ConsoleContext</span><span class="p">,</span><span class="w"> </span><span class="kt">String</span><span class="o">&gt;</span><span class="p">{</span><span class="w"> </span><span class="n">ctx</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">ctx</span><span class="p">.</span><span class="na">printLine</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="kd">fun</span><span class="w"> </span><span class="nf">contextReadln</span><span class="p">()</span><span class="w"> </span><span class="o">=</span>
+<span class="w">    </span><span class="n">ContextReader</span><span class="o">&lt;</span><span class="n">ConsoleContext</span><span class="p">,</span><span class="w"> </span><span class="kt">String</span><span class="o">&gt;</span><span class="p">{</span><span class="w"> </span><span class="n">ctx</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">ctx</span><span class="p">.</span><span class="na">readLine</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+<span class="kd">fun</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">contextPrintln</span><span class="p">(</span><span class="s">"Hello, what's your name?"</span><span class="p">)</span>
+<span class="w">        </span><span class="p">.</span><span class="na">bind</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">_</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">contextReadln</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="p">.</span><span class="na">bind</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">name</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">contextPrintln</span><span class="p">(</span><span class="s">"Hello, </span><span class="si">$</span><span class="n">name</span><span class="s">"</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="p">.</span><span class="na">runWith</span><span class="p">(</span><span class="n">SystemConsole</span><span class="p">())</span>
+<span class="p">}</span>
+</code></pre></div>
+<ul>
+<li>コマンドラインで動くことを確かめます。</li>
+<li><code>System.setOut()</code> と <code>System.setIn()</code> でストリームをリダイレクトし、ユニットテストも書きます。</li>
+</ul>
+<details>
+<summary>解答例</summary>
+<p><code>SystemConsole</code> は標準入出力に読み書きするだけです。テストでは標準入出力を差し替えてから <code>main</code> を呼びます。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code><span class="kd">class</span><span class="w"> </span><span class="nc">SystemConsole</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">ConsoleContext</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">printLine</span><span class="p">(</span><span class="n">msg</span><span class="p">:</span><span class="w"> </span><span class="kt">String</span><span class="p">):</span><span class="w"> </span><span class="kt">String</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">msg</span><span class="p">.</span><span class="na">also</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">println</span><span class="p">(</span><span class="nb">it</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">readLine</span><span class="p">():</span><span class="w"> </span><span class="kt">String</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">readlnOrNull</span><span class="p">().</span><span class="na">orEmpty</span><span class="p">()</span>
+<span class="p">}</span>
+
+<span class="kd">class</span><span class="w"> </span><span class="nc">ConsoleProgramTest</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nd">@Test</span>
+<span class="w">    </span><span class="kd">fun</span><span class="w"> </span><span class="nf">`greets the user by name`</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">output</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ByteArrayOutputStream</span><span class="p">()</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">originalOut</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">System</span><span class="p">.</span><span class="na">out</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">originalIn</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">System</span><span class="p">.</span><span class="n">`in`</span>
+<span class="w">        </span><span class="n">System</span><span class="p">.</span><span class="na">setOut</span><span class="p">(</span><span class="n">PrintStream</span><span class="p">(</span><span class="n">output</span><span class="p">))</span>
+<span class="w">        </span><span class="n">System</span><span class="p">.</span><span class="na">setIn</span><span class="p">(</span><span class="s">"Uberto\n"</span><span class="p">.</span><span class="na">byteInputStream</span><span class="p">())</span>
+<span class="w">        </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">main</span><span class="p">()</span>
+<span class="w">        </span><span class="p">}</span><span class="w"> </span><span class="k">finally</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">System</span><span class="p">.</span><span class="na">setOut</span><span class="p">(</span><span class="n">originalOut</span><span class="p">)</span>
+<span class="w">            </span><span class="n">System</span><span class="p">.</span><span class="na">setIn</span><span class="p">(</span><span class="n">originalIn</span><span class="p">)</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="n">expectThat</span><span class="p">(</span><span class="n">output</span><span class="p">.</span><span class="na">toString</span><span class="p">().</span><span class="na">lines</span><span class="p">())</span>
+<span class="w">            </span><span class="p">.</span><span class="na">isEqualTo</span><span class="p">(</span><span class="n">listOf</span><span class="p">(</span><span class="s">"Hello, what's your name?"</span><span class="p">,</span><span class="w"> </span><span class="s">"Hello, Uberto"</span><span class="p">,</span><span class="w"> </span><span class="s">""</span><span class="p">))</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+</details>
+<h3 id="103-console">演習 10.3: Console モナドを用いた逆ポーランド記法計算機<a class="headerlink" href="#103-console" title="Permanent link">&para;</a></h3>
+<ul>
+<li>第 2 章の演習 2.3 で作った逆ポーランド記法の計算機を、入出力の管理に <code>ConsoleContext</code> を使う形で実装し直します。</li>
+<li>ボーナス：内部のループを再帰で書き、続けて新しい計算をするかをユーザに尋ねられるようにします。</li>
+</ul>
+<details>
+<summary>解答例</summary>
+<p>1 回分の計算を <code>ContextReader</code> で組み、続けるかどうかの答えで自分自身を呼び直します。再帰の呼び出しはラムダの中にあるので、実行するまで評価されません。演習 2.3 の <code>calc</code> を使います。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code><span class="kd">fun</span><span class="w"> </span><span class="nf">calculatorProgram</span><span class="p">():</span><span class="w"> </span><span class="n">ContextReader</span><span class="o">&lt;</span><span class="n">ConsoleContext</span><span class="p">,</span><span class="w"> </span><span class="kt">String</span><span class="o">&gt;</span><span class="w"> </span><span class="o">=</span>
+<span class="w">    </span><span class="n">contextPrintln</span><span class="p">(</span><span class="s">"Enter an RPN expression:"</span><span class="p">)</span>
+<span class="w">        </span><span class="p">.</span><span class="na">bind</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">_</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">contextReadln</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="p">.</span><span class="na">bind</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">expression</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">contextPrintln</span><span class="p">(</span><span class="s">"Result: </span><span class="si">${</span><span class="n">calc</span><span class="p">(</span><span class="n">expression</span><span class="p">)</span><span class="si">}</span><span class="s">"</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="p">.</span><span class="na">bind</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">_</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">contextPrintln</span><span class="p">(</span><span class="s">"Another calculation? (y/n)"</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="p">.</span><span class="na">bind</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">_</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">contextReadln</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="p">.</span><span class="na">bind</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">answer</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">answer</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s">"y"</span><span class="p">)</span><span class="w"> </span><span class="n">calculatorProgram</span><span class="p">()</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="n">contextPrintln</span><span class="p">(</span><span class="s">"Bye"</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+
+<span class="kd">class</span><span class="w"> </span><span class="nc">FakeConsole</span><span class="p">(</span><span class="n">inputs</span><span class="p">:</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="kt">String</span><span class="o">&gt;</span><span class="p">)</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">ConsoleContext</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">pending</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">inputs</span><span class="p">.</span><span class="na">toMutableList</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">printed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">mutableListOf</span><span class="o">&lt;</span><span class="kt">String</span><span class="o">&gt;</span><span class="p">()</span>
+
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">printLine</span><span class="p">(</span><span class="n">msg</span><span class="p">:</span><span class="w"> </span><span class="kt">String</span><span class="p">):</span><span class="w"> </span><span class="kt">String</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">msg</span><span class="p">.</span><span class="na">also</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">printed</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="nb">it</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">readLine</span><span class="p">():</span><span class="w"> </span><span class="kt">String</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">pending</span><span class="p">.</span><span class="na">removeAt</span><span class="p">(</span><span class="m">0</span><span class="p">)</span>
+<span class="p">}</span>
+
+<span class="kd">class</span><span class="w"> </span><span class="nc">CalculatorProgramTest</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nd">@Test</span>
+<span class="w">    </span><span class="kd">fun</span><span class="w"> </span><span class="nf">`runs calculations until the user stops`</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">console</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">FakeConsole</span><span class="p">(</span><span class="n">listOf</span><span class="p">(</span><span class="s">"4 5 +"</span><span class="p">,</span><span class="w"> </span><span class="s">"y"</span><span class="p">,</span><span class="w"> </span><span class="s">"6 2 /"</span><span class="p">,</span><span class="w"> </span><span class="s">"n"</span><span class="p">))</span>
+<span class="w">        </span><span class="n">calculatorProgram</span><span class="p">().</span><span class="na">runWith</span><span class="p">(</span><span class="n">console</span><span class="p">)</span>
+<span class="w">        </span><span class="n">expectThat</span><span class="p">(</span><span class="n">console</span><span class="p">.</span><span class="na">printed</span><span class="p">.</span><span class="na">filter</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nb">it</span><span class="p">.</span><span class="na">startsWith</span><span class="p">(</span><span class="s">"Result"</span><span class="p">)</span><span class="w"> </span><span class="p">})</span>
+<span class="w">            </span><span class="p">.</span><span class="na">isEqualTo</span><span class="p">(</span><span class="n">listOf</span><span class="p">(</span><span class="s">"Result: 9.0"</span><span class="p">,</span><span class="w"> </span><span class="s">"Result: 3.0"</span><span class="p">))</span>
+<span class="w">        </span><span class="n">expectThat</span><span class="p">(</span><span class="n">console</span><span class="p">.</span><span class="na">printed</span><span class="p">.</span><span class="na">last</span><span class="p">()).</span><span class="na">isEqualTo</span><span class="p">(</span><span class="s">"Bye"</span><span class="p">)</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+</details>
+<h2 id="_11">この章で書いたコード<a class="headerlink" href="#_11" title="Permanent link">&para;</a></h2>
 <ul>
 <li>型と Hub: <code>apps/kotlin-fp/zettai/zettai-step6-transaction-validation/src/main/kotlin/zettai/application/ToDoListHub.kt</code></li>
 <li>PostgreSQL の store: <code>apps/kotlin-fp/zettai/zettai-step6-transaction-validation/src/main/kotlin/zettai/adapter/postgres/PostgresEventStore.kt</code></li>
@@ -13762,7 +13975,7 @@
 <p>Windows PowerShell:</p>
 <div class="highlight"><pre><span></span><code>.\gradlew.bat :zettai-step6-transaction-validation:test
 </code></pre></div>
-<h2 id="_11">参照<a class="headerlink" href="#_11" title="Permanent link">&para;</a></h2>
+<h2 id="_12">参照<a class="headerlink" href="#_12" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Uberto Barbini『From Objects to Functions』第 10 章</li>
 <li>Michał Płachta『Grokking Functional Programming』Kotlin 版。環境を引数に取る関数と、副作用の境界を参照しました</li>

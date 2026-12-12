@@ -9265,6 +9265,56 @@
   <a href="#_9" class="md-nav__link">
     <span class="md-ellipsis">
       
+        演習問題
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="演習問題">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#61" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 6.1: ステートマシンとしてエレベータをモデル化する
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#62" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 6.2: イベントを使用してエレベータの状態を保持する
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#63" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 6.3: 故障状態を追加する
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_10" class="md-nav__link">
+    <span class="md-ellipsis">
+      
         この章で書いたコード
       
     </span>
@@ -9273,7 +9323,7 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#_10" class="md-nav__link">
+  <a href="#_11" class="md-nav__link">
     <span class="md-ellipsis">
       
         参照
@@ -13573,8 +13623,176 @@ help: try: `State::Empty | State::HasItems`
 <li><strong>断る理由を型にしたので、HTTP 側の <code>match</code> が漏れを止めます。</strong> こちらは形が違うので lint も効きます</li>
 </ul>
 <p>次の章で、失敗の表し方を作り直します。<strong><code>Result</code> は言語にあります。それでも判断は残るのでしょうか。</strong></p>
+<h2 id="_9">演習問題<a class="headerlink" href="#_9" title="Permanent link">&para;</a></h2>
+<p>書籍『Kotlinによる関数型プログラミング入門』6.8 節の演習問題です。テーマは関数型プログラミングにおける有限ステートマシンです。</p>
+<ul>
+<li>問題文は書籍の要約です。書籍のシグネチャとテストコードは Kotlin で書かれているので、Rust に置き換えて載せています（<code>todo!()</code> の箇所が演習で書く部分です）</li>
+<li>開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります（Kotlin）</li>
+<li>「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です</li>
+<li>各演習の末尾の「解答例」は折りたたんであり、クリックすると開きます。まず自分で解いてから開いてください</li>
+</ul>
+<h3 id="61">演習 6.1: ステートマシンとしてエレベータをモデル化する<a class="headerlink" href="#61" title="Permanent link">&para;</a></h3>
+<ul>
+<li>エレベータを表す単純なステートマシンを実装します。コマンドと状態を定義してください。</li>
+<li>コマンド：エレベータを呼ぶボタン、エレベータ内の階指定ボタンなど、ユーザの操作を表します（例：<code>CallElevator</code>）。</li>
+<li>状態：「x 階でドアが開いている」「y 階へ移動中」のような形です（例：<code>ElevatorTraveling</code>、<code>ElevatorWaitingAtFloor</code>）。</li>
+<li>この段階ではイベントを使わず、現在の状態を保存するだけにします。</li>
+<li>コマンドハンドラは、状態（例：<code>ElevatorTraveling</code>）とコマンドを受け取り、新しい状態（例：<code>ElevatorWaitingAtFloor</code>）を返す関数です。</li>
+<li>コマンドが期待どおりに動くことを確かめるテストを書きます。</li>
+</ul>
+<p>※ 書籍の写真では 1 行目の右端（「コマンドと状態を定義する必要があります」付近）が一部切れていましたが、文意は読み取れました。</p>
+<details>
+<summary>解答例</summary>
+<p>状態とコマンドを列挙型で表し、コマンドハンドラは「状態 × コマンド → 新しい状態」の関数にします。到着はセンサーから届くコマンドとして扱いました。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code><span class="cp">#[derive(Debug, Clone, Copy, PartialEq)]</span>
+<span class="k">pub</span><span class="w"> </span><span class="k">enum</span><span class="w"> </span><span class="nc">ElevatorCommand</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">CallElevator</span><span class="p">(</span><span class="kt">i32</span><span class="p">),</span>
+<span class="w">    </span><span class="n">SelectFloor</span><span class="p">(</span><span class="kt">i32</span><span class="p">),</span>
+<span class="w">    </span><span class="n">ArriveAtDestination</span><span class="p">,</span>
+<span class="p">}</span>
+
+<span class="cp">#[derive(Debug, Clone, Copy, PartialEq)]</span>
+<span class="k">pub</span><span class="w"> </span><span class="k">enum</span><span class="w"> </span><span class="nc">ElevatorState</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">WaitingAtFloor</span><span class="p">(</span><span class="kt">i32</span><span class="p">),</span>
+<span class="w">    </span><span class="n">Traveling</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">from</span><span class="p">:</span><span class="w"> </span><span class="kt">i32</span><span class="p">,</span><span class="w"> </span><span class="n">to</span><span class="p">:</span><span class="w"> </span><span class="kt">i32</span><span class="w"> </span><span class="p">},</span>
+<span class="p">}</span>
+
+<span class="k">use</span><span class="w"> </span><span class="n">ElevatorCommand</span><span class="p">::</span><span class="o">*</span><span class="p">;</span>
+<span class="k">use</span><span class="w"> </span><span class="n">ElevatorState</span><span class="p">::</span><span class="o">*</span><span class="p">;</span>
+
+<span class="k">pub</span><span class="w"> </span><span class="k">fn</span><span class="w"> </span><span class="nf">handle</span><span class="p">(</span><span class="n">state</span><span class="p">:</span><span class="w"> </span><span class="nc">ElevatorState</span><span class="p">,</span><span class="w"> </span><span class="n">command</span><span class="p">:</span><span class="w"> </span><span class="nc">ElevatorCommand</span><span class="p">)</span><span class="w"> </span><span class="p">-&gt;</span><span class="w"> </span><span class="nc">ElevatorState</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">match</span><span class="w"> </span><span class="p">(</span><span class="n">state</span><span class="p">,</span><span class="w"> </span><span class="n">command</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="p">(</span><span class="n">WaitingAtFloor</span><span class="p">(</span><span class="n">floor</span><span class="p">),</span><span class="w"> </span><span class="n">CallElevator</span><span class="p">(</span><span class="n">target</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">SelectFloor</span><span class="p">(</span><span class="n">target</span><span class="p">))</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">move_or_stay</span><span class="p">(</span><span class="n">floor</span><span class="p">,</span><span class="w"> </span><span class="n">target</span><span class="p">),</span>
+<span class="w">        </span><span class="p">(</span><span class="n">WaitingAtFloor</span><span class="p">(</span><span class="n">_</span><span class="p">),</span><span class="w"> </span><span class="n">ArriveAtDestination</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">state</span><span class="p">,</span>
+<span class="w">        </span><span class="p">(</span><span class="n">Traveling</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">to</span><span class="p">,</span><span class="w"> </span><span class="o">..</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="n">ArriveAtDestination</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">WaitingAtFloor</span><span class="p">(</span><span class="n">to</span><span class="p">),</span>
+<span class="w">        </span><span class="p">(</span><span class="n">Traveling</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="o">..</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="n">_</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">state</span><span class="p">,</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+
+<span class="k">fn</span><span class="w"> </span><span class="nf">move_or_stay</span><span class="p">(</span><span class="n">current</span><span class="p">:</span><span class="w"> </span><span class="kt">i32</span><span class="p">,</span><span class="w"> </span><span class="n">target</span><span class="p">:</span><span class="w"> </span><span class="kt">i32</span><span class="p">)</span><span class="w"> </span><span class="p">-&gt;</span><span class="w"> </span><span class="nc">ElevatorState</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="n">current</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">target</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">WaitingAtFloor</span><span class="p">(</span><span class="n">current</span><span class="p">)</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Traveling</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">from</span><span class="p">:</span><span class="w"> </span><span class="nc">current</span><span class="p">,</span><span class="w"> </span><span class="n">to</span><span class="p">:</span><span class="w"> </span><span class="nc">target</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span>
+<span class="p">}</span>
+
+<span class="cp">#[cfg(test)]</span>
+<span class="k">mod</span><span class="w"> </span><span class="nn">tests</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">use</span><span class="w"> </span><span class="k">super</span><span class="p">::</span><span class="o">*</span><span class="p">;</span>
+
+<span class="w">    </span><span class="cp">#[test]</span>
+<span class="w">    </span><span class="k">fn</span><span class="w"> </span><span class="nf">calling_the_elevator_makes_it_travel</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="fm">assert_eq!</span><span class="p">(</span><span class="n">handle</span><span class="p">(</span><span class="n">WaitingAtFloor</span><span class="p">(</span><span class="mi">0</span><span class="p">),</span><span class="w"> </span><span class="n">CallElevator</span><span class="p">(</span><span class="mi">3</span><span class="p">)),</span><span class="w"> </span><span class="n">Traveling</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">from</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">to</span><span class="p">:</span><span class="w"> </span><span class="mi">3</span><span class="w"> </span><span class="p">});</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="cp">#[test]</span>
+<span class="w">    </span><span class="k">fn</span><span class="w"> </span><span class="nf">calls_while_traveling_are_ignored</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="fm">assert_eq!</span><span class="p">(</span><span class="n">handle</span><span class="p">(</span><span class="n">Traveling</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">from</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">to</span><span class="p">:</span><span class="w"> </span><span class="mi">3</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="n">SelectFloor</span><span class="p">(</span><span class="mi">5</span><span class="p">)),</span><span class="w"> </span><span class="n">Traveling</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">from</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">to</span><span class="p">:</span><span class="w"> </span><span class="mi">3</span><span class="w"> </span><span class="p">});</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="cp">#[test]</span>
+<span class="w">    </span><span class="k">fn</span><span class="w"> </span><span class="nf">a_full_trip_ends_waiting_at_the_selected_floor</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">let</span><span class="w"> </span><span class="n">commands</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="n">CallElevator</span><span class="p">(</span><span class="mi">3</span><span class="p">),</span><span class="w"> </span><span class="n">ArriveAtDestination</span><span class="p">,</span><span class="w"> </span><span class="n">SelectFloor</span><span class="p">(</span><span class="mi">1</span><span class="p">),</span><span class="w"> </span><span class="n">ArriveAtDestination</span><span class="p">];</span>
+<span class="w">        </span><span class="fm">assert_eq!</span><span class="p">(</span><span class="n">commands</span><span class="p">.</span><span class="n">into_iter</span><span class="p">().</span><span class="n">fold</span><span class="p">(</span><span class="n">WaitingAtFloor</span><span class="p">(</span><span class="mi">0</span><span class="p">),</span><span class="w"> </span><span class="n">handle</span><span class="p">),</span><span class="w"> </span><span class="n">WaitingAtFloor</span><span class="p">(</span><span class="mi">1</span><span class="p">));</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+</details>
+<h3 id="62">演習 6.2: イベントを使用してエレベータの状態を保持する<a class="headerlink" href="#62" title="Permanent link">&para;</a></h3>
+<ul>
+<li>演習 6.1 に続けて、状態の変化を表すイベント（例：「ボタンが押された」「エレベータが別の階へ移動した」）を追加します。</li>
+<li>Zettai と同じ形（イベントを畳み込んで現在の状態を決め、コマンドハンドラがイベントを生成する）で、コマンドハンドラを実装します。</li>
+</ul>
+<details>
+<summary>解答例</summary>
+<p>演習 6.1 の状態とコマンドはそのまま使い、イベントを足します。状態はイベントを畳み込んで求め、コマンドハンドラは状態を見てイベントを返します。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code><span class="cp">#[derive(Debug, Clone, Copy, PartialEq)]</span>
+<span class="k">pub</span><span class="w"> </span><span class="k">enum</span><span class="w"> </span><span class="nc">ElevatorEvent</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">ButtonPressed</span><span class="p">(</span><span class="kt">i32</span><span class="p">),</span>
+<span class="w">    </span><span class="n">ElevatorDeparted</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">from</span><span class="p">:</span><span class="w"> </span><span class="kt">i32</span><span class="p">,</span><span class="w"> </span><span class="n">to</span><span class="p">:</span><span class="w"> </span><span class="kt">i32</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="n">ElevatorArrived</span><span class="p">(</span><span class="kt">i32</span><span class="p">),</span>
+<span class="p">}</span>
+
+<span class="k">use</span><span class="w"> </span><span class="n">ElevatorEvent</span><span class="p">::</span><span class="o">*</span><span class="p">;</span>
+
+<span class="k">pub</span><span class="w"> </span><span class="k">fn</span><span class="w"> </span><span class="nf">combine</span><span class="p">(</span><span class="n">state</span><span class="p">:</span><span class="w"> </span><span class="nc">ElevatorState</span><span class="p">,</span><span class="w"> </span><span class="n">event</span><span class="p">:</span><span class="w"> </span><span class="kp">&amp;</span><span class="nc">ElevatorEvent</span><span class="p">)</span><span class="w"> </span><span class="p">-&gt;</span><span class="w"> </span><span class="nc">ElevatorState</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">match</span><span class="w"> </span><span class="o">*</span><span class="n">event</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">ButtonPressed</span><span class="p">(</span><span class="n">_</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">state</span><span class="p">,</span>
+<span class="w">        </span><span class="n">ElevatorDeparted</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">from</span><span class="p">,</span><span class="w"> </span><span class="n">to</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">Traveling</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">from</span><span class="p">,</span><span class="w"> </span><span class="n">to</span><span class="w"> </span><span class="p">},</span>
+<span class="w">        </span><span class="n">ElevatorArrived</span><span class="p">(</span><span class="n">floor</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">WaitingAtFloor</span><span class="p">(</span><span class="n">floor</span><span class="p">),</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+
+<span class="k">pub</span><span class="w"> </span><span class="k">fn</span><span class="w"> </span><span class="nf">to_state</span><span class="p">(</span><span class="n">events</span><span class="p">:</span><span class="w"> </span><span class="kp">&amp;</span><span class="p">[</span><span class="n">ElevatorEvent</span><span class="p">])</span><span class="w"> </span><span class="p">-&gt;</span><span class="w"> </span><span class="nc">ElevatorState</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">events</span><span class="p">.</span><span class="n">iter</span><span class="p">().</span><span class="n">fold</span><span class="p">(</span><span class="n">WaitingAtFloor</span><span class="p">(</span><span class="mi">0</span><span class="p">),</span><span class="w"> </span><span class="n">combine</span><span class="p">)</span>
+<span class="p">}</span>
+
+<span class="k">pub</span><span class="w"> </span><span class="k">fn</span><span class="w"> </span><span class="nf">handle_command</span><span class="p">(</span><span class="n">events</span><span class="p">:</span><span class="w"> </span><span class="kp">&amp;</span><span class="p">[</span><span class="n">ElevatorEvent</span><span class="p">],</span><span class="w"> </span><span class="n">command</span><span class="p">:</span><span class="w"> </span><span class="nc">ElevatorCommand</span><span class="p">)</span><span class="w"> </span><span class="p">-&gt;</span><span class="w"> </span><span class="nb">Vec</span><span class="o">&lt;</span><span class="n">ElevatorEvent</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">match</span><span class="w"> </span><span class="p">(</span><span class="n">to_state</span><span class="p">(</span><span class="n">events</span><span class="p">),</span><span class="w"> </span><span class="n">command</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="p">(</span><span class="n">WaitingAtFloor</span><span class="p">(</span><span class="n">floor</span><span class="p">),</span><span class="w"> </span><span class="n">CallElevator</span><span class="p">(</span><span class="n">target</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">SelectFloor</span><span class="p">(</span><span class="n">target</span><span class="p">))</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kd">let</span><span class="w"> </span><span class="k">mut</span><span class="w"> </span><span class="n">new_events</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="fm">vec!</span><span class="p">[</span><span class="n">ButtonPressed</span><span class="p">(</span><span class="n">target</span><span class="p">)];</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="n">floor</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">target</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">new_events</span><span class="p">.</span><span class="n">push</span><span class="p">(</span><span class="n">ElevatorDeparted</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">from</span><span class="p">:</span><span class="w"> </span><span class="nc">floor</span><span class="p">,</span><span class="w"> </span><span class="n">to</span><span class="p">:</span><span class="w"> </span><span class="nc">target</span><span class="w"> </span><span class="p">});</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">            </span><span class="n">new_events</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="p">(</span><span class="n">Traveling</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">to</span><span class="p">,</span><span class="w"> </span><span class="o">..</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="n">ArriveAtDestination</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="fm">vec!</span><span class="p">[</span><span class="n">ElevatorArrived</span><span class="p">(</span><span class="n">to</span><span class="p">)],</span>
+<span class="w">        </span><span class="n">_</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="fm">vec!</span><span class="p">[],</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+
+<span class="cp">#[test]</span>
+<span class="k">fn</span><span class="w"> </span><span class="nf">commands_produce_events_and_events_rebuild_the_state</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">events</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="n">CallElevator</span><span class="p">(</span><span class="mi">3</span><span class="p">),</span><span class="w"> </span><span class="n">ArriveAtDestination</span><span class="p">].</span><span class="n">into_iter</span><span class="p">().</span><span class="n">fold</span><span class="p">(</span><span class="fm">vec!</span><span class="p">[],</span><span class="w"> </span><span class="o">|</span><span class="n">history</span><span class="p">,</span><span class="w"> </span><span class="n">command</span><span class="o">|</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">let</span><span class="w"> </span><span class="n">new_events</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">handle_command</span><span class="p">(</span><span class="o">&amp;</span><span class="n">history</span><span class="p">,</span><span class="w"> </span><span class="n">command</span><span class="p">);</span>
+<span class="w">        </span><span class="p">[</span><span class="n">history</span><span class="p">,</span><span class="w"> </span><span class="n">new_events</span><span class="p">].</span><span class="n">concat</span><span class="p">()</span>
+<span class="w">    </span><span class="p">});</span>
+<span class="w">    </span><span class="fm">assert_eq!</span><span class="p">(</span>
+<span class="w">        </span><span class="n">events</span><span class="p">,</span>
+<span class="w">        </span><span class="fm">vec!</span><span class="p">[</span><span class="n">ButtonPressed</span><span class="p">(</span><span class="mi">3</span><span class="p">),</span><span class="w"> </span><span class="n">ElevatorDeparted</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">from</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">to</span><span class="p">:</span><span class="w"> </span><span class="mi">3</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="n">ElevatorArrived</span><span class="p">(</span><span class="mi">3</span><span class="p">)]</span>
+<span class="w">    </span><span class="p">);</span>
+<span class="w">    </span><span class="fm">assert_eq!</span><span class="p">(</span><span class="n">to_state</span><span class="p">(</span><span class="o">&amp;</span><span class="n">events</span><span class="p">),</span><span class="w"> </span><span class="n">WaitingAtFloor</span><span class="p">(</span><span class="mi">3</span><span class="p">));</span>
+<span class="p">}</span>
+</code></pre></div>
+</details>
+<h3 id="63">演習 6.3: 故障状態を追加する<a class="headerlink" href="#63" title="Permanent link">&para;</a></h3>
+<ul>
+<li>エレベータのステートマシンに「故障中」の状態を追加します。</li>
+<li>「エレベータ故障」イベントと、「エレベータを修理する」コマンドが必要です。</li>
+<li>イベント・状態・コマンドがすべて一貫して動くことを確かめるテストを書きます。</li>
+</ul>
+<details>
+<summary>解答例</summary>
+<p>列挙型に状態・イベント・コマンドを 1 つずつ足すと、<code>match</code> が網羅していない箇所をコンパイラが教えてくれます。演習 6.1・6.2 の定義に、次の差分を加えます。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code><span class="c1">// 列挙型に追加する</span>
+<span class="c1">// ElevatorState::OutOfOrder(i32)</span>
+<span class="c1">// ElevatorEvent::ElevatorBroke(i32)、ElevatorEvent::ElevatorRepaired(i32)</span>
+<span class="c1">// ElevatorCommand::ReportBreakdown、ElevatorCommand::RepairElevator</span>
+
+<span class="c1">// combine に追加する分岐</span>
+<span class="n">ElevatorBroke</span><span class="p">(</span><span class="n">floor</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">OutOfOrder</span><span class="p">(</span><span class="n">floor</span><span class="p">),</span>
+<span class="n">ElevatorRepaired</span><span class="p">(</span><span class="n">floor</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">WaitingAtFloor</span><span class="p">(</span><span class="n">floor</span><span class="p">),</span>
+
+<span class="c1">// handle_command に追加する分岐（`_ =&gt; vec![]` より前に置く）</span>
+<span class="p">(</span><span class="n">WaitingAtFloor</span><span class="p">(</span><span class="n">floor</span><span class="p">),</span><span class="w"> </span><span class="n">ReportBreakdown</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="fm">vec!</span><span class="p">[</span><span class="n">ElevatorBroke</span><span class="p">(</span><span class="n">floor</span><span class="p">)],</span>
+<span class="p">(</span><span class="n">Traveling</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">from</span><span class="p">,</span><span class="w"> </span><span class="o">..</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="n">ReportBreakdown</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="fm">vec!</span><span class="p">[</span><span class="n">ElevatorBroke</span><span class="p">(</span><span class="n">from</span><span class="p">)],</span>
+<span class="p">(</span><span class="n">OutOfOrder</span><span class="p">(</span><span class="n">floor</span><span class="p">),</span><span class="w"> </span><span class="n">RepairElevator</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="fm">vec!</span><span class="p">[</span><span class="n">ElevatorRepaired</span><span class="p">(</span><span class="n">floor</span><span class="p">)],</span>
+<span class="p">(</span><span class="n">OutOfOrder</span><span class="p">(</span><span class="n">_</span><span class="p">),</span><span class="w"> </span><span class="n">_</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="fm">vec!</span><span class="p">[],</span>
+</code></pre></div>
+<p>テストでは「故障中はどのコマンドも無視される」「修理すると同じ階で待機に戻る」を確かめます。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code><span class="cp">#[test]</span>
+<span class="k">fn</span><span class="w"> </span><span class="nf">a_broken_elevator_ignores_calls_until_repaired</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">history</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="fm">vec!</span><span class="p">[</span><span class="n">ElevatorBroke</span><span class="p">(</span><span class="mi">2</span><span class="p">)];</span>
+<span class="w">    </span><span class="fm">assert_eq!</span><span class="p">(</span><span class="n">to_state</span><span class="p">(</span><span class="o">&amp;</span><span class="n">history</span><span class="p">),</span><span class="w"> </span><span class="n">OutOfOrder</span><span class="p">(</span><span class="mi">2</span><span class="p">));</span>
+<span class="w">    </span><span class="fm">assert_eq!</span><span class="p">(</span><span class="n">handle_command</span><span class="p">(</span><span class="o">&amp;</span><span class="n">history</span><span class="p">,</span><span class="w"> </span><span class="n">CallElevator</span><span class="p">(</span><span class="mi">5</span><span class="p">)),</span><span class="w"> </span><span class="fm">vec!</span><span class="p">[]);</span>
+<span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">repaired</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="n">history</span><span class="p">.</span><span class="n">clone</span><span class="p">(),</span><span class="w"> </span><span class="n">handle_command</span><span class="p">(</span><span class="o">&amp;</span><span class="n">history</span><span class="p">,</span><span class="w"> </span><span class="n">RepairElevator</span><span class="p">)].</span><span class="n">concat</span><span class="p">();</span>
+<span class="w">    </span><span class="fm">assert_eq!</span><span class="p">(</span><span class="n">to_state</span><span class="p">(</span><span class="o">&amp;</span><span class="n">repaired</span><span class="p">),</span><span class="w"> </span><span class="n">WaitingAtFloor</span><span class="p">(</span><span class="mi">2</span><span class="p">));</span>
+<span class="p">}</span>
+</code></pre></div>
+</details>
 <hr />
-<h2 id="_9">この章で書いたコード<a class="headerlink" href="#_9" title="Permanent link">&para;</a></h2>
+<h2 id="_10">この章で書いたコード<a class="headerlink" href="#_10" title="Permanent link">&para;</a></h2>
 <ul>
 <li>実装: <code>apps/rust/zettai/zettai-step2-domain/src/lib.rs</code>、<code>apps/rust/zettai/zettai-step2-http/src/http.rs</code></li>
 <li>スパイク: <code>apps/rust/zettai/spikes/match-exhaustiveness/</code></li>
@@ -13586,7 +13804,7 @@ help: try: `State::Empty | State::HasItems`
 <li>つまずきの説明のために、わざと壊したコード</li>
 <li>比較のために引いた他言語のコード</li>
 </ul>
-<h2 id="_10">参照<a class="headerlink" href="#_10" title="Permanent link">&para;</a></h2>
+<h2 id="_11">参照<a class="headerlink" href="#_11" title="Permanent link">&para;</a></h2>
 <p>Uberto Barbini『From Objects to Functions』第 6 章。題材と章構成をこの本に拠っています。本連載のコードはすべて書き起こした自作実装で、原著のコードを転載したものではありません。</p>
 <ul>
 <li><a href="../">Zettai — Rust 版</a> / <a href="../chapter05/">第 5 章</a> / <a href="../../kotlin/chapter06/">Kotlin 版の第 6 章</a> / <a href="../../nadesiko/chapter06/">なでしこ3 版の第 6 章</a></li>

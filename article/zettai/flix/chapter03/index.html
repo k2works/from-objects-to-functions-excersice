@@ -9698,6 +9698,67 @@
   <a href="#_8" class="md-nav__link">
     <span class="md-ellipsis">
       
+        演習問題
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="演習問題">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#31-ddt" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 3.1: キャッシャーの DDT
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#32-ddt" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 3.2: ディスカウントの DDT
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#33" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 3.3: 結果としての関数
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#34" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 3.4: テンプレートエンジン
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_9" class="md-nav__link">
+    <span class="md-ellipsis">
+      
         この章で書いたコード
       
     </span>
@@ -9706,7 +9767,7 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#_9" class="md-nav__link">
+  <a href="#_10" class="md-nav__link">
     <span class="md-ellipsis">
       
         参照
@@ -13500,7 +13561,191 @@
 </ul>
 <p>つまずきとして、レコードの一部のフィールドが純粋なままだと、効果の不一致 <code>Unable to unify the effect formulas: 'IO' and 'Pure'.</code> がレコード全体の位置で報告されます。最初は <code>getToDoList</code> だけを直しましたが、<code>close = () -&gt; ()</code> も純粋なままだったため、エラーは消えませんでした。どのフィールドが原因かはエラーから読み取りにくいので、枠に入れる関数 <code>inIO</code> を先に作ってから、すべてのフィールドに使うのが近道でした。</p>
 <p>次章では、取得関数を渡すだけだった依存関係を発展させ、ドメインとアダプタのモデリングを進めます。第 2 章の <code>\ ef</code> と、この章の <code>inIO</code> が、関数型 DI にどうつながるかを見ます。</p>
-<h2 id="_8">この章で書いたコード<a class="headerlink" href="#_8" title="Permanent link">&para;</a></h2>
+<h2 id="_8">演習問題<a class="headerlink" href="#_8" title="Permanent link">&para;</a></h2>
+<p>書籍『Kotlinによる関数型プログラミング入門』3.7 節の演習問題です。テーマは DDT（ドメイン駆動テスト）と高階関数です。</p>
+<ul>
+<li>問題文は書籍の要約です。書籍のシグネチャとテストコードは Kotlin で書かれているので、Flix に置き換えて載せています（<code>???</code> の箇所が演習で書く部分です）</li>
+<li>開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります（Kotlin）</li>
+<li>「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です</li>
+<li>各演習の末尾の「解答例」は折りたたんであり、クリックすると開きます。まず自分で解いてから開いてください</li>
+</ul>
+<h3 id="31-ddt">演習 3.1: キャッシャーの DDT<a class="headerlink" href="#31-ddt" title="Permanent link">&para;</a></h3>
+<ul>
+<li>第 3 章の <code>ZettaiActions</code> と同じ形（操作を関数値のレコードにし、シナリオはレコードだけを使う）で、ドメインだけを通す経路の DDT を作ります。書籍は Pesticide で書いています。</li>
+<li>視点は「客がセルフレジで食品を何点か追加し、合計金額が正しいかを確かめる」です。</li>
+</ul>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code>enum Item with Eq, Order {
+    case Carrot,
+    case Milk
+}
+
+type alias CashierActions = {
+    setupPrices = Map[Item, Float64] -&gt; Unit \ IO,
+    totalFor = String -&gt; Float64 \ IO,
+    addItem = (String, Int32, Item) -&gt; Unit \ IO
+}
+
+def customerCanBuyAnItem(actions: CashierActions): Unit \ {Assert, IO} = {
+    actions#setupPrices(Map#{Item.Carrot =&gt; 2.0, Item.Milk =&gt; 5.0});
+    actions#addItem("alice", 3, Item.Carrot);
+    actions#addItem("alice", 1, Item.Milk);
+    Assert.assertEq(expected = 11.0, actions#totalFor("alice"))
+}
+</code></pre></div>
+<details>
+<summary>解答例</summary>
+<p>ドメインだけで動く操作を <code>CashierActions</code> のレコードとして作り、シナリオ関数に渡します。状態は領域の中の <code>Ref</code> に持たせ、本連載の <code>EventStore</code> と同じく、レコードの効果を引数 <code>ef</code> にしました（問題文の <code>IO</code> を置き換えます）。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code>type alias CashierActions[ef: Eff] = {
+    setupPrices = Map[Item, Float64] -&gt; Unit \ ef,
+    totalFor = String -&gt; Float64 \ ef,
+    addItem = (String, Int32, Item) -&gt; Unit \ ef
+}
+
+def domainOnlyActions(rc: Region[r]): CashierActions[r] \ r = {
+    let prices = Ref.fresh(rc, Map.empty());
+    let carts = Ref.fresh(rc, Map.empty());
+    {
+        setupPrices = newPrices -&gt; Ref.put(newPrices, prices),
+        totalFor = name -&gt; {
+            let current = Ref.get(prices);
+            Map.getWithDefault(name, Map.empty(), Ref.get(carts))
+                |&gt; Map.foldLeftWithKey((total, item, qty) -&gt;
+                    total + Map.getWithDefault(item, 0.0, current) * Int32.toFloat64(qty), 0.0)
+        },
+        addItem = (name, qty, item) -&gt; {
+            let all = Ref.get(carts);
+            let cart = Map.getWithDefault(name, Map.empty(), all);
+            Ref.put(Map.insert(name, Map.insertWith((a, b) -&gt; a + b, item, qty, cart), all), carts)
+        }
+    }
+}
+
+def customerCanBuyAnItem(actions: CashierActions[ef]): Unit \ {Assert, ef} = {
+    actions#setupPrices(Map#{Item.Carrot =&gt; 2.0, Item.Milk =&gt; 5.0});
+    actions#addItem("alice", 3, Item.Carrot);
+    actions#addItem("alice", 1, Item.Milk);
+    Assert.assertEq(expected = 11.0, actions#totalFor("alice"))
+}
+
+@Test
+def customerCanBuyAnItemDomainOnly(): Unit \ Assert = region rc {
+    customerCanBuyAnItem(domainOnlyActions(rc))
+}
+</code></pre></div>
+</details>
+<h3 id="32-ddt">演習 3.2: ディスカウントの DDT<a class="headerlink" href="#32-ddt" title="Permanent link">&para;</a></h3>
+<ul>
+<li>割引のロジックを確かめる DDT を追加します。</li>
+<li>準備の段階でプロモーション（例：ミルク 3 個で 2 個分の値段）を定義し、対象商品を買って割引後の合計を確かめるステップを足します。</li>
+</ul>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code>def customerCanBenefitFrom3x2Offer(actions: CashierActions): Unit \ {Assert, IO} = {
+    actions#setupPrices(Map#{Item.Carrot =&gt; 2.0, Item.Milk =&gt; 5.0});
+    actions#setup3x2(Item.Milk);
+    actions#addItem("alice", 3, Item.Carrot);
+    actions#addItem("alice", 3, Item.Milk);
+    Assert.assertEq(expected = 16.0, actions#totalFor("alice"))
+}
+</code></pre></div>
+<details>
+<summary>解答例</summary>
+<p><code>CashierActions</code> に <code>setup3x2</code> を足し、対象の商品について 3 個ごとに 1 個分を引きます。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code>type alias CashierActions[ef: Eff] = {
+    setupPrices = Map[Item, Float64] -&gt; Unit \ ef,
+    setup3x2 = Item -&gt; Unit \ ef,
+    totalFor = String -&gt; Float64 \ ef,
+    addItem = (String, Int32, Item) -&gt; Unit \ ef
+}
+
+def domainOnlyActions(rc: Region[r]): CashierActions[r] \ r = {
+    let prices = Ref.fresh(rc, Map.empty());
+    let promotions = Ref.fresh(rc, Set.empty());
+    let carts = Ref.fresh(rc, Map.empty());
+    {
+        setupPrices = newPrices -&gt; Ref.put(newPrices, prices),
+        setup3x2 = item -&gt; Ref.put(Set.insert(item, Ref.get(promotions)), promotions),
+        totalFor = name -&gt; {
+            let current = Ref.get(prices);
+            let offers = Ref.get(promotions);
+            Map.getWithDefault(name, Map.empty(), Ref.get(carts))
+                |&gt; Map.foldLeftWithKey((total, item, qty) -&gt; {
+                    let paidQty = if (Set.memberOf(item, offers)) qty - qty / 3 else qty;
+                    total + Map.getWithDefault(item, 0.0, current) * Int32.toFloat64(paidQty)
+                }, 0.0)
+        },
+        addItem = (name, qty, item) -&gt; {
+            let all = Ref.get(carts);
+            let cart = Map.getWithDefault(name, Map.empty(), all);
+            Ref.put(Map.insert(name, Map.insertWith((a, b) -&gt; a + b, item, qty, cart), all), carts)
+        }
+    }
+}
+</code></pre></div>
+</details>
+<h3 id="33">演習 3.3: 結果としての関数<a class="headerlink" href="#33" title="Permanent link">&para;</a></h3>
+<ul>
+<li>文字列を受け取り、「その文字列の指定位置の文字を返す関数」を返す関数を書きます。</li>
+</ul>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code>def buildCharAtPos(s: String): Int32 -&gt; Char = ???
+</code></pre></div>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code>let myCharAtPos = buildCharAtPos("Flix");
+Assert.assertEq(expected = 'F', myCharAtPos(0))
+</code></pre></div>
+<details>
+<summary>解答例</summary>
+<p>引数 <code>s</code> を閉じ込めた関数を返します。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code>def buildCharAtPos(s: String): Int32 -&gt; Char = pos -&gt; String.charAt(pos, s)
+</code></pre></div>
+</details>
+<h3 id="34">演習 3.4: テンプレートエンジン<a class="headerlink" href="#34" title="Permanent link">&para;</a></h3>
+<ul>
+<li>小さなテンプレートエンジンを作ります。次の 2 つの関数の <code>???</code> を実装してください。</li>
+</ul>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code>enum StringTag with Eq {
+    case StringTag(String)
+}
+
+def tag(key: String, value: String): (String, StringTag) = ???
+
+def renderTemplate(template: String, data: Map[String, StringTag]): String = ???
+</code></pre></div>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code>let template = "Happy Birthday {name} {surname}!\nfrom {sender}.";
+let data = List.toMap(List#{
+    "name" `tag` "Uberto",
+    "surname" `tag` "Barbini",
+    "sender" `tag` "PragProg"
+});
+let actual = renderTemplate(template, data);
+let expected = "Happy Birthday Uberto Barbini!\nfrom PragProg.";
+Assert.assertEq(expected = expected, actual)
+</code></pre></div>
+<details>
+<summary>解答例</summary>
+<p><code>tag</code> は組を作るだけです。<code>renderTemplate</code> はデータを順に畳み込み、<code>{キー}</code> を値に置き換えます。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code>def tag(key: String, value: String): (String, StringTag) = (key, StringTag.StringTag(value))
+
+def renderTemplate(template: String, data: Map[String, StringTag]): String =
+    Map.foldLeftWithKey((text, key, stringTag) -&gt; match stringTag {
+        case StringTag.StringTag(value) =&gt; String.replace(src = "{${key}}", dst = value, text)
+    }, template, data)
+</code></pre></div>
+</details>
+<h2 id="_9">この章で書いたコード<a class="headerlink" href="#_9" title="Permanent link">&para;</a></h2>
 <ul>
 <li>契約: <code>apps/flix/zettai/test/ZettaiActions.flix</code></li>
 <li>シナリオ: <code>apps/flix/zettai/test/Scenarios.flix</code></li>
@@ -13508,7 +13753,7 @@
 <li>HTML の読み戻し: <code>apps/flix/zettai/test/HtmlReader.flix</code></li>
 <li>テスト: <code>apps/flix/zettai/test/TestAcceptance.flix</code>、<code>TestHtmlReader.flix</code></li>
 </ul>
-<h2 id="_9">参照<a class="headerlink" href="#_9" title="Permanent link">&para;</a></h2>
+<h2 id="_10">参照<a class="headerlink" href="#_10" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Uberto Barbini『From Objects to Functions』第 3 章</li>
 <li><a href="../../adr/ADR-046-flix-acceptance-by-record-of-functions.md">ADR-046 Flix 版は受け入れテストの経路を関数値のレコードで差し替え、Cucumber を入れない</a></li>

@@ -9635,6 +9635,56 @@
   <a href="#_5" class="md-nav__link">
     <span class="md-ellipsis">
       
+        演習問題
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="演習問題">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#21" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 2.1: 関数をチェーンする
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#22" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 2.2: 関数型のスタック
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#23" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 2.3: 逆ポーランド記法の計算機
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_6" class="md-nav__link">
+    <span class="md-ellipsis">
+      
         この章で書いたコード
       
     </span>
@@ -9643,7 +9693,7 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#_6" class="md-nav__link">
+  <a href="#_7" class="md-nav__link">
     <span class="md-ellipsis">
       
         参照
@@ -13521,7 +13571,145 @@ or<span class="w"> </span>use<span class="w"> </span>the<span class="w"> </span>
 </ul>
 <p>つまずきとして、<code>handler</code> は Flix の予約語で、変数名に使えませんでした。コンパイラは名前の位置で「<code>&lt;pattern&gt;</code> が来るはずです」と報告するだけなので、最初は原因が分かりにくいです。</p>
 <p>次章では、この HTTP の詳細を受入仕様から追い出します。同じ業務シナリオを、ドメインと HTTP の 2 経路で実行します。</p>
-<h2 id="_5">この章で書いたコード<a class="headerlink" href="#_5" title="Permanent link">&para;</a></h2>
+<h2 id="_5">演習問題<a class="headerlink" href="#_5" title="Permanent link">&para;</a></h2>
+<p>書籍『Kotlinによる関数型プログラミング入門』2.7 節の演習問題です。テーマは関数の組み合わせです。</p>
+<ul>
+<li>問題文は書籍の要約です。書籍のシグネチャとテストコードは Kotlin で書かれているので、Flix に置き換えて載せています（<code>???</code> の箇所が演習で書く部分です）</li>
+<li>開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります（Kotlin）</li>
+<li>「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です</li>
+<li>各演習の末尾の「解答例」は折りたたんであり、クリックすると開きます。まず自分で解いてから開いてください</li>
+</ul>
+<h3 id="21">演習 2.1: 関数をチェーンする<a class="headerlink" href="#21" title="Permanent link">&para;</a></h3>
+<p>書籍の章の冒頭に出てきた、次のチェーンを読みやすくします（書籍は Kotlin の <code>.let</code> で繋いでいます。Flix ではパイプ <code>|&gt;</code> にあたります）。</p>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code>request
+    |&gt; extractListData
+    |&gt; fetchListContent
+    |&gt; renderHtml
+    |&gt; createResponse
+</code></pre></div>
+<p>書籍は Kotlin の中置関数でこれを書きます。Flix では 2 引数の関数をバッククォートで囲むと中置で呼べるので、同じように書けます。</p>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code>let processFun = extractListData `andThen`
+    fetchListContent `andThen`
+    renderHtml `andThen`
+    createResponse;
+</code></pre></div>
+<p><code>f `andThen` g</code> は <code>g(f(x))</code> と等価です。型エイリアスを使って定義し、<code>???</code> を実装に置き換えてください。Flix の標準の <code>&gt;&gt;</code> が同じ働きをしますが、ここでは自分で書きます。</p>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code>type alias FUN[a, b] = a -&gt; b
+
+def andThen(f: FUN[a, b], other: FUN[b, c]): FUN[a, c] = ???
+</code></pre></div>
+<details>
+<summary>解答例</summary>
+<p><code>f</code> を先に呼び、その結果を <code>other</code> に渡す関数を返します。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code>type alias FUN[a, b] = a -&gt; b
+
+def andThen(f: FUN[a, b], other: FUN[b, c]): FUN[a, c] = x -&gt; other(f(x))
+</code></pre></div>
+</details>
+<h3 id="22">演習 2.2: 関数型のスタック<a class="headerlink" href="#22" title="Permanent link">&para;</a></h3>
+<ul>
+<li>LIFO のスタック <code>FunStack</code> を作ります。関数型の原則に従い、不変にします。書籍のメソッドは、Flix ではモジュール <code>FunStack</code> の関数にします。</li>
+<li><code>push</code> は新しいスタックを返し、<code>pop</code> は「取り出した要素と新しいスタック」の組を返します。</li>
+<li>次のテストが通るように実装してください。</li>
+</ul>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code>@Test
+def pushIntoTheStack(): Unit \ Assert = {
+    let stack1: FunStack[Char] = FunStack.empty();
+    let stack2 = FunStack.push('A', stack1);
+    Assert.assertEq(expected = 0, FunStack.size(stack1));
+    Assert.assertEq(expected = 1, FunStack.size(stack2))
+}
+
+@Test
+def pushPushPop(): Unit \ Assert = {
+    let (b, stack) = FunStack.empty()
+        |&gt; FunStack.push('A')
+        |&gt; FunStack.push('B')
+        |&gt; FunStack.pop;
+    Assert.assertEq(expected = 1, FunStack.size(stack));
+    Assert.assertEq(expected = 'B', b)
+}
+</code></pre></div>
+<details>
+<summary>解答例</summary>
+<p>要素を不変のリストで持ち、操作のたびに新しいスタックを作ります。リストの先頭をスタックの上にすると、<code>push</code> と <code>pop</code> が定数時間になります。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code>enum FunStack[t] {
+    case Stack(List[t])
+}
+
+mod FunStack {
+    pub def empty(): FunStack[t] = Stack(Nil)
+
+    pub def push(element: t, stack: FunStack[t]): FunStack[t] = match stack {
+        case Stack(xs) =&gt; Stack(element :: xs)
+    }
+
+    pub def pop(stack: FunStack[t]): (t, FunStack[t]) = match stack {
+        case Stack(x :: xs) =&gt; (x, Stack(xs))
+        case Stack(Nil)     =&gt; bug!("空のスタックからは取り出せない")
+    }
+
+    pub def size(stack: FunStack[t]): Int32 = match stack {
+        case Stack(xs) =&gt; List.length(xs)
+    }
+}
+</code></pre></div>
+</details>
+<h3 id="23">演習 2.3: 逆ポーランド記法の計算機<a class="headerlink" href="#23" title="Permanent link">&para;</a></h3>
+<ul>
+<li>逆ポーランド記法（RPN、演算子がオペランドの後に来る記法）の計算機 <code>calc</code> を作ります。</li>
+</ul>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code>calc("4 5 +")                 // 9.0
+calc("6 2 /")                 // 3.0
+calc("5 6 2 1 + / *")         // 10.0
+calc("2 5 * 4 + 3 2 * 1 + /") // 2.0
+</code></pre></div>
+<ul>
+<li>アルゴリズム：トークンを左から順に読み、数値ならスタックに積みます。演算子なら 2 つ取り出して演算し、結果を積みます。</li>
+<li>演習 2.2 の関数型スタックを出発点にするとよいでしょう。</li>
+</ul>
+<details>
+<summary>解答例</summary>
+<p>トークンをスタックに畳み込みます。演算子なら 2 つ取り出し、後から取り出した方を左辺にします。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code>def operation(token: String): Option[(Float64, Float64) -&gt; Float64] = match token {
+    case "+" =&gt; Some((a, b) -&gt; a + b)
+    case "-" =&gt; Some((a, b) -&gt; a - b)
+    case "*" =&gt; Some((a, b) -&gt; a * b)
+    case "/" =&gt; Some((a, b) -&gt; a / b)
+    case _   =&gt; None
+}
+
+def step(stack: FunStack[Float64], token: String): FunStack[Float64] = match operation(token) {
+    case Some(op) =&gt; {
+        let (right, rest) = FunStack.pop(stack);
+        let (left, remaining) = FunStack.pop(rest);
+        FunStack.push(op(left, right), remaining)
+    }
+    case None =&gt; FunStack.push(Float64.fromString(token) |&gt; Option.getWithDefault(0.0), stack)
+}
+
+def calc(expression: String): Float64 = {
+    let (result, _) = String.splitOn(substr = " ", expression)
+        |&gt; List.foldLeft(step, FunStack.empty())
+        |&gt; FunStack.pop;
+    result
+}
+</code></pre></div>
+</details>
+<h2 id="_6">この章で書いたコード<a class="headerlink" href="#_6" title="Permanent link">&para;</a></h2>
 <ul>
 <li>ドメイン: <code>apps/flix/zettai/src/Domain.flix</code></li>
 <li>HTML: <code>apps/flix/zettai/src/Web.Html.flix</code></li>
@@ -13529,7 +13717,7 @@ or<span class="w"> </span>use<span class="w"> </span>the<span class="w"> </span>
 <li>JDK のサーバーを包むアダプタ: <code>apps/flix/zettai/src/Web.JdkServer.flix</code></li>
 <li>テスト: <code>apps/flix/zettai/test/TestDomain.flix</code>、<code>TestHtml.flix</code>、<code>TestHttpApp.flix</code>、<code>TestJdkServer.flix</code>、<code>HttpTestClient.flix</code></li>
 </ul>
-<h2 id="_6">参照<a class="headerlink" href="#_6" title="Permanent link">&para;</a></h2>
+<h2 id="_7">参照<a class="headerlink" href="#_7" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Uberto Barbini『From Objects to Functions』第 2 章</li>
 <li><a href="https://doc.flix.dev/interoperability.html">Interoperability with Java</a></li>

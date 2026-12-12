@@ -9768,6 +9768,67 @@
   <a href="#_9" class="md-nav__link">
     <span class="md-ellipsis">
       
+        演習問題
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="演習問題">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#51" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 5.1: 再帰
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#52" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 5.2: 畳み込み
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#53" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 5.3: ユニオン型
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#54" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 5.4: モノイド
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_10" class="md-nav__link">
+    <span class="md-ellipsis">
+      
         この章で書いたコード
       
     </span>
@@ -9776,7 +9837,7 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#_10" class="md-nav__link">
+  <a href="#_11" class="md-nav__link">
     <span class="md-ellipsis">
       
         参照
@@ -13567,7 +13628,171 @@
 </ul>
 <p>つまずきとして、<code>from</code> と <code>run</code> は Flix の予約語で、引数名や関数名に使えませんでした。<code>run</code> は <code>Domain.Events.Transition.run</code> と書いた箇所が「<code>,</code> が来るはずです」というパースエラーになり、原因に気づきにくいものでした。<code>initial</code> と <code>applyTo</code> に改名しました。</p>
 <p>次章では、命令を実行して出来事を生成します。出来事の列が正しいかをコマンドが検証し、状態遷移を代数的データ型で表します。</p>
-<h2 id="_9">この章で書いたコード<a class="headerlink" href="#_9" title="Permanent link">&para;</a></h2>
+<h2 id="_9">演習問題<a class="headerlink" href="#_9" title="Permanent link">&para;</a></h2>
+<p>書籍『Kotlinによる関数型プログラミング入門』5.7 節の演習問題です。再帰・畳み込み・ユニオン型・モノイドを 1 つずつ扱います。</p>
+<ul>
+<li>問題文は書籍の要約です。書籍のシグネチャとテストコードは Kotlin で書かれているので、Flix に置き換えて載せています（<code>???</code> の箇所が演習で書く部分です）</li>
+<li>開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります（Kotlin）</li>
+<li>「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です</li>
+<li>各演習の末尾の「解答例」は折りたたんであり、クリックすると開きます。まず自分で解いてから開いてください</li>
+</ul>
+<h3 id="51">演習 5.1: 再帰<a class="headerlink" href="#51" title="Permanent link">&para;</a></h3>
+<ul>
+<li>コラッツ予想の数列を、再帰で生成します。</li>
+<li>1 より大きい正の整数 n から始めます。</li>
+<li>n が偶数なら 2 で割り、奇数なら 3 倍して 1 を足します。これを繰り返します。</li>
+<li>予想では、どの数から始めても最終的に 1 に到達します（例：<code>6 -&gt; 3 -&gt; 10 -&gt; 5 -&gt; 16 -&gt; 8 -&gt; 4 -&gt; 2 -&gt; 1</code>）。</li>
+<li>次の <code>???</code> を実装してください。書籍は Kotlin の <code>tailrec</code> で末尾再帰を最適化させます。Flix は末尾呼び出しを最適化するので、注釈は要りません。</li>
+</ul>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code>def collatz(n: Int32): List[Int32] = collatzR(Nil, n)
+
+def collatzR(acc: List[Int32], x: Int32): List[Int32] = ???
+</code></pre></div>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code>Assert.assertEq(expected = List#{13, 40, 20, 10, 5, 16, 8, 4, 2, 1}, collatz(13));
+Assert.assertEq(expected = List#{8, 4, 2, 1}, collatz(8))
+</code></pre></div>
+<details>
+<summary>解答例</summary>
+<p>今の値をリストの先頭に積み、1 に着いたら逆順にして返します。Flix は末尾呼び出しを最適化します。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code>def collatzR(acc: List[Int32], x: Int32): List[Int32] =
+    if (x == 1) List.reverse(1 :: acc)
+    else if (Int32.remainder(x, 2) == 0) collatzR(x :: acc, x / 2)
+    else collatzR(x :: acc, x * 3 + 1)
+</code></pre></div>
+</details>
+<h3 id="52">演習 5.2: 畳み込み<a class="headerlink" href="#52" title="Permanent link">&para;</a></h3>
+<ul>
+<li><code>fold</code> を使い、エレベータの移動方向のイベントのリストから現在の階を計算します。</li>
+</ul>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code>enum Elevator with Eq, ToString {
+    case Elevator(Int32)
+}
+
+enum Direction {
+    case Up,
+    case Down
+}
+</code></pre></div>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code>let values = List#{Direction.Up, Direction.Up, Direction.Down, Direction.Up, Direction.Down,
+                   Direction.Down, Direction.Up, Direction.Up, Direction.Up, Direction.Down};
+let tot = List.foldLeft((elevator, direction) -&gt; ???, Elevator.Elevator(0), values);
+Assert.assertEq(expected = Elevator.Elevator(2), tot)
+</code></pre></div>
+<details>
+<summary>解答例</summary>
+<p>方向ごとに階を 1 つ増減した新しい <code>Elevator</code> を返します。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code>let tot = List.foldLeft((elevator, direction) -&gt; match (elevator, direction) {
+    case (Elevator.Elevator(floor), Direction.Up)   =&gt; Elevator.Elevator(floor + 1)
+    case (Elevator.Elevator(floor), Direction.Down) =&gt; Elevator.Elevator(floor - 1)
+}, Elevator.Elevator(0), values);
+</code></pre></div>
+</details>
+<h3 id="53">演習 5.3: ユニオン型<a class="headerlink" href="#53" title="Permanent link">&para;</a></h3>
+<ul>
+<li><code>enum</code> のケースを状態として使い（書籍は Kotlin のシールドクラス）、JSON 文字列から不要なスペースを取り除きます。</li>
+<li>引用符の内側のスペースは残し、それ以外のスペースはすべて取り除きます。</li>
+</ul>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code>enum JsonCompactor {
+    case InQuotes(String),
+    case OutQuotes(String),
+    case Escaped(String)
+}
+
+def jsonCompacted(state: JsonCompactor): String = ???
+
+def compact(c: Char, state: JsonCompactor): JsonCompactor = match state {
+    case JsonCompactor.InQuotes(_)  =&gt; ???
+    case JsonCompactor.OutQuotes(_) =&gt; ???
+    case JsonCompactor.Escaped(_)   =&gt; ???
+}
+</code></pre></div>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code>let jsonText = "{ \"my greetings\" : \"hello world! \\\"How are you?\\\"\" }";
+let expected = "{\"my greetings\":\"hello world! \\\"How are you?\\\"\"}";
+Assert.assertEq(expected = expected, compactJson(jsonText))
+</code></pre></div>
+<details>
+<summary>解答例</summary>
+<p>引用符の外ではスペースを捨て、内側ではそのまま残します。バックスラッシュの次の 1 文字は、引用符でも文字列の終わりと見なしません。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code>def jsonCompacted(state: JsonCompactor): String = match state {
+    case JsonCompactor.InQuotes(s)  =&gt; s
+    case JsonCompactor.OutQuotes(s) =&gt; s
+    case JsonCompactor.Escaped(s)   =&gt; s
+}
+
+def compact(c: Char, state: JsonCompactor): JsonCompactor = match state {
+    case JsonCompactor.InQuotes(s) =&gt;
+        if (c == '\\') JsonCompactor.Escaped("${s}${c}")
+        else if (c == '"') JsonCompactor.OutQuotes("${s}${c}")
+        else JsonCompactor.InQuotes("${s}${c}")
+    case JsonCompactor.OutQuotes(s) =&gt;
+        if (Char.isWhitespace(c)) state
+        else if (c == '"') JsonCompactor.InQuotes("${s}${c}")
+        else JsonCompactor.OutQuotes("${s}${c}")
+    case JsonCompactor.Escaped(s) =&gt; JsonCompactor.InQuotes("${s}${c}")
+}
+
+def compactJson(json: String): String =
+    String.toList(json)
+        |&gt; List.foldLeft((state, c) -&gt; compact(c, state), JsonCompactor.OutQuotes(""))
+        |&gt; jsonCompacted
+</code></pre></div>
+</details>
+<h3 id="54">演習 5.4: モノイド<a class="headerlink" href="#54" title="Permanent link">&para;</a></h3>
+<ul>
+<li>ジェネリックな型 <code>MonoidOf[t]</code> を作ります。単位元と結合用の関数を持ち、<code>foldWith</code> で <code>t</code> のリストを畳み込めるようにします。Flix の標準には型クラス <code>Monoid</code> があるので（第 5 章）、名前を変えています。書き終えたら、標準の <code>Monoid.fold</code> と比べてください。</li>
+<li>次のテストを通してください。</li>
+</ul>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code>enum MonoidOf[t] {
+    case MonoidOf(t, (t, t) -&gt; t)
+}
+
+def foldWith(m: MonoidOf[t], list: List[t]): t = ???
+
+Assert.assertEq(expected = 20, foldWith(MonoidOf.MonoidOf(0, (a, b) -&gt; a + b), List#{1, 2, 3, 4, 10}));
+Assert.assertEq(expected = "MyFairLady",
+    foldWith(MonoidOf.MonoidOf("", (a, b) -&gt; a + b), List#{"My", "Fair", "Lady"}));
+
+enum Money with Eq, ToString {
+    case Money(Float64)
+}
+
+def sumMoney(a: Money, b: Money): Money = match (a, b) {
+    case (Money.Money(x), Money.Money(y)) =&gt; Money.Money(x + y)
+};
+
+let zeroMoney = Money.Money(0.0);
+Assert.assertEq(expected = Money.Money(10.0),
+    foldWith(MonoidOf.MonoidOf(zeroMoney, sumMoney), List#{Money.Money(2.1), Money.Money(3.9), Money.Money(4.0)}))
+</code></pre></div>
+<p>※ 書籍の Kotlin コードは <code>with</code> で <code>Monoid</code> を文脈に置き、リストの <code>fold()</code> を呼んでいます。書籍のコードでは、2 つ目の <code>with</code> ブロックの閉じ括弧が 1 つ多く見えます。</p>
+<details>
+<summary>解答例</summary>
+<p>単位元から始めて、結合の関数で畳み込みます。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code>def foldWith(m: MonoidOf[t], list: List[t]): t = match m {
+    case MonoidOf.MonoidOf(zero, combination) =&gt; List.foldLeft(combination, zero, list)
+}
+</code></pre></div>
+<p>Flix の標準の型クラス <code>Monoid</code> を使うなら、<code>instance Monoid[Money]</code> を定義して <code>Monoid.fold</code> を呼ぶ形にもできます。</p>
+</details>
+<h2 id="_10">この章で書いたコード<a class="headerlink" href="#_10" title="Permanent link">&para;</a></h2>
 <ul>
 <li>イベントと状態: <code>apps/flix/zettai/src/Domain.Events.flix</code></li>
 <li>畳み込み: <code>apps/flix/zettai/src/Domain.Events.Replay.flix</code></li>
@@ -13575,7 +13800,7 @@
 <li>全パターンの生成: <code>apps/flix/zettai/test/Gen.flix</code></li>
 <li>テスト: <code>apps/flix/zettai/test/TestEvents.flix</code>、<code>TestReplay.flix</code>、<code>TestTransition.flix</code></li>
 </ul>
-<h2 id="_10">参照<a class="headerlink" href="#_10" title="Permanent link">&para;</a></h2>
+<h2 id="_11">参照<a class="headerlink" href="#_11" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Uberto Barbini『From Objects to Functions』第 5 章</li>
 <li><a href="https://doc.flix.dev/">Flix 公式ドキュメント</a></li>

@@ -10508,6 +10508,56 @@
   <a href="#_9" class="md-nav__link">
     <span class="md-ellipsis">
       
+        演習問題
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="演習問題">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#101-logger" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 10.1: Logger モナド
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#102-console" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 10.2: Console モナド
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#103-console" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 10.3: Console モナドを用いた逆ポーランド記法計算機
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_10" class="md-nav__link">
+    <span class="md-ellipsis">
+      
         この章で書いたコード
       
     </span>
@@ -10516,7 +10566,7 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#_10" class="md-nav__link">
+  <a href="#_11" class="md-nav__link">
     <span class="md-ellipsis">
       
         参照
@@ -13624,13 +13674,172 @@
 </ul>
 <p><code>sbt test</code> は 90 本が通ります（第 9 章の 81 本に、9 本を足しました）。公開後に、バッチの競合のテストを 1 本足したので、最終は 131 本です。</p>
 <p>次章では、リスト名の変更を足します。入力の誤りが複数あるとき、最初の 1 つで止めずに、すべて集めて返します。</p>
-<h2 id="_9">この章で書いたコード<a class="headerlink" href="#_9" title="Permanent link">&para;</a></h2>
+<h2 id="_9">演習問題<a class="headerlink" href="#_9" title="Permanent link">&para;</a></h2>
+<p>書籍『Kotlinによる関数型プログラミング入門』第 10 章の演習問題です。</p>
+<ul>
+<li>問題文は書籍の要約です。書籍のシグネチャとテストコードは Kotlin で書かれているので、Scala 3 に置き換えて載せています（<code>???</code> の箇所が演習で書く部分です）</li>
+<li>開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります（Kotlin）</li>
+<li>「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です</li>
+<li>各演習の末尾の「解答例」は折りたたんであり、クリックすると開きます。まず自分で解いてから開いてください</li>
+</ul>
+<p>※ 書籍の写真には、この章の節番号（「10.x 演習問題」）と冒頭のテーマ説明が写っていませんでした。</p>
+<blockquote>
+<p><strong>本連載の実装との対応</strong>: 演習 10.2 は、演習 9.2 で作った <code>ContextReader</code> を使います。Cats Effect を使うなら、<code>ConsoleContext</code> の操作を <code>IO</code> で包む形でも書けます。演習 10.1 の <code>Logger</code> は、第 12 章の構造化ログとは別物です。</p>
+</blockquote>
+<h3 id="101-logger">演習 10.1: Logger モナド<a class="headerlink" href="#101-logger" title="Permanent link">&para;</a></h3>
+<ul>
+<li>書籍の本文では、ファンクタ <code>TaggedValue</code> は、タグの型がモノイドのインスタンスを持たない限りモナドにならないことを確かめました。</li>
+<li>タグの列挙型を、操作ログとして使う文字列のリストに置き換えた、似たものを考えます。</li>
+<li><code>Logger</code> モナドを実装し、モナド則を満たすことを確かめるテストを追加します。</li>
+</ul>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code><span class="k">final</span><span class="w"> </span><span class="k">case</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">Logger</span><span class="p">[</span><span class="nc">T</span><span class="p">](</span><span class="n">value</span><span class="p">:</span><span class="w"> </span><span class="nc">T</span><span class="p">,</span><span class="w"> </span><span class="n">log</span><span class="p">:</span><span class="w"> </span><span class="nc">List</span><span class="p">[</span><span class="nc">String</span><span class="p">]):</span>
+<span class="w">  </span><span class="k">def</span><span class="w"> </span><span class="nf">transform</span><span class="p">[</span><span class="nc">U</span><span class="p">](</span><span class="n">f</span><span class="p">:</span><span class="w"> </span><span class="nc">T</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="nc">U</span><span class="p">):</span><span class="w"> </span><span class="nc">Logger</span><span class="p">[</span><span class="nc">U</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">???</span>
+<span class="w">  </span><span class="k">def</span><span class="w"> </span><span class="nf">bind</span><span class="p">[</span><span class="nc">U</span><span class="p">](</span><span class="n">f</span><span class="p">:</span><span class="w"> </span><span class="nc">T</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="nc">Logger</span><span class="p">[</span><span class="nc">U</span><span class="p">]):</span><span class="w"> </span><span class="nc">Logger</span><span class="p">[</span><span class="nc">U</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">???</span>
+</code></pre></div>
+<details>
+<summary>解答例</summary>
+<p>ログは文字列のリスト（連結を結合とし、空リストを単位元とするモノイド）なので、<code>bind</code> で 2 つのログをつなげられます。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code><span class="k">final</span><span class="w"> </span><span class="k">case</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">Logger</span><span class="p">[</span><span class="nc">T</span><span class="p">](</span><span class="n">value</span><span class="p">:</span><span class="w"> </span><span class="nc">T</span><span class="p">,</span><span class="w"> </span><span class="n">log</span><span class="p">:</span><span class="w"> </span><span class="nc">List</span><span class="p">[</span><span class="nc">String</span><span class="p">]):</span>
+<span class="w">  </span><span class="k">def</span><span class="w"> </span><span class="nf">transform</span><span class="p">[</span><span class="nc">U</span><span class="p">](</span><span class="n">f</span><span class="p">:</span><span class="w"> </span><span class="nc">T</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="nc">U</span><span class="p">):</span><span class="w"> </span><span class="nc">Logger</span><span class="p">[</span><span class="nc">U</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">Logger</span><span class="p">(</span><span class="n">f</span><span class="p">(</span><span class="n">value</span><span class="p">),</span><span class="w"> </span><span class="n">log</span><span class="p">)</span>
+<span class="w">  </span><span class="k">def</span><span class="w"> </span><span class="nf">bind</span><span class="p">[</span><span class="nc">U</span><span class="p">](</span><span class="n">f</span><span class="p">:</span><span class="w"> </span><span class="nc">T</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="nc">Logger</span><span class="p">[</span><span class="nc">U</span><span class="p">]):</span><span class="w"> </span><span class="nc">Logger</span><span class="p">[</span><span class="nc">U</span><span class="p">]</span><span class="w"> </span><span class="o">=</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="n">next</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">f</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+<span class="w">    </span><span class="nc">Logger</span><span class="p">(</span><span class="n">next</span><span class="p">.</span><span class="n">value</span><span class="p">,</span><span class="w"> </span><span class="n">log</span><span class="w"> </span><span class="o">++</span><span class="w"> </span><span class="n">next</span><span class="p">.</span><span class="n">log</span><span class="p">)</span>
+
+<span class="k">object</span><span class="w"> </span><span class="nc">Logger</span><span class="p">:</span>
+<span class="w">  </span><span class="k">def</span><span class="w"> </span><span class="nf">pure</span><span class="p">[</span><span class="nc">T</span><span class="p">](</span><span class="n">value</span><span class="p">:</span><span class="w"> </span><span class="nc">T</span><span class="p">):</span><span class="w"> </span><span class="nc">Logger</span><span class="p">[</span><span class="nc">T</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">Logger</span><span class="p">(</span><span class="n">value</span><span class="p">,</span><span class="w"> </span><span class="nc">Nil</span><span class="p">)</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">LoggerMonadLawsTest</span><span class="w"> </span><span class="k">extends</span><span class="w"> </span><span class="n">munit</span><span class="p">.</span><span class="nc">FunSuite</span><span class="p">:</span>
+<span class="w">  </span><span class="k">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="n">f</span><span class="p">:</span><span class="w"> </span><span class="nc">Int</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="nc">Logger</span><span class="p">[</span><span class="nc">Int</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="nc">Logger</span><span class="p">(</span><span class="n">x</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="nc">List</span><span class="p">(</span><span class="s">s"added 1 to </span><span class="si">$</span><span class="n">x</span><span class="s">"</span><span class="p">))</span>
+<span class="w">  </span><span class="k">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="n">g</span><span class="p">:</span><span class="w"> </span><span class="nc">Int</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="nc">Logger</span><span class="p">[</span><span class="nc">String</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="nc">Logger</span><span class="p">(</span><span class="s">s"#</span><span class="si">$</span><span class="n">x</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="nc">List</span><span class="p">(</span><span class="s">s"formatted </span><span class="si">$</span><span class="n">x</span><span class="s">"</span><span class="p">))</span>
+<span class="w">  </span><span class="k">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="n">values</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">List</span><span class="p">.</span><span class="n">fill</span><span class="p">(</span><span class="mi">1000</span><span class="p">)(</span><span class="n">scala</span><span class="p">.</span><span class="n">util</span><span class="p">.</span><span class="nc">Random</span><span class="p">.</span><span class="n">nextInt</span><span class="p">())</span>
+
+<span class="w">  </span><span class="n">test</span><span class="p">(</span><span class="s">"left identity"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">values</span><span class="p">.</span><span class="n">foreach</span><span class="p">(</span><span class="n">x</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">assertEquals</span><span class="p">(</span><span class="nc">Logger</span><span class="p">.</span><span class="n">pure</span><span class="p">(</span><span class="n">x</span><span class="p">).</span><span class="n">bind</span><span class="p">(</span><span class="n">f</span><span class="p">),</span><span class="w"> </span><span class="n">f</span><span class="p">(</span><span class="n">x</span><span class="p">)))</span>
+<span class="w">  </span><span class="p">}</span>
+
+<span class="w">  </span><span class="n">test</span><span class="p">(</span><span class="s">"right identity"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">values</span><span class="p">.</span><span class="n">foreach</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">=&gt;</span>
+<span class="w">      </span><span class="kd">val</span><span class="w"> </span><span class="n">m</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">Logger</span><span class="p">(</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="nc">List</span><span class="p">(</span><span class="s">"start"</span><span class="p">))</span>
+<span class="w">      </span><span class="n">assertEquals</span><span class="p">(</span><span class="n">m</span><span class="p">.</span><span class="n">bind</span><span class="p">(</span><span class="nc">Logger</span><span class="p">.</span><span class="n">pure</span><span class="p">),</span><span class="w"> </span><span class="n">m</span><span class="p">)</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">}</span>
+
+<span class="w">  </span><span class="n">test</span><span class="p">(</span><span class="s">"associativity"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">values</span><span class="p">.</span><span class="n">foreach</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">=&gt;</span>
+<span class="w">      </span><span class="kd">val</span><span class="w"> </span><span class="n">m</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">Logger</span><span class="p">(</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="nc">List</span><span class="p">(</span><span class="s">"start"</span><span class="p">))</span>
+<span class="w">      </span><span class="n">assertEquals</span><span class="p">(</span><span class="n">m</span><span class="p">.</span><span class="n">bind</span><span class="p">(</span><span class="n">f</span><span class="p">).</span><span class="n">bind</span><span class="p">(</span><span class="n">g</span><span class="p">),</span><span class="w"> </span><span class="n">m</span><span class="p">.</span><span class="n">bind</span><span class="p">(</span><span class="n">y</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">f</span><span class="p">(</span><span class="n">y</span><span class="p">).</span><span class="n">bind</span><span class="p">(</span><span class="n">g</span><span class="p">)))</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">}</span>
+</code></pre></div>
+</details>
+<h3 id="102-console">演習 10.2: Console モナド<a class="headerlink" href="#102-console" title="Permanent link">&para;</a></h3>
+<ul>
+<li>任意のストリームに読み書きするメソッドを持つインタフェース <code>ConsoleContext</code> を考えます。</li>
+</ul>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code><span class="k">trait</span><span class="w"> </span><span class="nc">ConsoleContext</span><span class="p">:</span>
+<span class="w">  </span><span class="k">def</span><span class="w"> </span><span class="nf">printLine</span><span class="p">(</span><span class="n">msg</span><span class="p">:</span><span class="w"> </span><span class="nc">String</span><span class="p">):</span><span class="w"> </span><span class="nc">String</span>
+<span class="w">  </span><span class="k">def</span><span class="w"> </span><span class="nf">readLine</span><span class="p">():</span><span class="w"> </span><span class="nc">String</span>
+</code></pre></div>
+<ul>
+<li><code>ConsoleContext</code> を実装する <code>SystemConsole</code> を作り、次のプログラムが動くようにします。</li>
+</ul>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">contextPrintln</span><span class="p">(</span><span class="n">msg</span><span class="p">:</span><span class="w"> </span><span class="nc">String</span><span class="p">):</span><span class="w"> </span><span class="nc">ContextReader</span><span class="p">[</span><span class="nc">ConsoleContext</span><span class="p">,</span><span class="w"> </span><span class="nc">String</span><span class="p">]</span><span class="w"> </span><span class="o">=</span>
+<span class="w">  </span><span class="nc">ContextReader</span><span class="p">(</span><span class="n">ctx</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">ctx</span><span class="p">.</span><span class="n">printLine</span><span class="p">(</span><span class="n">msg</span><span class="p">))</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">contextReadln</span><span class="p">():</span><span class="w"> </span><span class="nc">ContextReader</span><span class="p">[</span><span class="nc">ConsoleContext</span><span class="p">,</span><span class="w"> </span><span class="nc">String</span><span class="p">]</span><span class="w"> </span><span class="o">=</span>
+<span class="w">  </span><span class="nc">ContextReader</span><span class="p">(</span><span class="n">ctx</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">ctx</span><span class="p">.</span><span class="n">readLine</span><span class="p">())</span>
+
+<span class="nd">@main</span><span class="w"> </span><span class="k">def</span><span class="w"> </span><span class="nf">hello</span><span class="p">():</span><span class="w"> </span><span class="nc">Unit</span><span class="w"> </span><span class="o">=</span>
+<span class="w">  </span><span class="n">contextPrintln</span><span class="p">(</span><span class="s">"Hello, what's your name?"</span><span class="p">)</span>
+<span class="w">    </span><span class="p">.</span><span class="n">bind</span><span class="p">(</span><span class="n">_</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">contextReadln</span><span class="p">())</span>
+<span class="w">    </span><span class="p">.</span><span class="n">bind</span><span class="p">(</span><span class="n">name</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">contextPrintln</span><span class="p">(</span><span class="s">s"Hello, </span><span class="si">$</span><span class="n">name</span><span class="s">"</span><span class="p">))</span>
+<span class="w">    </span><span class="p">.</span><span class="n">runWith</span><span class="p">(</span><span class="nc">SystemConsole</span><span class="p">())</span>
+</code></pre></div>
+<ul>
+<li>コマンドラインで動くことを確かめます。</li>
+<li><code>System.setOut()</code> と <code>System.setIn()</code>（Scala なら <code>Console.withOut</code> と <code>Console.withIn</code> も使えます）でストリームをリダイレクトし、ユニットテストも書きます。</li>
+</ul>
+<details>
+<summary>解答例</summary>
+<p><code>SystemConsole</code> は標準入出力に読み書きするだけです。プログラムを値に切り出しておくと、テストでは <code>Console.withOut</code> と <code>Console.withIn</code> で入出力を差し替えて実行できます。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code><span class="k">final</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">SystemConsole</span><span class="w"> </span><span class="k">extends</span><span class="w"> </span><span class="nc">ConsoleContext</span><span class="p">:</span>
+<span class="w">  </span><span class="k">def</span><span class="w"> </span><span class="nf">printLine</span><span class="p">(</span><span class="n">msg</span><span class="p">:</span><span class="w"> </span><span class="nc">String</span><span class="p">):</span><span class="w"> </span><span class="nc">String</span><span class="w"> </span><span class="o">=</span>
+<span class="w">    </span><span class="n">println</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+<span class="w">    </span><span class="n">msg</span>
+<span class="w">  </span><span class="k">def</span><span class="w"> </span><span class="nf">readLine</span><span class="p">():</span><span class="w"> </span><span class="nc">String</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">scala</span><span class="p">.</span><span class="n">io</span><span class="p">.</span><span class="nc">StdIn</span><span class="p">.</span><span class="n">readLine</span><span class="p">()</span>
+
+<span class="kd">val</span><span class="w"> </span><span class="n">greetingProgram</span><span class="p">:</span><span class="w"> </span><span class="nc">ContextReader</span><span class="p">[</span><span class="nc">ConsoleContext</span><span class="p">,</span><span class="w"> </span><span class="nc">String</span><span class="p">]</span><span class="w"> </span><span class="o">=</span>
+<span class="w">  </span><span class="n">contextPrintln</span><span class="p">(</span><span class="s">"Hello, what's your name?"</span><span class="p">)</span>
+<span class="w">    </span><span class="p">.</span><span class="n">bind</span><span class="p">(</span><span class="n">_</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">contextReadln</span><span class="p">())</span>
+<span class="w">    </span><span class="p">.</span><span class="n">bind</span><span class="p">(</span><span class="n">name</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">contextPrintln</span><span class="p">(</span><span class="s">s"Hello, </span><span class="si">$</span><span class="n">name</span><span class="s">"</span><span class="p">))</span>
+
+<span class="nd">@main</span><span class="w"> </span><span class="k">def</span><span class="w"> </span><span class="nf">hello</span><span class="p">():</span><span class="w"> </span><span class="nc">Unit</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">greetingProgram</span><span class="p">.</span><span class="n">runWith</span><span class="p">(</span><span class="nc">SystemConsole</span><span class="p">())</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">ConsoleProgramTest</span><span class="w"> </span><span class="k">extends</span><span class="w"> </span><span class="n">munit</span><span class="p">.</span><span class="nc">FunSuite</span><span class="p">:</span>
+<span class="w">  </span><span class="n">test</span><span class="p">(</span><span class="s">"greets the user by name"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="n">output</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">java</span><span class="p">.</span><span class="n">io</span><span class="p">.</span><span class="nc">ByteArrayOutputStream</span><span class="p">()</span>
+<span class="w">    </span><span class="nc">Console</span><span class="p">.</span><span class="n">withOut</span><span class="p">(</span><span class="n">output</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nc">Console</span><span class="p">.</span><span class="n">withIn</span><span class="p">(</span><span class="n">java</span><span class="p">.</span><span class="n">io</span><span class="p">.</span><span class="nc">StringReader</span><span class="p">(</span><span class="s">"Uberto\n"</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">greetingProgram</span><span class="p">.</span><span class="n">runWith</span><span class="p">(</span><span class="nc">SystemConsole</span><span class="p">())</span>
+<span class="w">      </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="n">assertEquals</span><span class="p">(</span><span class="n">output</span><span class="p">.</span><span class="n">toString</span><span class="p">.</span><span class="n">linesIterator</span><span class="p">.</span><span class="n">toList</span><span class="p">,</span><span class="w"> </span><span class="nc">List</span><span class="p">(</span><span class="s">"Hello, what's your name?"</span><span class="p">,</span><span class="w"> </span><span class="s">"Hello, Uberto"</span><span class="p">))</span>
+<span class="w">  </span><span class="p">}</span>
+</code></pre></div>
+</details>
+<h3 id="103-console">演習 10.3: Console モナドを用いた逆ポーランド記法計算機<a class="headerlink" href="#103-console" title="Permanent link">&para;</a></h3>
+<ul>
+<li>第 2 章の演習 2.3 で作った逆ポーランド記法の計算機を、入出力の管理に <code>ConsoleContext</code> を使う形で実装し直します。</li>
+<li>ボーナス：内部のループを再帰で書き、続けて新しい計算をするかをユーザに尋ねられるようにします。</li>
+</ul>
+<details>
+<summary>解答例</summary>
+<p>1 回分の計算を <code>ContextReader</code> で組み、続けるかどうかの答えで自分自身を呼び直します。再帰の呼び出しはラムダの中にあるので、実行するまで評価されません。演習 2.3 の <code>calc</code> を使います。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">calculatorProgram</span><span class="p">():</span><span class="w"> </span><span class="nc">ContextReader</span><span class="p">[</span><span class="nc">ConsoleContext</span><span class="p">,</span><span class="w"> </span><span class="nc">String</span><span class="p">]</span><span class="w"> </span><span class="o">=</span>
+<span class="w">  </span><span class="n">contextPrintln</span><span class="p">(</span><span class="s">"Enter an RPN expression:"</span><span class="p">)</span>
+<span class="w">    </span><span class="p">.</span><span class="n">bind</span><span class="p">(</span><span class="n">_</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">contextReadln</span><span class="p">())</span>
+<span class="w">    </span><span class="p">.</span><span class="n">bind</span><span class="p">(</span><span class="n">expression</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">contextPrintln</span><span class="p">(</span><span class="s">s"Result: </span><span class="si">${</span><span class="n">calc</span><span class="p">(</span><span class="n">expression</span><span class="p">)</span><span class="si">}</span><span class="s">"</span><span class="p">))</span>
+<span class="w">    </span><span class="p">.</span><span class="n">bind</span><span class="p">(</span><span class="n">_</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">contextPrintln</span><span class="p">(</span><span class="s">"Another calculation? (y/n)"</span><span class="p">))</span>
+<span class="w">    </span><span class="p">.</span><span class="n">bind</span><span class="p">(</span><span class="n">_</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">contextReadln</span><span class="p">())</span>
+<span class="w">    </span><span class="p">.</span><span class="n">bind</span><span class="p">(</span><span class="n">answer</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="n">answer</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s">"y"</span><span class="w"> </span><span class="k">then</span><span class="w"> </span><span class="n">calculatorProgram</span><span class="p">()</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="n">contextPrintln</span><span class="p">(</span><span class="s">"Bye"</span><span class="p">))</span>
+
+<span class="k">final</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">FakeConsole</span><span class="p">(</span><span class="n">inputs</span><span class="p">:</span><span class="w"> </span><span class="nc">List</span><span class="p">[</span><span class="nc">String</span><span class="p">])</span><span class="w"> </span><span class="k">extends</span><span class="w"> </span><span class="nc">ConsoleContext</span><span class="p">:</span>
+<span class="w">  </span><span class="k">private</span><span class="w"> </span><span class="kd">var</span><span class="w"> </span><span class="n">pending</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">inputs</span>
+<span class="w">  </span><span class="kd">var</span><span class="w"> </span><span class="n">printed</span><span class="p">:</span><span class="w"> </span><span class="nc">List</span><span class="p">[</span><span class="nc">String</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">Nil</span>
+
+<span class="w">  </span><span class="k">def</span><span class="w"> </span><span class="nf">printLine</span><span class="p">(</span><span class="n">msg</span><span class="p">:</span><span class="w"> </span><span class="nc">String</span><span class="p">):</span><span class="w"> </span><span class="nc">String</span><span class="w"> </span><span class="o">=</span>
+<span class="w">    </span><span class="n">printed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">printed</span><span class="w"> </span><span class="o">:+</span><span class="w"> </span><span class="n">msg</span>
+<span class="w">    </span><span class="n">msg</span>
+
+<span class="w">  </span><span class="k">def</span><span class="w"> </span><span class="nf">readLine</span><span class="p">():</span><span class="w"> </span><span class="nc">String</span><span class="w"> </span><span class="o">=</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="n">next</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">pending</span><span class="p">.</span><span class="n">head</span>
+<span class="w">    </span><span class="n">pending</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">pending</span><span class="p">.</span><span class="n">tail</span>
+<span class="w">    </span><span class="n">next</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">CalculatorProgramTest</span><span class="w"> </span><span class="k">extends</span><span class="w"> </span><span class="n">munit</span><span class="p">.</span><span class="nc">FunSuite</span><span class="p">:</span>
+<span class="w">  </span><span class="n">test</span><span class="p">(</span><span class="s">"runs calculations until the user stops"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="n">console</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">FakeConsole</span><span class="p">(</span><span class="nc">List</span><span class="p">(</span><span class="s">"4 5 +"</span><span class="p">,</span><span class="w"> </span><span class="s">"y"</span><span class="p">,</span><span class="w"> </span><span class="s">"6 2 /"</span><span class="p">,</span><span class="w"> </span><span class="s">"n"</span><span class="p">))</span>
+<span class="w">    </span><span class="n">calculatorProgram</span><span class="p">().</span><span class="n">runWith</span><span class="p">(</span><span class="n">console</span><span class="p">)</span>
+<span class="w">    </span><span class="n">assertEquals</span><span class="p">(</span><span class="n">console</span><span class="p">.</span><span class="n">printed</span><span class="p">.</span><span class="n">filter</span><span class="p">(</span><span class="n">_</span><span class="p">.</span><span class="n">startsWith</span><span class="p">(</span><span class="s">"Result"</span><span class="p">)),</span><span class="w"> </span><span class="nc">List</span><span class="p">(</span><span class="s">"Result: 9.0"</span><span class="p">,</span><span class="w"> </span><span class="s">"Result: 3.0"</span><span class="p">))</span>
+<span class="w">    </span><span class="n">assertEquals</span><span class="p">(</span><span class="n">console</span><span class="p">.</span><span class="n">printed</span><span class="p">.</span><span class="n">last</span><span class="p">,</span><span class="w"> </span><span class="s">"Bye"</span><span class="p">)</span>
+<span class="w">  </span><span class="p">}</span>
+</code></pre></div>
+</details>
+<h2 id="_10">この章で書いたコード<a class="headerlink" href="#_10" title="Permanent link">&para;</a></h2>
 <ul>
 <li><code>apps/scala/zettai/src/main/scala/zettai/application/Process.scala</code></li>
 <li><code>apps/scala/zettai/src/test/scala/zettai/application/ProcessSuite.scala</code></li>
 <li><code>apps/scala/zettai/src/test/scala/zettai/adapter/postgres/QueryOnDatabaseSuite.scala</code></li>
 </ul>
-<h2 id="_10">参照<a class="headerlink" href="#_10" title="Permanent link">&para;</a></h2>
+<h2 id="_11">参照<a class="headerlink" href="#_11" title="Permanent link">&para;</a></h2>
 <ul>
 <li><a href="https://typelevel.org/cats/datatypes/kleisli.html">Cats の Kleisli</a></li>
 <li><a href="https://typelevel.org/cats-effect/docs/core/io-local">Cats Effect の IOLocal</a></li>

@@ -10970,6 +10970,67 @@
   <a href="#_15" class="md-nav__link">
     <span class="md-ellipsis">
       
+        演習問題
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="演習問題">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#51" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 5.1: 再帰
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#52" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 5.2: 畳み込み
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#53" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 5.3: ユニオン型
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#54" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 5.4: モノイド
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_16" class="md-nav__link">
+    <span class="md-ellipsis">
+      
         この章で書いたコード
       
     </span>
@@ -10978,7 +11039,7 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#_16" class="md-nav__link">
+  <a href="#_17" class="md-nav__link">
     <span class="md-ellipsis">
       
         参照
@@ -13883,13 +13944,171 @@ Shrunk<span class="w"> </span><span class="m">6</span><span class="w"> </span>ti
 </tr>
 </tbody>
 </table>
-<h2 id="_15">この章で書いたコード<a class="headerlink" href="#_15" title="Permanent link">&para;</a></h2>
+<h2 id="_15">演習問題<a class="headerlink" href="#_15" title="Permanent link">&para;</a></h2>
+<p>書籍『Kotlinによる関数型プログラミング入門』5.7 節の演習問題です。再帰・畳み込み・ユニオン型・モノイドを 1 つずつ扱います。</p>
+<ul>
+<li>問題文は書籍の要約です。書籍のシグネチャとテストコードは Kotlin で書かれているので、TypeScript（Effect と vitest）に置き換えて載せています（<code>TODO</code> の例外を投げている箇所が演習で書く部分です）</li>
+<li>開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります（Kotlin）</li>
+<li>「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です</li>
+<li>各演習の末尾の「解答例」は折りたたんであり、クリックすると開きます。まず自分で解いてから開いてください</li>
+</ul>
+<h3 id="51">演習 5.1: 再帰<a class="headerlink" href="#51" title="Permanent link">&para;</a></h3>
+<ul>
+<li>コラッツ予想の数列を、再帰で生成します。</li>
+<li>1 より大きい正の整数 n から始めます。</li>
+<li>n が偶数なら 2 で割り、奇数なら 3 倍して 1 を足します。これを繰り返します。</li>
+<li>予想では、どの数から始めても最終的に 1 に到達します（例：<code>6 -&gt; 3 -&gt; 10 -&gt; 5 -&gt; 16 -&gt; 8 -&gt; 4 -&gt; 2 -&gt; 1</code>）。</li>
+<li>次の <code>TODO</code> を実装してください。書籍は Kotlin の <code>tailrec</code> で末尾再帰を最適化させますが、JavaScript の実行環境（V8）は末尾呼び出しを最適化しません。大きな数で試すときはスタックの深さに注意してください。</li>
+</ul>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code><span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">collatz</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">n</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="nx">ReadonlyArray</span><span class="o">&lt;</span><span class="kt">number</span><span class="o">&gt;</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">collatzR</span><span class="p">([],</span><span class="w"> </span><span class="nx">n</span><span class="p">)</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">collatzR</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">acc</span><span class="o">:</span><span class="w"> </span><span class="kt">ReadonlyArray</span><span class="o">&lt;</span><span class="kt">number</span><span class="o">&gt;</span><span class="p">,</span><span class="w"> </span><span class="nx">x</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="nx">ReadonlyArray</span><span class="o">&lt;</span><span class="kt">number</span><span class="o">&gt;</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">throw</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="ne">Error</span><span class="p">(</span><span class="s2">"TODO"</span><span class="p">)</span>
+<span class="p">}</span>
+</code></pre></div>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code><span class="nx">expect</span><span class="p">(</span><span class="nx">collatz</span><span class="p">(</span><span class="mf">13</span><span class="p">)).</span><span class="nx">toEqual</span><span class="p">([</span><span class="mf">13</span><span class="p">,</span><span class="w"> </span><span class="mf">40</span><span class="p">,</span><span class="w"> </span><span class="mf">20</span><span class="p">,</span><span class="w"> </span><span class="mf">10</span><span class="p">,</span><span class="w"> </span><span class="mf">5</span><span class="p">,</span><span class="w"> </span><span class="mf">16</span><span class="p">,</span><span class="w"> </span><span class="mf">8</span><span class="p">,</span><span class="w"> </span><span class="mf">4</span><span class="p">,</span><span class="w"> </span><span class="mf">2</span><span class="p">,</span><span class="w"> </span><span class="mf">1</span><span class="p">])</span>
+<span class="nx">expect</span><span class="p">(</span><span class="nx">collatz</span><span class="p">(</span><span class="mf">8</span><span class="p">)).</span><span class="nx">toEqual</span><span class="p">([</span><span class="mf">8</span><span class="p">,</span><span class="w"> </span><span class="mf">4</span><span class="p">,</span><span class="w"> </span><span class="mf">2</span><span class="p">,</span><span class="w"> </span><span class="mf">1</span><span class="p">])</span>
+</code></pre></div>
+<details>
+<summary>解答例</summary>
+<p>今の値を積み、1 に着いたら止めます。JavaScript の実行環境は末尾呼び出しを最適化しないことが多いので、とても長い数列ではループに書き換えます。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="nx">collatzR</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">acc</span><span class="o">:</span><span class="w"> </span><span class="kt">ReadonlyArray</span><span class="o">&lt;</span><span class="kt">number</span><span class="o">&gt;</span><span class="p">,</span><span class="w"> </span><span class="nx">x</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="nx">ReadonlyArray</span><span class="o">&lt;</span><span class="kt">number</span><span class="o">&gt;</span><span class="w"> </span><span class="p">=&gt;</span>
+<span class="w">  </span><span class="nx">x</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="mf">1</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="p">[...</span><span class="nx">acc</span><span class="p">,</span><span class="w"> </span><span class="mf">1</span><span class="p">]</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="nx">collatzR</span><span class="p">([...</span><span class="nx">acc</span><span class="p">,</span><span class="w"> </span><span class="nx">x</span><span class="p">],</span><span class="w"> </span><span class="nx">x</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="mf">2</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="mf">0</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="nx">x</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="nx">2</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="kt">x</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">3</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mf">1</span><span class="p">)</span>
+</code></pre></div>
+</details>
+<h3 id="52">演習 5.2: 畳み込み<a class="headerlink" href="#52" title="Permanent link">&para;</a></h3>
+<ul>
+<li><code>fold</code> を使い、エレベータの移動方向のイベントのリストから現在の階を計算します。</li>
+</ul>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code><span class="kd">interface</span><span class="w"> </span><span class="nx">Elevator</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">readonly</span><span class="w"> </span><span class="nx">floor</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span>
+<span class="p">}</span>
+
+<span class="kr">type</span><span class="w"> </span><span class="nx">Direction</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"Up"</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="s2">"Down"</span>
+</code></pre></div>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="nx">values</span><span class="o">:</span><span class="w"> </span><span class="kt">ReadonlyArray</span><span class="o">&lt;</span><span class="nx">Direction</span><span class="o">&gt;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"Up"</span><span class="p">,</span><span class="w"> </span><span class="s2">"Up"</span><span class="p">,</span><span class="w"> </span><span class="s2">"Down"</span><span class="p">,</span><span class="w"> </span><span class="s2">"Up"</span><span class="p">,</span><span class="w"> </span><span class="s2">"Down"</span><span class="p">,</span><span class="w"> </span><span class="s2">"Down"</span><span class="p">,</span><span class="w"> </span><span class="s2">"Up"</span><span class="p">,</span><span class="w"> </span><span class="s2">"Up"</span><span class="p">,</span><span class="w"> </span><span class="s2">"Up"</span><span class="p">,</span><span class="w"> </span><span class="s2">"Down"</span><span class="p">]</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">tot</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">values</span><span class="p">.</span><span class="nx">reduce</span><span class="o">&lt;</span><span class="nx">Elevator</span><span class="o">&gt;</span><span class="p">((</span><span class="nx">elevator</span><span class="p">,</span><span class="w"> </span><span class="nx">direction</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">throw</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="ne">Error</span><span class="p">(</span><span class="s2">"TODO: implement this"</span><span class="p">)</span>
+<span class="p">},</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">floor</span><span class="o">:</span><span class="w"> </span><span class="kt">0</span><span class="w"> </span><span class="p">})</span>
+<span class="nx">expect</span><span class="p">(</span><span class="nx">tot</span><span class="p">).</span><span class="nx">toEqual</span><span class="p">({</span><span class="w"> </span><span class="nx">floor</span><span class="o">:</span><span class="w"> </span><span class="kt">2</span><span class="w"> </span><span class="p">})</span>
+</code></pre></div>
+<details>
+<summary>解答例</summary>
+<p>方向ごとに階を 1 つ増減した新しい <code>Elevator</code> を返します。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="nx">tot</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">values</span><span class="p">.</span><span class="nx">reduce</span><span class="o">&lt;</span><span class="nx">Elevator</span><span class="o">&gt;</span><span class="p">(</span>
+<span class="w">  </span><span class="p">(</span><span class="nx">elevator</span><span class="p">,</span><span class="w"> </span><span class="nx">direction</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">floor</span><span class="o">:</span><span class="w"> </span><span class="kt">direction</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s2">"Up"</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="nx">elevator</span><span class="p">.</span><span class="nx">floor</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nx">1</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="kt">elevator.floor</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mf">1</span><span class="w"> </span><span class="p">}),</span>
+<span class="w">  </span><span class="p">{</span><span class="w"> </span><span class="nx">floor</span><span class="o">:</span><span class="w"> </span><span class="kt">0</span><span class="w"> </span><span class="p">}</span>
+<span class="p">)</span>
+</code></pre></div>
+</details>
+<h3 id="53">演習 5.3: ユニオン型<a class="headerlink" href="#53" title="Permanent link">&para;</a></h3>
+<ul>
+<li>判別可能 union の各ケースを状態として使い（書籍は Kotlin のシールドクラス）、JSON 文字列から不要なスペースを取り除きます。</li>
+<li>引用符の内側のスペースは残し、それ以外のスペースはすべて取り除きます。</li>
+</ul>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code><span class="kr">type</span><span class="w"> </span><span class="nx">JsonCompactor</span><span class="w"> </span><span class="o">=</span>
+<span class="w">  </span><span class="o">|</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">readonly</span><span class="w"> </span><span class="nx">_tag</span><span class="o">:</span><span class="w"> </span><span class="s2">"InQuotes"</span><span class="p">;</span><span class="w"> </span><span class="k">readonly</span><span class="w"> </span><span class="nx">jsonCompacted</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="p">}</span>
+<span class="w">  </span><span class="o">|</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">readonly</span><span class="w"> </span><span class="nx">_tag</span><span class="o">:</span><span class="w"> </span><span class="s2">"OutQuotes"</span><span class="p">;</span><span class="w"> </span><span class="k">readonly</span><span class="w"> </span><span class="nx">jsonCompacted</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="p">}</span>
+<span class="w">  </span><span class="o">|</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">readonly</span><span class="w"> </span><span class="nx">_tag</span><span class="o">:</span><span class="w"> </span><span class="s2">"Escaped"</span><span class="p">;</span><span class="w"> </span><span class="k">readonly</span><span class="w"> </span><span class="nx">jsonCompacted</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="p">}</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">compact</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">state</span><span class="o">:</span><span class="w"> </span><span class="kt">JsonCompactor</span><span class="p">,</span><span class="w"> </span><span class="nx">c</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="nx">JsonCompactor</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">switch</span><span class="w"> </span><span class="p">(</span><span class="nx">state</span><span class="p">.</span><span class="nx">_tag</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">case</span><span class="w"> </span><span class="s2">"InQuotes"</span><span class="o">:</span>
+<span class="w">      </span><span class="k">throw</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="ne">Error</span><span class="p">(</span><span class="s2">"TODO"</span><span class="p">)</span>
+<span class="w">    </span><span class="k">case</span><span class="w"> </span><span class="s2">"OutQuotes"</span><span class="o">:</span>
+<span class="w">      </span><span class="k">throw</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="ne">Error</span><span class="p">(</span><span class="s2">"TODO"</span><span class="p">)</span>
+<span class="w">    </span><span class="k">case</span><span class="w"> </span><span class="s2">"Escaped"</span><span class="o">:</span>
+<span class="w">      </span><span class="k">throw</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="ne">Error</span><span class="p">(</span><span class="s2">"TODO"</span><span class="p">)</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="nx">jsonText</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="sb">`{ "my greetings" : "hello world! \\"How are you?\\"" }`</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">expected</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="sb">`{"my greetings":"hello world! \\"How are you?\\""}`</span>
+<span class="nx">expect</span><span class="p">(</span><span class="nx">compactJson</span><span class="p">(</span><span class="nx">jsonText</span><span class="p">)).</span><span class="nx">toBe</span><span class="p">(</span><span class="nx">expected</span><span class="p">)</span>
+</code></pre></div>
+<details>
+<summary>解答例</summary>
+<p>引用符の外ではスペースを捨て、内側ではそのまま残します。バックスラッシュの次の 1 文字は、引用符でも文字列の終わりと見なしません。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code><span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">compact</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">state</span><span class="o">:</span><span class="w"> </span><span class="kt">JsonCompactor</span><span class="p">,</span><span class="w"> </span><span class="nx">c</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="nx">JsonCompactor</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">state</span><span class="p">.</span><span class="nx">jsonCompacted</span>
+<span class="w">  </span><span class="k">switch</span><span class="w"> </span><span class="p">(</span><span class="nx">state</span><span class="p">.</span><span class="nx">_tag</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">case</span><span class="w"> </span><span class="s2">"InQuotes"</span><span class="o">:</span>
+<span class="w">      </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">c</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s2">"\\"</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">_tag</span><span class="o">:</span><span class="w"> </span><span class="s2">"Escaped"</span><span class="p">,</span><span class="w"> </span><span class="nx">jsonCompacted</span><span class="o">:</span><span class="w"> </span><span class="kt">s</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nx">c</span><span class="w"> </span><span class="p">}</span>
+<span class="w">      </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">c</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s1">'"'</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">_tag</span><span class="o">:</span><span class="w"> </span><span class="s2">"OutQuotes"</span><span class="p">,</span><span class="w"> </span><span class="nx">jsonCompacted</span><span class="o">:</span><span class="w"> </span><span class="kt">s</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nx">c</span><span class="w"> </span><span class="p">}</span>
+<span class="w">      </span><span class="k">return</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">_tag</span><span class="o">:</span><span class="w"> </span><span class="s2">"InQuotes"</span><span class="p">,</span><span class="w"> </span><span class="nx">jsonCompacted</span><span class="o">:</span><span class="w"> </span><span class="kt">s</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nx">c</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="k">case</span><span class="w"> </span><span class="s2">"OutQuotes"</span><span class="o">:</span>
+<span class="w">      </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="sr">/\s/</span><span class="p">.</span><span class="nx">test</span><span class="p">(</span><span class="nx">c</span><span class="p">))</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="nx">state</span>
+<span class="w">      </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">c</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s1">'"'</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">_tag</span><span class="o">:</span><span class="w"> </span><span class="s2">"InQuotes"</span><span class="p">,</span><span class="w"> </span><span class="nx">jsonCompacted</span><span class="o">:</span><span class="w"> </span><span class="kt">s</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nx">c</span><span class="w"> </span><span class="p">}</span>
+<span class="w">      </span><span class="k">return</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">_tag</span><span class="o">:</span><span class="w"> </span><span class="s2">"OutQuotes"</span><span class="p">,</span><span class="w"> </span><span class="nx">jsonCompacted</span><span class="o">:</span><span class="w"> </span><span class="kt">s</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nx">c</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="k">case</span><span class="w"> </span><span class="s2">"Escaped"</span><span class="o">:</span>
+<span class="w">      </span><span class="k">return</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">_tag</span><span class="o">:</span><span class="w"> </span><span class="s2">"InQuotes"</span><span class="p">,</span><span class="w"> </span><span class="nx">jsonCompacted</span><span class="o">:</span><span class="w"> </span><span class="kt">s</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nx">c</span><span class="w"> </span><span class="p">}</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">compactJson</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">json</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="p">=&gt;</span>
+<span class="w">  </span><span class="p">[...</span><span class="nx">json</span><span class="p">].</span><span class="nx">reduce</span><span class="o">&lt;</span><span class="nx">JsonCompactor</span><span class="o">&gt;</span><span class="p">(</span><span class="nx">compact</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">_tag</span><span class="o">:</span><span class="w"> </span><span class="s2">"OutQuotes"</span><span class="p">,</span><span class="w"> </span><span class="nx">jsonCompacted</span><span class="o">:</span><span class="w"> </span><span class="s2">""</span><span class="w"> </span><span class="p">}).</span><span class="nx">jsonCompacted</span>
+</code></pre></div>
+</details>
+<h3 id="54">演習 5.4: モノイド<a class="headerlink" href="#54" title="Permanent link">&para;</a></h3>
+<ul>
+<li>ジェネリックな型 <code>Monoid&lt;T&gt;</code> を作ります。単位元と結合用の関数を持ち、関数 <code>fold</code> で <code>T</code> の配列を畳み込めるようにします。</li>
+<li>次のテストを通してください。</li>
+</ul>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code><span class="kd">interface</span><span class="w"> </span><span class="nx">Monoid</span><span class="o">&lt;</span><span class="nx">T</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">readonly</span><span class="w"> </span><span class="nx">zero</span><span class="o">:</span><span class="w"> </span><span class="kt">T</span>
+<span class="w">  </span><span class="k">readonly</span><span class="w"> </span><span class="nx">combination</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">a</span><span class="o">:</span><span class="w"> </span><span class="kt">T</span><span class="p">,</span><span class="w"> </span><span class="nx">b</span><span class="o">:</span><span class="w"> </span><span class="kt">T</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">T</span>
+<span class="p">}</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">fold</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">&lt;</span><span class="nx">T</span><span class="o">&gt;</span><span class="p">(</span><span class="nx">monoid</span><span class="o">:</span><span class="w"> </span><span class="kt">Monoid</span><span class="o">&lt;</span><span class="nx">T</span><span class="o">&gt;</span><span class="p">,</span><span class="w"> </span><span class="nx">list</span><span class="o">:</span><span class="w"> </span><span class="kt">ReadonlyArray</span><span class="o">&lt;</span><span class="nx">T</span><span class="o">&gt;</span><span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="nx">T</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">throw</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="ne">Error</span><span class="p">(</span><span class="s2">"TODO"</span><span class="p">)</span>
+<span class="p">}</span>
+
+<span class="nx">expect</span><span class="p">(</span><span class="nx">fold</span><span class="p">({</span><span class="w"> </span><span class="nx">zero</span><span class="o">:</span><span class="w"> </span><span class="kt">0</span><span class="p">,</span><span class="w"> </span><span class="nx">combination</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">a</span><span class="p">,</span><span class="w"> </span><span class="nx">b</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">a</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nx">b</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="p">[</span><span class="mf">1</span><span class="p">,</span><span class="w"> </span><span class="mf">2</span><span class="p">,</span><span class="w"> </span><span class="mf">3</span><span class="p">,</span><span class="w"> </span><span class="mf">4</span><span class="p">,</span><span class="w"> </span><span class="mf">10</span><span class="p">])).</span><span class="nx">toBe</span><span class="p">(</span><span class="mf">20</span><span class="p">)</span>
+<span class="nx">expect</span><span class="p">(</span><span class="nx">fold</span><span class="p">({</span><span class="w"> </span><span class="nx">zero</span><span class="o">:</span><span class="w"> </span><span class="s2">""</span><span class="p">,</span><span class="w"> </span><span class="nx">combination</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">a</span><span class="p">,</span><span class="w"> </span><span class="nx">b</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">a</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nx">b</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="p">[</span><span class="s2">"My"</span><span class="p">,</span><span class="w"> </span><span class="s2">"Fair"</span><span class="p">,</span><span class="w"> </span><span class="s2">"Lady"</span><span class="p">])).</span><span class="nx">toBe</span><span class="p">(</span>
+<span class="w">  </span><span class="s2">"MyFairLady"</span>
+<span class="p">)</span>
+
+<span class="kd">interface</span><span class="w"> </span><span class="nx">Money</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">readonly</span><span class="w"> </span><span class="nx">amount</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span>
+<span class="p">}</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">zeroMoney</span><span class="o">:</span><span class="w"> </span><span class="kt">Money</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">amount</span><span class="o">:</span><span class="w"> </span><span class="kt">0.0</span><span class="w"> </span><span class="p">}</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">sumMoney</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">a</span><span class="o">:</span><span class="w"> </span><span class="kt">Money</span><span class="p">,</span><span class="w"> </span><span class="nx">b</span><span class="o">:</span><span class="w"> </span><span class="kt">Money</span><span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="nx">Money</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">amount</span><span class="o">:</span><span class="w"> </span><span class="kt">a.amount</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nx">b</span><span class="p">.</span><span class="nx">amount</span><span class="w"> </span><span class="p">})</span>
+<span class="nx">expect</span><span class="p">(</span>
+<span class="w">  </span><span class="nx">fold</span><span class="p">({</span><span class="w"> </span><span class="nx">zero</span><span class="o">:</span><span class="w"> </span><span class="kt">zeroMoney</span><span class="p">,</span><span class="w"> </span><span class="nx">combination</span><span class="o">:</span><span class="w"> </span><span class="kt">sumMoney</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="nx">amount</span><span class="o">:</span><span class="w"> </span><span class="kt">2.1</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">amount</span><span class="o">:</span><span class="w"> </span><span class="kt">3.9</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">amount</span><span class="o">:</span><span class="w"> </span><span class="kt">4.0</span><span class="w"> </span><span class="p">}])</span>
+<span class="p">).</span><span class="nx">toEqual</span><span class="p">({</span><span class="w"> </span><span class="nx">amount</span><span class="o">:</span><span class="w"> </span><span class="kt">10.0</span><span class="w"> </span><span class="p">})</span>
+</code></pre></div>
+<p>※ 書籍の Kotlin コードは <code>with</code> で <code>Monoid</code> を文脈に置き、リストの <code>fold()</code> を呼んでいます。書籍のコードでは、2 つ目の <code>with</code> ブロックの閉じ括弧が 1 つ多く見えます。</p>
+<details>
+<summary>解答例</summary>
+<p>単位元から始めて、結合の関数で畳み込みます。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code><span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">fold</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">&lt;</span><span class="nx">T</span><span class="o">&gt;</span><span class="p">(</span><span class="nx">monoid</span><span class="o">:</span><span class="w"> </span><span class="kt">Monoid</span><span class="o">&lt;</span><span class="nx">T</span><span class="o">&gt;</span><span class="p">,</span><span class="w"> </span><span class="nx">list</span><span class="o">:</span><span class="w"> </span><span class="kt">ReadonlyArray</span><span class="o">&lt;</span><span class="nx">T</span><span class="o">&gt;</span><span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="nx">T</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">list</span><span class="p">.</span><span class="nx">reduce</span><span class="p">(</span><span class="nx">monoid</span><span class="p">.</span><span class="nx">combination</span><span class="p">,</span><span class="w"> </span><span class="nx">monoid</span><span class="p">.</span><span class="nx">zero</span><span class="p">)</span>
+</code></pre></div>
+</details>
+<h2 id="_16">この章で書いたコード<a class="headerlink" href="#_16" title="Permanent link">&para;</a></h2>
 <ul>
 <li><code>apps/typescript-fp/zettai/zettai-step3-events/src/domain/</code>（<code>events.ts</code>、<code>state.ts</code>、<code>replay.ts</code>、<code>transition.ts</code>、<code>find-todo-list.ts</code>）</li>
 <li><code>apps/typescript-fp/zettai/zettai-step3-events/src/application/sample-history.ts</code></li>
 <li><code>apps/typescript-fp/zettai/zettai-step3-events/test/</code>（<code>state.test.ts</code>、<code>replay.test.ts</code>、<code>transition.test.ts</code>、<code>support/arbitraries.ts</code>、<code>support/history.ts</code>、<code>acceptance/</code>）</li>
 </ul>
-<h2 id="_16">参照<a class="headerlink" href="#_16" title="Permanent link">&para;</a></h2>
+<h2 id="_17">参照<a class="headerlink" href="#_17" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Uberto Barbini『From Objects to Functions』第 5 章。章の題材と順序、イベントの畳み込みからモノイドを見出す考え方は本書に拠っています。本連載のコードはすべて書き起こした自作実装です</li>
 <li><a href="https://fast-check.dev/">fast-check の公式ドキュメント</a></li>

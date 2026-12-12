@@ -8725,6 +8725,67 @@
   <a href="#_10" class="md-nav__link">
     <span class="md-ellipsis">
       
+        演習問題
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="演習問題">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#41-discardunless" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 4.1: 関数 discardUnless
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#42-null" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 4.2: null 許容型を返す関数のチェーン呼び出し
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#43" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 4.3: カリー化
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#44" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 4.4: 呼び出し可能なクラス
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_11" class="md-nav__link">
+    <span class="md-ellipsis">
+      
         この章で書いたコード
       
     </span>
@@ -8733,7 +8794,7 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#_11" class="md-nav__link">
+  <a href="#_12" class="md-nav__link">
     <span class="md-ellipsis">
       
         参照
@@ -13638,8 +13699,204 @@
 <li>型の無い言語でのデバッグを減らすのは、デバッグの道具ではなく<strong>契約をどこかに書くこと</strong>です</li>
 </ul>
 <p>次の章では、状態を書き換えるのをやめます。「今どうなっているか」を保存する代わりに、「何が起きたか」を保存します。起きたことの並びを畳み込むと、今の状態が出てきます。そしてその畳み込みの中に、<strong>モノイド</strong>という構造が見つかります。</p>
+<h2 id="_10">演習問題<a class="headerlink" href="#_10" title="Permanent link">&para;</a></h2>
+<p>書籍『Kotlinによる関数型プログラミング入門』4.6 節の演習問題です。テーマは null 許容型と部分適用です。</p>
+<ul>
+<li>問題文は書籍の要約です。書籍のシグネチャとテストコードは Kotlin で書かれているので、なでしこ3 に置き換えて載せています（「ここを実装する」の箇所が演習で書く部分です）</li>
+<li>型が無いので、Kotlin の型やクラスは辞書と関数値で表し、テストは本編と同じ自作の <code>検証</code> で書いています。配列や辞書を比べるときは <code>比較用文字列</code>（JSON にして比べる）を使います</li>
+<li>開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります（Kotlin）</li>
+<li>「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です</li>
+<li>各演習の末尾の「解答例」は折りたたんであり、クリックすると開きます。まず自分で解いてから開いてください</li>
+</ul>
+<h3 id="41-discardunless">演習 4.1: 関数 discardUnless<a class="headerlink" href="#41-discardunless" title="Permanent link">&para;</a></h3>
+<ul>
+<li>述語（predicate）が真のときは値をそのまま返し、偽のときは <code>空</code> を返す、汎用の高階関数 <code>条件外破棄</code>（書籍の <code>discardUnless</code>）を作ります。</li>
+<li>述語は、引数を 1 つ取り真偽を返す関数です。書籍は Kotlin の null と拡張関数で書いています。本編第 4 章と同じく、無いことは <code>空</code> で表します。</li>
+</ul>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code>●(値と条件Fで)条件外破棄
+    # 条件F(値) が真なら値を、偽なら空を返す。
+    # ここを実装する
+    空で戻る
+ここまで
+</code></pre></div>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code>進行中={"説明":"doing something","状態":"InProgress"}
+停止中={"説明":"must do something","状態":"Blocked"}
+進行中判定=関数(項目)
+    (項目["状態"]=「InProgress」)で戻る
+ここまで
+「進行中なら残る」と(条件外破棄(進行中,進行中判定))と進行中で検証
+「停止中なら空」と(条件外破棄(停止中,進行中判定))と空で検証
+</code></pre></div>
+<p>※ 書籍の本文には「true の場合に null を返す」とありますが、テストでは条件が true のとき元の値を返しています。ここではテストの振る舞いに合わせて要約しました。</p>
+<details>
+<summary>解答例</summary>
+<p>条件の関数を呼び、真なら値を、偽なら <code>空</code> を返します。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code>●(値と条件Fで)条件外破棄
+    もし、条件F(値)ならば
+        値で戻る
+    ここまで
+    空で戻る
+ここまで
+</code></pre></div>
+</details>
+<h3 id="42-null">演習 4.2: null 許容型を返す関数のチェーン呼び出し<a class="headerlink" href="#42-null" title="Permanent link">&para;</a></h3>
+<ul>
+<li><code>空</code> を返しうる関数をつなぐ <code>空判定付合成</code>（書籍の <code>andUnlessNull</code>）を実装します。途中の関数が <code>空</code> を返したら、後続の関数は呼ばずに <code>空</code> を返します。</li>
+</ul>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code>●(FとGで)空判定付合成
+    # F が空を返したら G を呼ばずに空を返す。それ以外は F の結果を G に渡す。
+    # ここを実装する
+    空で戻る
+ここまで
+
+●(リクエストの)リスト取得
+    処理F=空判定付合成({関数}リストデータ抽出,{関数}リスト内容取得)
+    処理F=空判定付合成(処理F,{関数}HTML描画)
+    処理F=空判定付合成(処理F,{関数}応答作成)
+    応答=処理F(リクエスト)
+    もし、応答=空ならば
+        {"状態":404,"本文":"Not found"}で戻る
+    ここまで
+    応答で戻る
+ここまで
+</code></pre></div>
+<details>
+<summary>解答例</summary>
+<p><code>F</code> の結果を確かめ、<code>空</code> ならそこで止めます。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code>●(FとGで)空判定付合成
+    合成F=関数(X)
+        中間=F(X)
+        もし、中間=空ならば
+            空で戻る
+        ここまで
+        G(中間)で戻る
+    ここまで
+    合成Fで戻る
+ここまで
+
+半分F=関数(X)
+    もし、(X%2)≠0ならば
+        空で戻る
+    ここまで
+    X/2で戻る
+ここまで
+足す1F=関数(X)
+    X+1で戻る
+ここまで
+処理F=空判定付合成(半分F,足す1F)
+「偶数は半分にして 1 を足す」と(処理F(10))と6で検証
+「奇数は後続を呼ばずに空」と(処理F(3))と空で検証
+</code></pre></div>
+</details>
+<h3 id="43">演習 4.3: カリー化<a class="headerlink" href="#43" title="Permanent link">&para;</a></h3>
+<ul>
+<li>2 引数の関数を「1 引数の関数を返す 1 引数の関数」に分ける <code>カリー化</code>（書籍の <code>curry</code>）を実装します。</li>
+</ul>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code>●(AとBの)和
+    A+Bで戻る
+ここまで
+
+●(SとTの)空白連結
+    「{S} {T}」で戻る
+ここまで
+</code></pre></div>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code>●(Fの)カリー化
+    # 2 引数の関数 F から、A を受け取って「B を受け取って F(A,B) を返す関数」を返す関数を作る。
+    # ここを実装する
+    空で戻る
+ここまで
+
+カリー化和F={関数}和のカリー化
+足す3F=カリー化和F(3)
+「3 を足す」と(足す3F(4))と7で検証
+カリー化連結F={関数}空白連結のカリー化
+星付けF=カリー化連結F(「*」)
+「* を前に付ける」と(星付けF(「abc」))と「* abc」で検証
+</code></pre></div>
+<ul>
+<li>続いて、引数を順に適用する操作を作ります。書籍は中置関数 <code>+++</code> で <code>curriedSum +++ 4 +++ 5</code> と書きます。なでしこ3 では演算子を定義できないので、関数 <code>引数適用</code> にします。</li>
+</ul>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code>●(FとAで)引数適用
+    # F に A を適用した結果を返す。
+    # ここを実装する
+    空で戻る
+ここまで
+</code></pre></div>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code>「head と tail を順に渡す」と(引数適用(引数適用(カリー化連結F,「head」),「tail」))と「head tail」で検証
+「4 と 5 を順に渡す」と(引数適用(引数適用(カリー化和F,4),5))と9で検証
+</code></pre></div>
+<ul>
+<li>同じ考え方で、3・4・5 引数の <code>カリー化</code> も定義できます。</li>
+</ul>
+<details>
+<summary>解答例</summary>
+<p>1 つ目の引数を閉じ込めた関数を返し、その関数が 2 つ目の引数を受け取ったときに <code>F</code> を呼びます。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code>●(Fの)カリー化
+    外F=関数(A)
+        内F=関数(B)
+            F(A,B)で戻る
+        ここまで
+        内Fで戻る
+    ここまで
+    外Fで戻る
+ここまで
+
+●(FとAで)引数適用
+    F(A)で戻る
+ここまで
+</code></pre></div>
+</details>
+<h3 id="44">演習 4.4: 呼び出し可能なクラス<a class="headerlink" href="#44" title="Permanent link">&para;</a></h3>
+<ul>
+<li>書籍は、部分適用の慣用的な書き方として Kotlin の呼び出し可能なクラスを使います。なでしこ3 にクラスはないので、テンプレートを閉じ込めた関数を返す関数で表します。</li>
+<li>受信者のファーストネームでパーソナライズした E メール本文を作る <code>メールテンプレート作成</code>（書籍の <code>EmailTemplate</code>）を完成させます。<code>テンプレート文</code> をテンプレートにして、返した関数に渡された人物の情報から本文を作ります。演習 3.4 のテンプレートエンジンを使って構いません。</li>
+<li>異なる人物に対してテンプレートが正しく適用されることを確かめるテストを書きます。</li>
+</ul>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code>●(テンプレート文の)メールテンプレート作成
+    # 人物の辞書（{"名":…,"姓":…}）を受け取り、本文を返す関数を返す。
+    # ここを実装する
+    空で戻る
+ここまで
+</code></pre></div>
+<p>※ 書籍の Kotlin コードは、写真では <code>}</code> の位置が斜めに写っていて読み取りにくい箇所でした。また <code>invoke</code> に <code>override</code> が付いておらず、そのままではコンパイルできません。</p>
+<details>
+<summary>解答例</summary>
+<p>テンプレート文を閉じ込めた関数を返します。人物を受け取ると、演習 3.4 のテンプレートエンジンで本文を作ります。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code>●(テンプレート文の)メールテンプレート作成
+    本文F=関数(人物)
+        データ=[タグ(「name」,人物["名"]),タグ(「surname」,人物["姓"])]
+        テンプレート描画(テンプレート文,データ)で戻る
+    ここまで
+    本文Fで戻る
+ここまで
+
+案内F=『Dear {name}, we have news for you.』のメールテンプレート作成
+「Ada 宛て」と(案内F({"名":"Ada","姓":"Lovelace"}))と『Dear Ada, we have news for you.』で検証
+「Alan 宛て」と(案内F({"名":"Alan","姓":"Turing"}))と『Dear Alan, we have news for you.』で検証
+</code></pre></div>
+</details>
 <hr />
-<h2 id="_10">この章で書いたコード<a class="headerlink" href="#_10" title="Permanent link">&para;</a></h2>
+<h2 id="_11">この章で書いたコード<a class="headerlink" href="#_11" title="Permanent link">&para;</a></h2>
 <ul>
 <li>実装: <code>apps/nadesiko/zettai/src/step2/domain.nako3</code>、<code>apps/nadesiko/zettai/src/step2/web.nako3</code></li>
 <li>テスト: <code>apps/nadesiko/zettai/test/step2/domain_test.nako3</code>、<code>apps/nadesiko/zettai/test/step2/hub_test.nako3</code></li>
@@ -13650,7 +13907,7 @@
 <li>つまずきの説明のために、わざと壊したコード</li>
 <li>比較のために引いた Kotlin のコード</li>
 </ul>
-<h2 id="_11">参照<a class="headerlink" href="#_11" title="Permanent link">&para;</a></h2>
+<h2 id="_12">参照<a class="headerlink" href="#_12" title="Permanent link">&para;</a></h2>
 <p>Uberto Barbini『From Objects to Functions』第 4 章。題材と章構成をこの本に拠っています。本連載のコードはすべて書き起こした自作実装で、原著のコードを転載したものではありません。</p>
 <ul>
 <li><a href="../">Zettai — なでしこ3 版</a> / <a href="../chapter03/">第 3 章</a> / <a href="../../kotlin/chapter04/">Kotlin 版の第 4 章</a></li>

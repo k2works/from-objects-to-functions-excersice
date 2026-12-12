@@ -8677,6 +8677,56 @@
   <a href="#_9" class="md-nav__link">
     <span class="md-ellipsis">
       
+        演習問題
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="演習問題">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#21" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 2.1: 関数をチェーンする
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#22" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 2.2: 関数型のスタック
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#23" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 2.3: 逆ポーランド記法の計算機
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_10" class="md-nav__link">
+    <span class="md-ellipsis">
+      
         この章で書いたコード
       
     </span>
@@ -8685,7 +8735,7 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#_10" class="md-nav__link">
+  <a href="#_11" class="md-nav__link">
     <span class="md-ellipsis">
       
         参照
@@ -13680,8 +13730,167 @@
 <li>辞書に無いキーは <code>undefined</code> で、<code>空</code> では捕まえられません。<code>辞書キー存在</code> で確かめます。<strong>「見つからない」の表し方は第 7 章で直します</strong></li>
 </ul>
 <p>この章のテストは、まだ実装の詳細を知りすぎています。<code>Zettai処理</code> という関数の名前も、応答の辞書のキーも、テストに書かれています。第 3 章では、テストを業務の言葉で書き直し、実行経路を差し替えられる形にします。</p>
+<h2 id="_9">演習問題<a class="headerlink" href="#_9" title="Permanent link">&para;</a></h2>
+<p>書籍『Kotlinによる関数型プログラミング入門』2.7 節の演習問題です。テーマは関数の組み合わせです。</p>
+<ul>
+<li>問題文は書籍の要約です。書籍のシグネチャとテストコードは Kotlin で書かれているので、なでしこ3 に置き換えて載せています（「ここを実装する」の箇所が演習で書く部分です）</li>
+<li>型が無いので、Kotlin の型やクラスは辞書と関数値で表し、テストは本編と同じ自作の <code>検証</code> で書いています。配列や辞書を比べるときは <code>比較用文字列</code>（JSON にして比べる）を使います</li>
+<li>開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります（Kotlin）</li>
+<li>「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です</li>
+<li>各演習の末尾の「解答例」は折りたたんであり、クリックすると開きます。まず自分で解いてから開いてください</li>
+</ul>
+<blockquote>
+<p><strong>本連載の実装との対応</strong>: 書籍のシグネチャに出てくる英語の名前は、なでしこ3 の関数名に置き換えています（<code>andThen</code> は <code>順次合成</code>、<code>calc</code> は <code>逆ポーランド計算</code> など）。関数名にひらがなを入れると助詞として切られるので、名前は漢字とカタカナで組んでいます（第 3 章）。</p>
+</blockquote>
+<h3 id="21">演習 2.1: 関数をチェーンする<a class="headerlink" href="#21" title="Permanent link">&para;</a></h3>
+<p>書籍の章の冒頭に出てきた、次のチェーンを読みやすくします（書籍は Kotlin の <code>.let</code> で繋いでいます。ここでは入れ子の呼び出しにしています）。</p>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code>応答=応答作成(HTML描画(リスト内容取得(リストデータ抽出(リクエスト))))
+</code></pre></div>
+<p>書籍は Kotlin の中置関数で <code>::extractListData andThen ::fetchListContent ...</code> と書きます。なでしこ3 には中置関数がないので、2 つの関数を合成した関数を返す <code>順次合成</code> を作ると、次のように書けます。</p>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code>処理F=順次合成({関数}リストデータ抽出,{関数}リスト内容取得)
+処理F=順次合成(処理F,{関数}HTML描画)
+処理F=順次合成(処理F,{関数}応答作成)
+</code></pre></div>
+<p><code>順次合成(F,G)</code> は <code>G(F(x))</code> と等価です。「ここを実装する」の箇所を書いてください。本編第 5 章の <code>変換合成</code> と同じ形です。</p>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code>●(FとGで)順次合成
+    # F を適用してから G を適用する関数を返す。
+    # ここを実装する
+    空で戻る
+ここまで
+</code></pre></div>
+<details>
+<summary>解答例</summary>
+<p><code>F</code> を先に呼び、その結果を <code>G</code> に渡す関数を返します。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code>●(FとGで)順次合成
+    合成F=関数(X)
+        G(F(X))で戻る
+    ここまで
+    合成Fで戻る
+ここまで
+
+足す1F=関数(X)
+    X+1で戻る
+ここまで
+二倍F=関数(X)
+    X*2で戻る
+ここまで
+処理F=順次合成(足す1F,二倍F)
+「1 を足してから 2 倍する」と(処理F(3))と8で検証
+</code></pre></div>
+</details>
+<h3 id="22">演習 2.2: 関数型のスタック<a class="headerlink" href="#22" title="Permanent link">&para;</a></h3>
+<ul>
+<li>LIFO のスタック（書籍の <code>FunStack</code>）を作ります。関数型の原則に従い、元のスタックを書き換えません。</li>
+<li><code>スタック積</code> は新しいスタックを返し、<code>スタック取出</code> は「取り出した要素と新しいスタック」の組を辞書 <code>{"要素":…,"残り":…}</code> で返します。</li>
+<li>次のテストが通るように実装してください。</li>
+</ul>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code>スタック1=空スタック
+スタック2=スタック積(スタック1,「A」)
+「空のスタックは 0 件」と(スタック1のスタック件数)と0で検証
+「1 つ積むと 1 件」と(スタック2のスタック件数)と1で検証
+
+積後=スタック積(スタック1,「A」)
+積後=スタック積(積後,「B」)
+取出=積後のスタック取出
+「2 つ積んで 1 つ取り出すと 1 件」と(取出["残り"]のスタック件数)と1で検証
+「最後に積んだ B が出てくる」と取出["要素"]と「B」で検証
+</code></pre></div>
+<details>
+<summary>解答例</summary>
+<p>要素を配列で持ち、操作のたびに複製してから変えます。元のスタックは書き換えません。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code>●空スタック
+    []で戻る
+ここまで
+
+●(SとXで)スタック積
+    複製列=Sを配列複製
+    複製列にXを配列追加
+    複製列で戻る
+ここまで
+
+●(Sの)スタック件数
+    Sの要素数で戻る
+ここまで
+
+●(Sの)スタック取出
+    複製列=Sを配列複製
+    要素=複製列から配列ポップ
+    {"要素":要素,"残り":複製列}で戻る
+ここまで
+</code></pre></div>
+</details>
+<h3 id="23">演習 2.3: 逆ポーランド記法の計算機<a class="headerlink" href="#23" title="Permanent link">&para;</a></h3>
+<ul>
+<li>逆ポーランド記法（RPN、演算子がオペランドの後に来る記法）の計算機 <code>逆ポーランド計算</code>（書籍の <code>calc</code>）を作ります。</li>
+</ul>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code>「4 5 +」の逆ポーランド計算 # 9
+「6 2 /」の逆ポーランド計算 # 3
+「5 6 2 1 + / *」の逆ポーランド計算 # 10
+「2 5 * 4 + 3 2 * 1 + /」の逆ポーランド計算 # 2
+</code></pre></div>
+<ul>
+<li>アルゴリズム：トークンを左から順に読み、数値ならスタックに積みます。演算子なら 2 つ取り出して演算し、結果を積みます。</li>
+<li>演習 2.2 の関数型スタックを出発点にするとよいでしょう。</li>
+</ul>
+<details>
+<summary>解答例</summary>
+<p>トークンをスタックに畳み込みます。演算子なら 2 つ取り出し、後から取り出した方を左辺にします。演習 2.2 のスタックを使います。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code>●(左と右を演算子で)二項計算
+    もし、演算子=「+」ならば
+        左+右で戻る
+    ここまで
+    もし、演算子=「-」ならば
+        左-右で戻る
+    ここまで
+    もし、演算子=「*」ならば
+        左*右で戻る
+    ここまで
+    左/右で戻る
+ここまで
+
+●(スタックとトークンで)計算一歩
+    演算子表={"+":真,"-":真,"*":真,"/":真}
+    もし、(演算子表にトークンが辞書キー存在)=偽ならば
+        数値=トークンを実数変換
+        スタック積(スタック,数値)で戻る
+    ここまで
+    右取出=スタックのスタック取出
+    左取出=右取出["残り"]のスタック取出
+    結果=二項計算(左取出["要素"],右取出["要素"],トークン)
+    スタック積(左取出["残り"],結果)で戻る
+ここまで
+
+●(式の)逆ポーランド計算
+    スタック=空スタック
+    トークン列=式を「 」で区切る
+    トークン列を反復
+        スタック=計算一歩(スタック,対象)
+    ここまで
+    最後=スタックのスタック取出
+    最後["要素"]で戻る
+ここまで
+
+「4 5 +」と(「4 5 +」の逆ポーランド計算)と9で検証
+「6 2 /」と(「6 2 /」の逆ポーランド計算)と3で検証
+「5 6 2 1 + / *」と(「5 6 2 1 + / *」の逆ポーランド計算)と10で検証
+「2 5 * 4 + 3 2 * 1 + /」と(「2 5 * 4 + 3 2 * 1 + /」の逆ポーランド計算)と2で検証
+</code></pre></div>
+</details>
 <hr />
-<h2 id="_9">この章で書いたコード<a class="headerlink" href="#_9" title="Permanent link">&para;</a></h2>
+<h2 id="_10">この章で書いたコード<a class="headerlink" href="#_10" title="Permanent link">&para;</a></h2>
 <ul>
 <li>実装: <code>apps/nadesiko/zettai/src/step1/domain.nako3</code>、<code>apps/nadesiko/zettai/src/step1/web.nako3</code>、<code>apps/nadesiko/zettai/src/step1/main.nako3</code></li>
 <li>テスト: <code>apps/nadesiko/zettai/test/step1/domain_test.nako3</code>、<code>apps/nadesiko/zettai/test/step1/web_test.nako3</code>、<code>apps/nadesiko/zettai/test/step1/boundary_test.nako3</code></li>
@@ -13692,7 +13901,7 @@
 <li>コマンドの実行例と、その出力</li>
 <li>つまずきの説明のために、わざと壊したコード</li>
 </ul>
-<h2 id="_10">参照<a class="headerlink" href="#_10" title="Permanent link">&para;</a></h2>
+<h2 id="_11">参照<a class="headerlink" href="#_11" title="Permanent link">&para;</a></h2>
 <p>Uberto Barbini『From Objects to Functions』第 2 章。題材と章構成をこの本に拠っています。本連載のコードはすべて書き起こした自作実装で、原著のコードを転載したものではありません。</p>
 <ul>
 <li><a href="../">Zettai — なでしこ3 版</a> / <a href="../chapter01/">第 1 章</a> / <a href="../../kotlin/chapter02/">Kotlin 版の第 2 章</a></li>

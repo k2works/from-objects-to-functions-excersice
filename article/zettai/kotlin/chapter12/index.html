@@ -8068,6 +8068,67 @@
   <a href="#_22" class="md-nav__link">
     <span class="md-ellipsis">
       
+        演習問題
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="演習問題">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#121" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 12.1: 監視の改善
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#122-klaxon" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 12.2: Klaxon の除去
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#123-todo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 12.3: ユーザによる ToDo アイテムの並び替えを可能にする
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#124-todo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 12.4: ToDo リストの状態を新たに追加する
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_23" class="md-nav__link">
+    <span class="md-ellipsis">
+      
         この章で書いたコード
       
     </span>
@@ -8076,7 +8137,7 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#_23" class="md-nav__link">
+  <a href="#_24" class="md-nav__link">
     <span class="md-ellipsis">
       
         参照
@@ -14183,8 +14244,83 @@ PostgresEventStore.readAll().logged(logger, context)   // ログあり
 <li><strong>何をログに載せないかを決めました。</strong> ログは消しにくい場所です。個人情報と認証情報は載せず、ID に置き換えます</li>
 </ul>
 <p>これで 5 つの構造が揃いました。次の章で、13 章で積み上げたものを総括します。<strong>そして扱わなかったことも書きます。</strong></p>
+<h2 id="_22">演習問題<a class="headerlink" href="#_22" title="Permanent link">&para;</a></h2>
+<p>書籍『Kotlinによる関数型プログラミング入門』12.7 節の演習問題です。テーマはロギングと、新しいストーリーの完成です。</p>
+<ul>
+<li>問題文は要点をまとめた要約です。シグネチャとテストコードは書籍から書き起こしました</li>
+<li>開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります</li>
+<li>「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です</li>
+<li>各演習の末尾の「解答例」は折りたたんであり、クリックすると開きます。まず自分で解いてから開いてください</li>
+</ul>
+<blockquote>
+<p><strong>本連載の実装との対応</strong>: 本連載の実装は Klaxon を使っていません。第 9 章で手書きした JSON を、本章で自前の <code>Converter</code> に置き換えました（Kondor を採らなかった理由は <a href="../../../../adr/ADR-012-own-json-converter/">ADR-012</a>）。演習 12.2 が目指す「リフレクションを使わない変換」は、本連載では既に達成しています。演習 12.4 の <code>FreezeToDoList</code> と <code>RestoreToDoList</code> は書籍のコードリポジトリにあるもので、本連載の実装にはありません。</p>
+</blockquote>
+<h3 id="121">演習 12.1: 監視の改善<a class="headerlink" href="#121" title="Permanent link">&para;</a></h3>
+<ul>
+<li>ロガーに情報を追加します。</li>
+<li>ユーザの HTTP リクエストからブラウザ情報を含むヘッダを取り出し、ハブのすべてのログに加えます。</li>
+</ul>
+<details>
+<summary>解答例</summary>
+<p>進め方を示します。</p>
+<ol>
+<li>HTTP のハンドラで <code>User-Agent</code> ヘッダを読み、ログ用の文脈（ユーザ名・操作名などを持つもの）に入れます。</li>
+<li>ハブの操作はその文脈を受け取ってログを書くので、ハブのすべてのログにブラウザ情報が載ります。ハブ自身は HTTP を知らないままにします。</li>
+<li>ヘッダが無いリクエストもあるので、値は「不明」として扱えるようにします。</li>
+<li>テストでは、ヘッダ付きのリクエストを送り、出力されたログにその値が含まれることを確かめます。</li>
+</ol>
+</details>
+<h3 id="122-klaxon">演習 12.2: Klaxon の除去<a class="headerlink" href="#122-klaxon" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Zettai からリフレクションをなくすため、データベースのイベントのシリアライズとデシリアライズに使っている Klaxon ライブラリを、Kondor の変換器に置き換えます。</li>
+<li>最後に、Gradle のファイルから Klaxon の依存関係を削除します。</li>
+</ul>
+<div class="highlight"><pre><span></span><code><span class="n">implementation</span><span class="w"> </span><span class="s2">"com.beust:klaxon:${klaxonVersion}"</span>
+</code></pre></div>
+<details>
+<summary>解答例</summary>
+<p>進め方を示します。</p>
+<ol>
+<li>イベントの種類ごとに、イベントと JSON を相互に変換する変換器を書きます。イベントの型名を JSON の項目（例：<code>type</code>）に入れ、読み込むときはその値で変換器を選びます。</li>
+<li>書いた変換器で「イベントを JSON にして戻すと元に戻る」ことを、全種類のイベントについてテストします。</li>
+<li>保存と読み込みの処理を新しい変換器に切り替え、受け入れテストを通します。</li>
+<li>最後に依存関係からライブラリを外し、ビルドが通ることを確かめます。本連載の実装がイベントをどう変換しているかは、第 12 章の本文で確かめられます。</li>
+</ol>
+</details>
+<h3 id="123-todo">演習 12.3: ユーザによる ToDo アイテムの並び替えを可能にする<a class="headerlink" href="#123-todo" title="Permanent link">&para;</a></h3>
+<ul>
+<li>ユーザが任意の ToDo リスト内で、アイテムの順序を変えられるようにします。</li>
+<li>新しい DDT を作り、バックエンドのロジックを実装し、最後にユーザインタフェースを変更します。</li>
+</ul>
+<details>
+<summary>解答例</summary>
+<p>進め方を示します。</p>
+<ol>
+<li>DDT に「アイテムを指定の位置へ動かすと、その順で表示される」シナリオを足します。範囲外の位置を指定したときに失敗するシナリオも足します。</li>
+<li>並び替えのコマンド（アイテムと移動先の位置を持つ）と、「アイテムの順序が変わった」イベントを足します。</li>
+<li>状態を求める畳み込みで、このイベントを受けたらアイテムのリストを並べ替えます。リストは不変なので、取り除いてから挿入した新しいリストを作ります。</li>
+<li>射影とその保存先に順序を持たせ、テストします。</li>
+<li>画面に「上へ」「下へ」のボタン（またはドラッグ操作）を足します。</li>
+</ol>
+</details>
+<h3 id="124-todo">演習 12.4: ToDo リストの状態を新たに追加する<a class="headerlink" href="#124-todo" title="Permanent link">&para;</a></h3>
+<ul>
+<li>未実装のコマンド <code>FreezeToDoList</code> と <code>RestoreToDoList</code> を実装します。ToDo リストに「凍結」状態を導入し、凍結と通常状態への復帰を切り替えます。</li>
+<li>凍結されたリストは変更できず、そのアイテムはレポートに表示されません（別の色で表示する案もあります）。</li>
+<li>正確な要件は自分で定義してください。</li>
+</ul>
+<details>
+<summary>解答例</summary>
+<p>要件の例と進め方を示します。</p>
+<ul>
+<li>要件の例：凍結したリストへのアイテムの追加・変更・並び替えは失敗にします。凍結したリストのアイテムはレポートに出しません。凍結の解除で元に戻ります。</li>
+<li>状態に「凍結中」を足し、「リストを凍結した」「リストを元に戻した」イベントを足します。</li>
+<li>コマンドハンドラは、凍結中の状態に対しては変更系のコマンドをすべて失敗にし、<code>RestoreToDoList</code> だけを受け付けます。状態ごとに受け付けるコマンドを分けておくと、この追加はその分岐を 1 つ増やすだけで済みます。</li>
+<li>射影とレポートで凍結中のリストを除外するテストを書きます。</li>
+</ul>
+</details>
 <hr />
-<h2 id="_22">この章で書いたコード<a class="headerlink" href="#_22" title="Permanent link">&para;</a></h2>
+<h2 id="_23">この章で書いたコード<a class="headerlink" href="#_23" title="Permanent link">&para;</a></h2>
 <ul>
 <li>双方向変換: <code>apps/kotlin/zettai/zettai-step5-monitoring/src/main/kotlin/zettai/fp/Converter.kt</code></li>
 <li>JSON: <code>.../json/</code>（<code>JsonValue.kt</code>・<code>EventConverter.kt</code>）</li>
@@ -14192,7 +14328,7 @@ PostgresEventStore.readAll().logged(logger, context)   // ログあり
 <li>テスト: <code>.../test/kotlin/zettai/json/</code>（<code>EventConverterTest.kt</code>・<code>ConverterProfunctorTest.kt</code>）、<code>.../logger/LoggerTest.kt</code></li>
 </ul>
 <p>この章から <code>zettai-step5-monitoring</code> モジュールに移ります。</p>
-<h2 id="_23">参照<a class="headerlink" href="#_23" title="Permanent link">&para;</a></h2>
+<h2 id="_24">参照<a class="headerlink" href="#_24" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Uberto Barbini『From Objects to Functions』第 12 章。構造化ロギングと双方向変換からプロファンクタに至る流れは本書に拠っています。本連載のコードはすべて書き起こした自作実装です</li>
 <li><a href="../../../../adr/ADR-012-own-json-converter/">ADR-012 JSON の変換を自前の <code>Converter</code> で書き Kondor を導入しない</a></li>

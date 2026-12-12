@@ -10165,6 +10165,56 @@
   <a href="#_9" class="md-nav__link">
     <span class="md-ellipsis">
       
+        演習問題
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="演習問題">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#11" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 1.1: 食料品のイベントストーミング
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#12-tdd" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 1.2: TDD でディスカウント
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#13-1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 1.3: 1 を加算するテスト
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_10" class="md-nav__link">
+    <span class="md-ellipsis">
+      
         この章で書いたコード
       
     </span>
@@ -10173,7 +10223,7 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#_10" class="md-nav__link">
+  <a href="#_11" class="md-nav__link">
     <span class="md-ellipsis">
       
         参照
@@ -13498,14 +13548,126 @@ sbt<span class="w"> </span><span class="nb">test</span>
 </ul>
 <p>つまずきとして、Windows の日本語環境では、sbt の出力に含まれる日本語が文字化けしました。ソースは UTF-8 で、テストの判定には影響しません。</p>
 <p>次章では、純粋な核と HTTP の殻を分けたまま、Zettai の最小の縦串を通します。HTTP サーバーは http4s の Ember で起動します。<strong><code>IO</code> を実行する境界を <code>IOApp</code> に置く</strong>形を確かめます。</p>
-<h2 id="_9">この章で書いたコード<a class="headerlink" href="#_9" title="Permanent link">&para;</a></h2>
+<h2 id="_9">演習問題<a class="headerlink" href="#_9" title="Permanent link">&para;</a></h2>
+<p>原著『From Objects to Functions』の邦訳『Kotlinによる関数型プログラミング入門』（以下、書籍）1.7 節の演習問題です。テーマはユーザーストーリーとプロパティテストです。</p>
+<ul>
+<li>問題文は書籍の要約です。書籍のシグネチャとテストコードは Kotlin で書かれているので、Scala 3 に置き換えて載せています（<code>???</code> の箇所が演習で書く部分です）</li>
+<li>開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります（Kotlin）</li>
+<li>「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です</li>
+<li>各演習の末尾の「解答例」は折りたたんであり、クリックすると開きます。まず自分で解いてから開いてください</li>
+</ul>
+<h3 id="11">演習 1.1: 食料品のイベントストーミング<a class="headerlink" href="#11" title="Permanent link">&para;</a></h3>
+<ul>
+<li>小さな食料品店で買い物をするときに起こりうる出来事を、付箋に書き出します（例：「客が入店した」「客が何かを尋ねた」）。</li>
+<li>付箋をおおまかな時系列に並べ、関連するものをグループにまとめます。</li>
+<li>各イベントを引き起こすもの（トリガー）を特定します。</li>
+<li>そのうえで、セルフレジのアプリケーションをどう設計するかを考えます。</li>
+</ul>
+<details>
+<summary>解答例</summary>
+<p>正解は 1 つではありません。ここでは一例を示します。</p>
+<ul>
+<li>出来事（過去形で書きます）：客が入店した、かごを取った、商品をかごに入れた、商品を棚に戻した、店員に質問した、レジに並んだ、商品をスキャンした、割引が適用された、合計金額が表示された、支払いが済んだ、レシートを受け取った、退店した。</li>
+<li>グループ：入店と商品選び／会計／退店の 3 つに分けると、会計の出来事が 1 か所にまとまります。</li>
+<li>トリガー：客の操作（スキャン・支払い）、機器（スキャナ・決済端末）、店の決まり（プロモーション・タイムセール）。</li>
+<li>セルフレジの設計：客の操作をコマンド（商品をスキャンする・取り消す・支払う）にし、コマンドが出来事（商品がスキャンされた・割引が適用された・支払いが済んだ）を生みます。会計の状態（スキャン中・支払い待ち・支払い済み）は出来事を順に畳み込んで求めます。本連載の Zettai と同じ形です。</li>
+</ul>
+</details>
+<h3 id="12-tdd">演習 1.2: TDD でディスカウント<a class="headerlink" href="#12-tdd" title="Permanent link">&para;</a></h3>
+<ul>
+<li>厳密な TDD でレジのロジックを書きます。クラス <code>CashRegister</code> を作ります。</li>
+<li>コンストラクタで、その日の価格とプロモーションのリストを受け取ります。</li>
+<li>価格：品名から価格へのマップです。例 <code>[milk: 1.5, bread: 0.9]</code></li>
+<li>プロモーション：品名から割引へのマップです。例 <code>[milk: "3x2", eggs: "8x6"]</code></li>
+<li>プロモーションの種類は「MxN」の 1 種類だけです（N 個分の料金で M 個受け取れます）。</li>
+<li>目標は、品物リストの合計を計算するメソッド <code>checkout</code> を実装することです。</li>
+</ul>
+<div class="highlight"><pre><span></span><code>["milk","milk","milk"] tot price = 3.0
+</code></pre></div>
+<ul>
+<li>テストには、固定値ではなくランダムな値を使ってみてください。</li>
+</ul>
+<details>
+<summary>解答例</summary>
+<p>品物を品名ごとに数え、プロモーションがあれば「M 個ごとに N 個分」で払う個数を求めます。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code><span class="k">final</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">CashRegister</span><span class="p">(</span><span class="n">prices</span><span class="p">:</span><span class="w"> </span><span class="nc">Map</span><span class="p">[</span><span class="nc">String</span><span class="p">,</span><span class="w"> </span><span class="nc">Double</span><span class="p">],</span><span class="w"> </span><span class="n">promotions</span><span class="p">:</span><span class="w"> </span><span class="nc">Map</span><span class="p">[</span><span class="nc">String</span><span class="p">,</span><span class="w"> </span><span class="nc">String</span><span class="p">]):</span>
+<span class="w">  </span><span class="k">def</span><span class="w"> </span><span class="nf">checkout</span><span class="p">(</span><span class="n">items</span><span class="p">:</span><span class="w"> </span><span class="nc">List</span><span class="p">[</span><span class="nc">String</span><span class="p">]):</span><span class="w"> </span><span class="nc">Double</span><span class="w"> </span><span class="o">=</span>
+<span class="w">    </span><span class="n">items</span>
+<span class="w">      </span><span class="p">.</span><span class="n">groupMapReduce</span><span class="p">(</span><span class="n">identity</span><span class="p">)(</span><span class="n">_</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="mi">1</span><span class="p">)(</span><span class="n">_</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">_</span><span class="p">)</span>
+<span class="w">      </span><span class="p">.</span><span class="n">map</span><span class="p">((</span><span class="n">item</span><span class="p">,</span><span class="w"> </span><span class="n">qty</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">priceFor</span><span class="p">(</span><span class="n">item</span><span class="p">,</span><span class="w"> </span><span class="n">qty</span><span class="p">))</span>
+<span class="w">      </span><span class="p">.</span><span class="n">sum</span>
+
+<span class="w">  </span><span class="k">private</span><span class="w"> </span><span class="k">def</span><span class="w"> </span><span class="nf">priceFor</span><span class="p">(</span><span class="n">item</span><span class="p">:</span><span class="w"> </span><span class="nc">String</span><span class="p">,</span><span class="w"> </span><span class="n">qty</span><span class="p">:</span><span class="w"> </span><span class="nc">Int</span><span class="p">):</span><span class="w"> </span><span class="nc">Double</span><span class="w"> </span><span class="o">=</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="n">paidQty</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">promotions</span><span class="p">.</span><span class="n">get</span><span class="p">(</span><span class="n">item</span><span class="p">)</span><span class="w"> </span><span class="k">match</span>
+<span class="w">      </span><span class="k">case</span><span class="w"> </span><span class="nc">Some</span><span class="p">(</span><span class="n">promotion</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span>
+<span class="w">        </span><span class="n">promotion</span><span class="p">.</span><span class="n">split</span><span class="p">(</span><span class="s">"x"</span><span class="p">).</span><span class="n">map</span><span class="p">(</span><span class="n">_</span><span class="p">.</span><span class="n">toInt</span><span class="p">)</span><span class="w"> </span><span class="k">match</span>
+<span class="w">          </span><span class="k">case</span><span class="w"> </span><span class="nc">Array</span><span class="p">(</span><span class="n">m</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="p">(</span><span class="n">qty</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">m</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">qty</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="n">m</span>
+<span class="w">          </span><span class="k">case</span><span class="w"> </span><span class="n">_</span><span class="w">           </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">qty</span>
+<span class="w">      </span><span class="k">case</span><span class="w"> </span><span class="nc">None</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">qty</span>
+<span class="w">    </span><span class="n">prices</span><span class="p">(</span><span class="n">item</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">paidQty</span>
+</code></pre></div>
+<p>テストでは個数を乱数で決め、期待値を「割引の定義」から計算します。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="nn">scala</span><span class="p">.</span><span class="nn">util</span><span class="p">.</span><span class="nc">Random</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">CashRegisterTest</span><span class="w"> </span><span class="k">extends</span><span class="w"> </span><span class="n">munit</span><span class="p">.</span><span class="nc">FunSuite</span><span class="p">:</span>
+<span class="w">  </span><span class="k">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="n">register</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">CashRegister</span><span class="p">(</span>
+<span class="w">    </span><span class="nc">Map</span><span class="p">(</span><span class="s">"milk"</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="mf">1.5</span><span class="p">,</span><span class="w"> </span><span class="s">"bread"</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="mf">0.9</span><span class="p">),</span>
+<span class="w">    </span><span class="nc">Map</span><span class="p">(</span><span class="s">"milk"</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="s">"3x2"</span><span class="p">)</span>
+<span class="w">  </span><span class="p">)</span>
+
+<span class="w">  </span><span class="n">test</span><span class="p">(</span><span class="s">"three milks cost two"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">assertEquals</span><span class="p">(</span><span class="n">register</span><span class="p">.</span><span class="n">checkout</span><span class="p">(</span><span class="nc">List</span><span class="p">(</span><span class="s">"milk"</span><span class="p">,</span><span class="w"> </span><span class="s">"milk"</span><span class="p">,</span><span class="w"> </span><span class="s">"milk"</span><span class="p">)),</span><span class="w"> </span><span class="mf">3.0</span><span class="p">)</span>
+<span class="w">  </span><span class="p">}</span>
+
+<span class="w">  </span><span class="n">test</span><span class="p">(</span><span class="s">"items without promotion cost price times quantity"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="p">(</span><span class="mi">1</span><span class="w"> </span><span class="n">to</span><span class="w"> </span><span class="mi">100</span><span class="p">).</span><span class="n">foreach</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">_</span><span class="w"> </span><span class="o">=&gt;</span>
+<span class="w">      </span><span class="kd">val</span><span class="w"> </span><span class="n">qty</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">Random</span><span class="p">.</span><span class="n">between</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">50</span><span class="p">)</span>
+<span class="w">      </span><span class="n">assertEquals</span><span class="p">(</span><span class="n">register</span><span class="p">.</span><span class="n">checkout</span><span class="p">(</span><span class="nc">List</span><span class="p">.</span><span class="n">fill</span><span class="p">(</span><span class="n">qty</span><span class="p">)(</span><span class="s">"bread"</span><span class="p">)),</span><span class="w"> </span><span class="mf">0.9</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">qty</span><span class="p">)</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">}</span>
+
+<span class="w">  </span><span class="n">test</span><span class="p">(</span><span class="s">"MxN promotion charges N for every M items"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="p">(</span><span class="mi">1</span><span class="w"> </span><span class="n">to</span><span class="w"> </span><span class="mi">100</span><span class="p">).</span><span class="n">foreach</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">_</span><span class="w"> </span><span class="o">=&gt;</span>
+<span class="w">      </span><span class="kd">val</span><span class="w"> </span><span class="n">groups</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">Random</span><span class="p">.</span><span class="n">between</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">)</span>
+<span class="w">      </span><span class="kd">val</span><span class="w"> </span><span class="n">rest</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">Random</span><span class="p">.</span><span class="n">between</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">)</span>
+<span class="w">      </span><span class="kd">val</span><span class="w"> </span><span class="n">items</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">List</span><span class="p">.</span><span class="n">fill</span><span class="p">(</span><span class="n">groups</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">3</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">rest</span><span class="p">)(</span><span class="s">"milk"</span><span class="p">)</span>
+<span class="w">      </span><span class="n">assertEquals</span><span class="p">(</span><span class="n">register</span><span class="p">.</span><span class="n">checkout</span><span class="p">(</span><span class="n">items</span><span class="p">),</span><span class="w"> </span><span class="mf">1.5</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="p">(</span><span class="n">groups</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">2</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">rest</span><span class="p">))</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">}</span>
+</code></pre></div>
+</details>
+<h3 id="13-1">演習 1.3: 1 を加算するテスト<a class="headerlink" href="#13-1" title="Permanent link">&para;</a></h3>
+<ul>
+<li>加算のテストをテストスイートに追加します。</li>
+<li>ある範囲内のランダムな整数を 2 つ用意し、小さい方に 1 を繰り返し加算すると、いずれ大きい方と等しくなることを確かめます（プロパティテスト）。</li>
+</ul>
+<details>
+<summary>解答例</summary>
+<p>小さい方から 1 ずつ増やす列を <code>Iterator.iterate</code> で作り、大きい方に届いた値を確かめます。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="nn">scala</span><span class="p">.</span><span class="nn">util</span><span class="p">.</span><span class="nc">Random</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">AddOneTest</span><span class="w"> </span><span class="k">extends</span><span class="w"> </span><span class="n">munit</span><span class="p">.</span><span class="nc">FunSuite</span><span class="p">:</span>
+<span class="w">  </span><span class="n">test</span><span class="p">(</span><span class="s">"adding one repeatedly reaches the bigger number"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="p">(</span><span class="mi">1</span><span class="w"> </span><span class="n">to</span><span class="w"> </span><span class="mi">100</span><span class="p">).</span><span class="n">foreach</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">_</span><span class="w"> </span><span class="o">=&gt;</span>
+<span class="w">      </span><span class="kd">val</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">Random</span><span class="p">.</span><span class="n">between</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">1000</span><span class="p">)</span>
+<span class="w">      </span><span class="kd">val</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">Random</span><span class="p">.</span><span class="n">between</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">1000</span><span class="p">)</span>
+<span class="w">      </span><span class="kd">val</span><span class="w"> </span><span class="p">(</span><span class="n">low</span><span class="p">,</span><span class="w"> </span><span class="n">high</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">a</span><span class="p">.</span><span class="n">min</span><span class="p">(</span><span class="n">b</span><span class="p">),</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="n">max</span><span class="p">(</span><span class="n">b</span><span class="p">))</span>
+<span class="w">      </span><span class="n">assertEquals</span><span class="p">(</span><span class="nc">Iterator</span><span class="p">.</span><span class="n">iterate</span><span class="p">(</span><span class="n">low</span><span class="p">)(</span><span class="n">_</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">).</span><span class="n">find</span><span class="p">(</span><span class="n">_</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="n">high</span><span class="p">),</span><span class="w"> </span><span class="nc">Some</span><span class="p">(</span><span class="n">high</span><span class="p">))</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">}</span>
+</code></pre></div>
+</details>
+<h2 id="_10">この章で書いたコード<a class="headerlink" href="#_10" title="Permanent link">&para;</a></h2>
 <ul>
 <li><code>apps/scala/zettai/build.sbt</code></li>
 <li><code>apps/scala/zettai/project/build.properties</code></li>
 <li><code>apps/scala/zettai/src/main/scala/zettai/Foundation.scala</code></li>
 <li><code>apps/scala/zettai/src/test/scala/zettai/FoundationSuite.scala</code></li>
 </ul>
-<h2 id="_10">参照<a class="headerlink" href="#_10" title="Permanent link">&para;</a></h2>
+<h2 id="_11">参照<a class="headerlink" href="#_11" title="Permanent link">&para;</a></h2>
 <ul>
 <li><a href="https://docs.scala-lang.org/scala3/book/introduction.html">Scala 3 公式ドキュメント</a></li>
 <li><a href="https://typelevel.org/cats-effect/">Cats Effect 公式ドキュメント</a></li>

@@ -10298,6 +10298,67 @@
   <a href="#_7" class="md-nav__link">
     <span class="md-ellipsis">
       
+        演習問題
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="演習問題">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#41-discardunless" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 4.1: 関数 discardUnless
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#42-null" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 4.2: null 許容型を返す関数のチェーン呼び出し
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#43" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 4.3: カリー化
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#44" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 4.4: 呼び出し可能なクラス
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_8" class="md-nav__link">
+    <span class="md-ellipsis">
+      
         この章で書いたコード
       
     </span>
@@ -10306,7 +10367,7 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#_8" class="md-nav__link">
+  <a href="#_9" class="md-nav__link">
     <span class="md-ellipsis">
       
         参照
@@ -13544,13 +13605,153 @@
 </ul>
 <p><code>sbt test</code> は 21 本が通ります（第 3 章の 16 本に、5 本を足しました）。</p>
 <p>次章では、変更をイベントとして残し、現在の状態を畳み込みで導出します。ここで連載が自作してきたモノイドを、Cats のものと突き合わせます。</p>
-<h2 id="_7">この章で書いたコード<a class="headerlink" href="#_7" title="Permanent link">&para;</a></h2>
+<h2 id="_7">演習問題<a class="headerlink" href="#_7" title="Permanent link">&para;</a></h2>
+<p>書籍『Kotlinによる関数型プログラミング入門』4.6 節の演習問題です。テーマは null 許容型と部分適用です。</p>
+<ul>
+<li>問題文は書籍の要約です。書籍のシグネチャとテストコードは Kotlin で書かれているので、Scala 3 に置き換えて載せています（<code>???</code> の箇所が演習で書く部分です）</li>
+<li>開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります（Kotlin）</li>
+<li>「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です</li>
+<li>各演習の末尾の「解答例」は折りたたんであり、クリックすると開きます。まず自分で解いてから開いてください</li>
+</ul>
+<h3 id="41-discardunless">演習 4.1: 関数 discardUnless<a class="headerlink" href="#41-discardunless" title="Permanent link">&para;</a></h3>
+<ul>
+<li>述語（predicate）が true のときは値を <code>Some</code> で返し、false のときは <code>None</code> を返す、汎用の高階関数を作ります。</li>
+<li>述語は、引数を 1 つ取り真偽値を返す関数です。書籍は Kotlin の null 許容型を返しますが、Scala では <code>Option</code> で表します。標準の <code>Option.filter</code> を使わずに書いてみてください。</li>
+</ul>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code><span class="k">extension</span><span class="w"> </span><span class="p">[</span><span class="nc">T</span><span class="p">](</span><span class="n">value</span><span class="p">:</span><span class="w"> </span><span class="nc">T</span><span class="p">)</span><span class="w"> </span><span class="k">def</span><span class="w"> </span><span class="nf">discardUnless</span><span class="p">(</span><span class="n">predicate</span><span class="p">:</span><span class="w"> </span><span class="nc">T</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="nc">Boolean</span><span class="p">):</span><span class="w"> </span><span class="nc">Option</span><span class="p">[</span><span class="nc">T</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">???</span>
+</code></pre></div>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code><span class="kd">val</span><span class="w"> </span><span class="n">itemInProgress</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">ToDoItem</span><span class="p">(</span><span class="s">"doing something"</span><span class="p">,</span><span class="w"> </span><span class="n">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">ToDoStatus</span><span class="p">.</span><span class="nc">InProgress</span><span class="p">)</span>
+<span class="kd">val</span><span class="w"> </span><span class="n">itemBlocked</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">ToDoItem</span><span class="p">(</span><span class="s">"must do something"</span><span class="p">,</span><span class="w"> </span><span class="n">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">ToDoStatus</span><span class="p">.</span><span class="nc">Blocked</span><span class="p">)</span>
+<span class="n">assertEquals</span><span class="p">(</span>
+<span class="w">  </span><span class="n">itemInProgress</span><span class="p">.</span><span class="n">discardUnless</span><span class="p">(</span><span class="n">_</span><span class="p">.</span><span class="n">status</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="nc">ToDoStatus</span><span class="p">.</span><span class="nc">InProgress</span><span class="p">),</span>
+<span class="w">  </span><span class="nc">Some</span><span class="p">(</span><span class="n">itemInProgress</span><span class="p">)</span>
+<span class="p">)</span>
+<span class="n">assertEquals</span><span class="p">(</span>
+<span class="w">  </span><span class="n">itemBlocked</span><span class="p">.</span><span class="n">discardUnless</span><span class="p">(</span><span class="n">_</span><span class="p">.</span><span class="n">status</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="nc">ToDoStatus</span><span class="p">.</span><span class="nc">InProgress</span><span class="p">),</span>
+<span class="w">  </span><span class="nc">None</span>
+<span class="p">)</span>
+</code></pre></div>
+<p>※ 書籍の本文には「true の場合に null を返す」とありますが、テストでは条件が true のとき元の値を返しています。ここではテストの振る舞いに合わせて要約しました。</p>
+<details>
+<summary>解答例</summary>
+<p><code>Option.when</code> は、条件が真のときだけ値を <code>Some</code> に包みます。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code><span class="k">extension</span><span class="w"> </span><span class="p">[</span><span class="nc">T</span><span class="p">](</span><span class="n">value</span><span class="p">:</span><span class="w"> </span><span class="nc">T</span><span class="p">)</span><span class="w"> </span><span class="k">def</span><span class="w"> </span><span class="nf">discardUnless</span><span class="p">(</span><span class="n">predicate</span><span class="p">:</span><span class="w"> </span><span class="nc">T</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="nc">Boolean</span><span class="p">):</span><span class="w"> </span><span class="nc">Option</span><span class="p">[</span><span class="nc">T</span><span class="p">]</span><span class="w"> </span><span class="o">=</span>
+<span class="w">  </span><span class="nc">Option</span><span class="p">.</span><span class="n">when</span><span class="p">(</span><span class="n">predicate</span><span class="p">(</span><span class="n">value</span><span class="p">))(</span><span class="n">value</span><span class="p">)</span>
+</code></pre></div>
+</details>
+<h3 id="42-null">演習 4.2: null 許容型を返す関数のチェーン呼び出し<a class="headerlink" href="#42-null" title="Permanent link">&para;</a></h3>
+<ul>
+<li><code>Option</code> を返す関数をつなぐ <code>andUnlessNone</code> を実装します（書籍の <code>andUnlessNull</code>）。途中の関数が <code>None</code> を返したら、後続の関数は呼ばずに <code>None</code> を返します。</li>
+</ul>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code><span class="k">extension</span><span class="w"> </span><span class="p">[</span><span class="nc">A</span><span class="p">,</span><span class="w"> </span><span class="nc">B</span><span class="p">](</span><span class="n">f</span><span class="p">:</span><span class="w"> </span><span class="nc">FUN</span><span class="p">[</span><span class="nc">A</span><span class="p">,</span><span class="w"> </span><span class="nc">Option</span><span class="p">[</span><span class="nc">B</span><span class="p">]])</span>
+<span class="w">  </span><span class="k">infix</span><span class="w"> </span><span class="k">def</span><span class="w"> </span><span class="nf">andUnlessNone</span><span class="p">[</span><span class="nc">C</span><span class="p">](</span><span class="n">other</span><span class="p">:</span><span class="w"> </span><span class="nc">FUN</span><span class="p">[</span><span class="nc">B</span><span class="p">,</span><span class="w"> </span><span class="nc">Option</span><span class="p">[</span><span class="nc">C</span><span class="p">]]):</span><span class="w"> </span><span class="nc">FUN</span><span class="p">[</span><span class="nc">A</span><span class="p">,</span><span class="w"> </span><span class="nc">Option</span><span class="p">[</span><span class="nc">C</span><span class="p">]]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">???</span>
+
+<span class="kd">val</span><span class="w"> </span><span class="n">processUnlessNone</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">extractListData</span><span class="w"> </span><span class="n">andUnlessNone</span>
+<span class="w">  </span><span class="n">fetchListContent</span><span class="w"> </span><span class="n">andUnlessNone</span>
+<span class="w">  </span><span class="n">renderHtml</span><span class="w"> </span><span class="n">andUnlessNone</span>
+<span class="w">  </span><span class="n">createResponse</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">fetchList</span><span class="p">(</span><span class="n">request</span><span class="p">:</span><span class="w"> </span><span class="nc">Request</span><span class="p">):</span><span class="w"> </span><span class="nc">Response</span><span class="w"> </span><span class="o">=</span>
+<span class="w">  </span><span class="n">processUnlessNone</span><span class="p">(</span><span class="n">request</span><span class="p">).</span><span class="n">getOrElse</span><span class="p">(</span><span class="nc">Response</span><span class="p">(</span><span class="mi">404</span><span class="p">,</span><span class="w"> </span><span class="s">"Not found"</span><span class="p">))</span>
+</code></pre></div>
+<details>
+<summary>解答例</summary>
+<p>前の関数の結果に <code>flatMap</code> を使うと、<code>None</code> のときは後続を呼びません。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code><span class="k">extension</span><span class="w"> </span><span class="p">[</span><span class="nc">A</span><span class="p">,</span><span class="w"> </span><span class="nc">B</span><span class="p">](</span><span class="n">f</span><span class="p">:</span><span class="w"> </span><span class="nc">FUN</span><span class="p">[</span><span class="nc">A</span><span class="p">,</span><span class="w"> </span><span class="nc">Option</span><span class="p">[</span><span class="nc">B</span><span class="p">]])</span>
+<span class="w">  </span><span class="k">infix</span><span class="w"> </span><span class="k">def</span><span class="w"> </span><span class="nf">andUnlessNone</span><span class="p">[</span><span class="nc">C</span><span class="p">](</span><span class="n">other</span><span class="p">:</span><span class="w"> </span><span class="nc">FUN</span><span class="p">[</span><span class="nc">B</span><span class="p">,</span><span class="w"> </span><span class="nc">Option</span><span class="p">[</span><span class="nc">C</span><span class="p">]]):</span><span class="w"> </span><span class="nc">FUN</span><span class="p">[</span><span class="nc">A</span><span class="p">,</span><span class="w"> </span><span class="nc">Option</span><span class="p">[</span><span class="nc">C</span><span class="p">]]</span><span class="w"> </span><span class="o">=</span>
+<span class="w">    </span><span class="n">a</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">f</span><span class="p">(</span><span class="n">a</span><span class="p">).</span><span class="n">flatMap</span><span class="p">(</span><span class="n">other</span><span class="p">)</span>
+</code></pre></div>
+</details>
+<h3 id="43">演習 4.3: カリー化<a class="headerlink" href="#43" title="Permanent link">&para;</a></h3>
+<ul>
+<li>2 引数の関数を「1 引数の関数を返す 1 引数の関数」に分ける <code>curry</code> を実装します。</li>
+</ul>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">sum</span><span class="p">(</span><span class="n">num1</span><span class="p">:</span><span class="w"> </span><span class="nc">Int</span><span class="p">,</span><span class="w"> </span><span class="n">num2</span><span class="p">:</span><span class="w"> </span><span class="nc">Int</span><span class="p">):</span><span class="w"> </span><span class="nc">Int</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">num1</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">num2</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">strConcat</span><span class="p">(</span><span class="n">s1</span><span class="p">:</span><span class="w"> </span><span class="nc">String</span><span class="p">,</span><span class="w"> </span><span class="n">s2</span><span class="p">:</span><span class="w"> </span><span class="nc">String</span><span class="p">):</span><span class="w"> </span><span class="nc">String</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">s"</span><span class="si">$</span><span class="n">s1</span><span class="s"> </span><span class="si">$</span><span class="n">s2</span><span class="s">"</span>
+</code></pre></div>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code><span class="k">extension</span><span class="w"> </span><span class="p">[</span><span class="nc">A</span><span class="p">,</span><span class="w"> </span><span class="nc">B</span><span class="p">,</span><span class="w"> </span><span class="nc">C</span><span class="p">](</span><span class="n">f</span><span class="p">:</span><span class="w"> </span><span class="p">(</span><span class="nc">A</span><span class="p">,</span><span class="w"> </span><span class="nc">B</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="nc">C</span><span class="p">)</span><span class="w"> </span><span class="k">def</span><span class="w"> </span><span class="nf">curry</span><span class="p">:</span><span class="w"> </span><span class="nc">A</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="nc">B</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="nc">C</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">???</span>
+
+<span class="kd">val</span><span class="w"> </span><span class="n">plus3Fn</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sum</span><span class="p">.</span><span class="n">curry</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span>
+<span class="n">assertEquals</span><span class="p">(</span><span class="n">plus3Fn</span><span class="p">(</span><span class="mi">4</span><span class="p">),</span><span class="w"> </span><span class="mi">7</span><span class="p">)</span>
+<span class="kd">val</span><span class="w"> </span><span class="n">starPrefixFn</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">strConcat</span><span class="p">.</span><span class="n">curry</span><span class="p">(</span><span class="s">"*"</span><span class="p">)</span>
+<span class="n">assertEquals</span><span class="p">(</span><span class="n">starPrefixFn</span><span class="p">(</span><span class="s">"abc"</span><span class="p">),</span><span class="w"> </span><span class="s">"* abc"</span><span class="p">)</span>
+</code></pre></div>
+<ul>
+<li>続いて、引数を順に適用する中置関数 <code>+++</code> を作ります。</li>
+</ul>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code><span class="k">extension</span><span class="w"> </span><span class="p">[</span><span class="nc">A</span><span class="p">,</span><span class="w"> </span><span class="nc">B</span><span class="p">](</span><span class="n">f</span><span class="p">:</span><span class="w"> </span><span class="nc">A</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="nc">B</span><span class="p">)</span><span class="w"> </span><span class="k">infix</span><span class="w"> </span><span class="k">def</span><span class="w"> </span><span class="nf">+++</span><span class="p">(</span><span class="n">a</span><span class="p">:</span><span class="w"> </span><span class="nc">A</span><span class="p">):</span><span class="w"> </span><span class="nc">B</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">???</span>
+</code></pre></div>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code><span class="kd">val</span><span class="w"> </span><span class="n">curriedConcat</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">strConcat</span><span class="p">.</span><span class="n">curry</span>
+<span class="n">assertEquals</span><span class="p">(</span><span class="n">curriedConcat</span><span class="w"> </span><span class="o">+++</span><span class="w"> </span><span class="s">"head"</span><span class="w"> </span><span class="o">+++</span><span class="w"> </span><span class="s">"tail"</span><span class="p">,</span><span class="w"> </span><span class="s">"head tail"</span><span class="p">)</span>
+<span class="kd">val</span><span class="w"> </span><span class="n">curriedSum</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sum</span><span class="p">.</span><span class="n">curry</span>
+<span class="n">assertEquals</span><span class="p">(</span><span class="n">curriedSum</span><span class="w"> </span><span class="o">+++</span><span class="w"> </span><span class="mi">4</span><span class="w"> </span><span class="o">+++</span><span class="w"> </span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="mi">9</span><span class="p">)</span>
+</code></pre></div>
+<ul>
+<li>同じ考え方で、3・4・5 引数の <code>curry</code> も定義できます。</li>
+</ul>
+<details>
+<summary>解答例</summary>
+<p>1 つ目の引数を受け取ると、2 つ目の引数を待つ関数を返します。<code>+++</code> はただの関数適用です。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code><span class="k">extension</span><span class="w"> </span><span class="p">[</span><span class="nc">A</span><span class="p">,</span><span class="w"> </span><span class="nc">B</span><span class="p">,</span><span class="w"> </span><span class="nc">C</span><span class="p">](</span><span class="n">f</span><span class="p">:</span><span class="w"> </span><span class="p">(</span><span class="nc">A</span><span class="p">,</span><span class="w"> </span><span class="nc">B</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="nc">C</span><span class="p">)</span><span class="w"> </span><span class="k">def</span><span class="w"> </span><span class="nf">curry</span><span class="p">:</span><span class="w"> </span><span class="nc">A</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="nc">B</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="nc">C</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">f</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">)</span>
+
+<span class="k">extension</span><span class="w"> </span><span class="p">[</span><span class="nc">A</span><span class="p">,</span><span class="w"> </span><span class="nc">B</span><span class="p">](</span><span class="n">f</span><span class="p">:</span><span class="w"> </span><span class="nc">A</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="nc">B</span><span class="p">)</span><span class="w"> </span><span class="k">infix</span><span class="w"> </span><span class="k">def</span><span class="w"> </span><span class="nf">+++</span><span class="p">(</span><span class="n">a</span><span class="p">:</span><span class="w"> </span><span class="nc">A</span><span class="p">):</span><span class="w"> </span><span class="nc">B</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">f</span><span class="p">(</span><span class="n">a</span><span class="p">)</span>
+</code></pre></div>
+<p>Scala の関数には標準で <code>curried</code> もあり、<code>(sum _).curried</code> と書けます。</p>
+</details>
+<h3 id="44">演習 4.4: 呼び出し可能なクラス<a class="headerlink" href="#44" title="Permanent link">&para;</a></h3>
+<ul>
+<li>書籍は、部分適用の慣用的な書き方として Kotlin の呼び出し可能なクラスを使います。Scala では関数型 <code>Person =&gt; String</code> を継承し、<code>apply</code> を実装したクラスが同じものです。</li>
+<li>受信者のファーストネームでパーソナライズした E メール本文を作るクラス <code>EmailTemplate</code> を完成させます。コンストラクタの <code>templateText</code> をテンプレートにして、<code>apply</code> に渡された <code>Person</code> の情報から本文を作ります。演習 3.4 のテンプレートエンジンを使って構いません。</li>
+<li>異なる人物に対してテンプレートが正しく適用されることを確かめるテストを書きます。</li>
+</ul>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code><span class="k">final</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">EmailTemplate</span><span class="p">(</span><span class="n">templateText</span><span class="p">:</span><span class="w"> </span><span class="nc">String</span><span class="p">)</span><span class="w"> </span><span class="k">extends</span><span class="w"> </span><span class="p">(</span><span class="nc">Person</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="nc">String</span><span class="p">):</span>
+<span class="w">  </span><span class="k">def</span><span class="w"> </span><span class="nf">apply</span><span class="p">(</span><span class="n">aPerson</span><span class="p">:</span><span class="w"> </span><span class="nc">Person</span><span class="p">):</span><span class="w"> </span><span class="nc">String</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">???</span>
+</code></pre></div>
+<p>※ 書籍の Kotlin コードは、写真では <code>}</code> の位置が斜めに写っていて読み取りにくい箇所でした。また <code>invoke</code> に <code>override</code> が付いておらず、そのままではコンパイルできません。</p>
+<details>
+<summary>解答例</summary>
+<p>テンプレートの文字列をコンストラクタで受け取り、<code>apply</code> で人物ごとの値を当てはめます。演習 3.4 の <code>tag</code> と <code>renderTemplate</code> を使います。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code><span class="k">final</span><span class="w"> </span><span class="k">case</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">Person</span><span class="p">(</span><span class="n">firstName</span><span class="p">:</span><span class="w"> </span><span class="nc">String</span><span class="p">,</span><span class="w"> </span><span class="n">lastName</span><span class="p">:</span><span class="w"> </span><span class="nc">String</span><span class="p">)</span>
+
+<span class="k">final</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">EmailTemplate</span><span class="p">(</span><span class="n">templateText</span><span class="p">:</span><span class="w"> </span><span class="nc">String</span><span class="p">)</span><span class="w"> </span><span class="k">extends</span><span class="w"> </span><span class="p">(</span><span class="nc">Person</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="nc">String</span><span class="p">):</span>
+<span class="w">  </span><span class="k">def</span><span class="w"> </span><span class="nf">apply</span><span class="p">(</span><span class="n">aPerson</span><span class="p">:</span><span class="w"> </span><span class="nc">Person</span><span class="p">):</span><span class="w"> </span><span class="nc">String</span><span class="w"> </span><span class="o">=</span>
+<span class="w">    </span><span class="n">renderTemplate</span><span class="p">(</span><span class="n">templateText</span><span class="p">,</span><span class="w"> </span><span class="nc">Map</span><span class="p">(</span><span class="s">"name"</span><span class="w"> </span><span class="n">tag</span><span class="w"> </span><span class="n">aPerson</span><span class="p">.</span><span class="n">firstName</span><span class="p">,</span><span class="w"> </span><span class="s">"surname"</span><span class="w"> </span><span class="n">tag</span><span class="w"> </span><span class="n">aPerson</span><span class="p">.</span><span class="n">lastName</span><span class="p">))</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">EmailTemplateTest</span><span class="w"> </span><span class="k">extends</span><span class="w"> </span><span class="n">munit</span><span class="p">.</span><span class="nc">FunSuite</span><span class="p">:</span>
+<span class="w">  </span><span class="n">test</span><span class="p">(</span><span class="s">"template is personalised for each person"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="n">template</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">EmailTemplate</span><span class="p">(</span><span class="s">"Dear {name}, welcome!"</span><span class="p">)</span>
+<span class="w">    </span><span class="n">assertEquals</span><span class="p">(</span><span class="n">template</span><span class="p">(</span><span class="nc">Person</span><span class="p">(</span><span class="s">"Ann"</span><span class="p">,</span><span class="w"> </span><span class="s">"Smith"</span><span class="p">)),</span><span class="w"> </span><span class="s">"Dear Ann, welcome!"</span><span class="p">)</span>
+<span class="w">    </span><span class="n">assertEquals</span><span class="p">(</span><span class="n">template</span><span class="p">(</span><span class="nc">Person</span><span class="p">(</span><span class="s">"Bob"</span><span class="p">,</span><span class="w"> </span><span class="s">"Jones"</span><span class="p">)),</span><span class="w"> </span><span class="s">"Dear Bob, welcome!"</span><span class="p">)</span>
+<span class="w">  </span><span class="p">}</span>
+</code></pre></div>
+</details>
+<h2 id="_8">この章で書いたコード<a class="headerlink" href="#_8" title="Permanent link">&para;</a></h2>
 <ul>
 <li><code>apps/scala/zettai/src/main/scala/zettai/application/ToDoLists.scala</code></li>
 <li><code>apps/scala/zettai/src/main/scala/zettai/application/View.scala</code></li>
 <li><code>apps/scala/zettai/src/test/scala/zettai/application/ViewSuite.scala</code></li>
 </ul>
-<h2 id="_8">参照<a class="headerlink" href="#_8" title="Permanent link">&para;</a></h2>
+<h2 id="_9">参照<a class="headerlink" href="#_9" title="Permanent link">&para;</a></h2>
 <ul>
 <li><a href="https://typelevel.org/cats/datatypes/kleisli.html">Cats の Kleisli</a></li>
 <li><a href="https://typelevel.org/cats-effect/docs/std/io">Cats Effect の IO</a></li>

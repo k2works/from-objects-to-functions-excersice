@@ -9491,6 +9491,67 @@
   <a href="#_8" class="md-nav__link">
     <span class="md-ellipsis">
       
+        演習問題
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="演習問題">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#111-outcome-reduce" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 11.1: Outcome の reduce
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#112-contextreader" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 11.2: アプリカティブ ContextReader
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#113-todo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 11.3: ToDo リストのアイテムを編集する
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#114-todo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        演習 11.4: ToDo リストのアイテムを削除する
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_9" class="md-nav__link">
+    <span class="md-ellipsis">
+      
         この章で書いたコード
       
     </span>
@@ -9499,7 +9560,7 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#_9" class="md-nav__link">
+  <a href="#_10" class="md-nav__link">
     <span class="md-ellipsis">
       
         参照
@@ -13667,8 +13728,119 @@
 <li><strong>フォームの値がパーセントエンコードされていました。</strong> 第 4 章の実装は戻していません。<strong>自分の出力だけで往復させると見つからない</strong>欠陥の 2 件目です</li>
 </ul>
 <p>次の章から、監視と 3 言語の総括に入ります。</p>
+<h2 id="_8">演習問題<a class="headerlink" href="#_8" title="Permanent link">&para;</a></h2>
+<p>書籍『Kotlinによる関数型プログラミング入門』11.7 節の演習問題です。テーマはアプリカティブファンクタを使った、複数の <code>Outcome</code> の結合です。</p>
+<ul>
+<li>問題文は書籍の要約です。書籍のシグネチャとテストコードは Kotlin で書かれているので、Rust に置き換えて載せています（<code>todo!()</code> の箇所が演習で書く部分です）</li>
+<li>開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります（Kotlin）</li>
+<li>「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です</li>
+<li>各演習の末尾の「解答例」は折りたたんであり、クリックすると開きます。まず自分で解いてから開いてください</li>
+</ul>
+<blockquote>
+<p><strong>本連載の実装との対応</strong>: 書籍の <code>Outcome</code> は Rust の <code>Result</code> に、書籍の <code>!</code> と <code>*</code> は本章の <code>Validated</code> の合成にあたります。<code>retrieveOldAndNewListName()</code> と、コメントアウトされた <code>EditToDoItem</code> は書籍のコードリポジトリにあるもので、本連載の実装にはありません。本連載の実装で演習 11.3・11.4 に取り組む場合は、コマンドを自分で追加してください。</p>
+</blockquote>
+<h3 id="111-outcome-reduce">演習 11.1: Outcome の reduce<a class="headerlink" href="#111-outcome-reduce" title="Permanent link">&para;</a></h3>
+<ul>
+<li>書籍の本文では失敗を結合する <code>reduce</code> を定義しましたが、成功についても同じことができます。</li>
+<li>すべての <code>Outcome</code> が成功なら、それらを畳み込んだ結果を成功として返します。1 つでも失敗があれば、そのエラーを返します。</li>
+</ul>
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+<div class="highlight"><pre><span></span><code><span class="k">pub</span><span class="w"> </span><span class="k">fn</span><span class="w"> </span><span class="nf">reduce_success</span><span class="o">&lt;</span><span class="n">E</span><span class="p">,</span><span class="w"> </span><span class="n">T</span><span class="o">&gt;</span><span class="p">(</span><span class="n">results</span><span class="p">:</span><span class="w"> </span><span class="nb">Vec</span><span class="o">&lt;</span><span class="nb">Result</span><span class="o">&lt;</span><span class="n">T</span><span class="p">,</span><span class="w"> </span><span class="n">E</span><span class="o">&gt;&gt;</span><span class="p">,</span><span class="w"> </span><span class="n">f</span><span class="p">:</span><span class="w"> </span><span class="nc">impl</span><span class="w"> </span><span class="nb">Fn</span><span class="p">(</span><span class="n">T</span><span class="p">,</span><span class="w"> </span><span class="n">T</span><span class="p">)</span><span class="w"> </span><span class="p">-&gt;</span><span class="w"> </span><span class="nc">T</span><span class="p">)</span><span class="w"> </span><span class="p">-&gt;</span><span class="w"> </span><span class="nb">Result</span><span class="o">&lt;</span><span class="n">T</span><span class="p">,</span><span class="w"> </span><span class="n">E</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="fm">todo!</span><span class="p">()</span><span class="w"> </span><span class="c1">// 空のリストをどう扱うかも決める</span>
+<span class="p">}</span>
+</code></pre></div>
+<details>
+<summary>解答例</summary>
+<p><code>collect</code> で <code>Vec&lt;Result&lt;T, E&gt;&gt;</code> を <code>Result&lt;Vec&lt;T&gt;, E&gt;</code> に変えると、最初の失敗で止まります。空のリストは、ここでは <code>T: Default</code> を求めて既定値（数なら 0、文字列なら空文字列）を返すことにしました。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code><span class="k">pub</span><span class="w"> </span><span class="k">fn</span><span class="w"> </span><span class="nf">reduce_success</span><span class="o">&lt;</span><span class="n">E</span><span class="p">,</span><span class="w"> </span><span class="n">T</span><span class="p">:</span><span class="w"> </span><span class="nb">Default</span><span class="o">&gt;</span><span class="p">(</span><span class="n">results</span><span class="p">:</span><span class="w"> </span><span class="nb">Vec</span><span class="o">&lt;</span><span class="nb">Result</span><span class="o">&lt;</span><span class="n">T</span><span class="p">,</span><span class="w"> </span><span class="n">E</span><span class="o">&gt;&gt;</span><span class="p">,</span><span class="w"> </span><span class="n">f</span><span class="p">:</span><span class="w"> </span><span class="nc">impl</span><span class="w"> </span><span class="nb">Fn</span><span class="p">(</span><span class="n">T</span><span class="p">,</span><span class="w"> </span><span class="n">T</span><span class="p">)</span><span class="w"> </span><span class="p">-&gt;</span><span class="w"> </span><span class="nc">T</span><span class="p">)</span><span class="w"> </span><span class="p">-&gt;</span><span class="w"> </span><span class="nb">Result</span><span class="o">&lt;</span><span class="n">T</span><span class="p">,</span><span class="w"> </span><span class="n">E</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">values</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">results</span><span class="p">.</span><span class="n">into_iter</span><span class="p">().</span><span class="n">collect</span><span class="p">::</span><span class="o">&lt;</span><span class="nb">Result</span><span class="o">&lt;</span><span class="nb">Vec</span><span class="o">&lt;</span><span class="n">T</span><span class="o">&gt;</span><span class="p">,</span><span class="w"> </span><span class="n">E</span><span class="o">&gt;&gt;</span><span class="p">()</span><span class="o">?</span><span class="p">;</span>
+<span class="w">    </span><span class="nb">Ok</span><span class="p">(</span><span class="n">values</span><span class="p">.</span><span class="n">into_iter</span><span class="p">().</span><span class="n">reduce</span><span class="p">(</span><span class="n">f</span><span class="p">).</span><span class="n">unwrap_or_default</span><span class="p">())</span>
+<span class="p">}</span>
+
+<span class="cp">#[test]</span>
+<span class="k">fn</span><span class="w"> </span><span class="nf">reduces_successes_or_returns_the_first_failure</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="fm">assert_eq!</span><span class="p">(</span><span class="n">reduce_success</span><span class="p">(</span><span class="fm">vec!</span><span class="p">[</span><span class="nb">Ok</span><span class="p">::</span><span class="o">&lt;</span><span class="kt">i32</span><span class="p">,</span><span class="w"> </span><span class="nb">String</span><span class="o">&gt;</span><span class="p">(</span><span class="mi">1</span><span class="p">),</span><span class="w"> </span><span class="nb">Ok</span><span class="p">(</span><span class="mi">2</span><span class="p">),</span><span class="w"> </span><span class="nb">Ok</span><span class="p">(</span><span class="mi">3</span><span class="p">)],</span><span class="w"> </span><span class="o">|</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="o">|</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">b</span><span class="p">),</span><span class="w"> </span><span class="nb">Ok</span><span class="p">(</span><span class="mi">6</span><span class="p">));</span>
+<span class="w">    </span><span class="fm">assert_eq!</span><span class="p">(</span><span class="n">reduce_success</span><span class="p">(</span><span class="fm">vec!</span><span class="p">[</span><span class="nb">Ok</span><span class="p">(</span><span class="mi">1</span><span class="p">),</span><span class="w"> </span><span class="nb">Err</span><span class="p">(</span><span class="s">"bad"</span><span class="p">.</span><span class="n">to_string</span><span class="p">()),</span><span class="w"> </span><span class="nb">Ok</span><span class="p">(</span><span class="mi">3</span><span class="p">)],</span><span class="w"> </span><span class="o">|</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="o">|</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">b</span><span class="p">),</span><span class="w"> </span><span class="nb">Err</span><span class="p">(</span><span class="s">"bad"</span><span class="p">.</span><span class="n">to_string</span><span class="p">()));</span>
+<span class="w">    </span><span class="fm">assert_eq!</span><span class="p">(</span><span class="n">reduce_success</span><span class="p">(</span><span class="nb">Vec</span><span class="p">::</span><span class="o">&lt;</span><span class="nb">Result</span><span class="o">&lt;</span><span class="kt">i32</span><span class="p">,</span><span class="w"> </span><span class="nb">String</span><span class="o">&gt;&gt;</span><span class="p">::</span><span class="n">new</span><span class="p">(),</span><span class="w"> </span><span class="o">|</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="o">|</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">b</span><span class="p">),</span><span class="w"> </span><span class="nb">Ok</span><span class="p">(</span><span class="mi">0</span><span class="p">));</span>
+<span class="p">}</span>
+</code></pre></div>
+</details>
+<h3 id="112-contextreader">演習 11.2: アプリカティブ ContextReader<a class="headerlink" href="#112-contextreader" title="Permanent link">&para;</a></h3>
+<ul>
+<li>書籍の本文でアプリカティブを定義したのは <code>Outcome</code> と <code>List</code> だけです。</li>
+<li>書籍は演算子 <code>!</code> と <code>*</code> で書いています。Rust では本章の <code>Validated</code> と同じ形の、2 つの <code>ContextReader</code> を関数で合わせる操作を実装し、テストします。</li>
+<li>発展：書籍の Zettai の <code>retrieveOldAndNewListName()</code> を、<code>bind</code> と <code>transform</code> の代わりにアプリカティブの操作で書き直します。</li>
+</ul>
+<details>
+<summary>解答例</summary>
+<p><code>Validated::zip</code> と同じ形で、2 つの <code>ContextReader</code> を同じコンテキストで実行し、結果を組にします。関数を当てはめたいときは <code>zip</code> の後に <code>map</code> をつなぎます。</p>
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+<div class="highlight"><pre><span></span><code><span class="k">impl</span><span class="o">&lt;</span><span class="n">C</span><span class="p">:</span><span class="w"> </span><span class="o">?</span><span class="nb">Sized</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="o">'</span><span class="nb">static</span><span class="p">,</span><span class="w"> </span><span class="n">T</span><span class="p">:</span><span class="w"> </span><span class="o">'</span><span class="nb">static</span><span class="o">&gt;</span><span class="w"> </span><span class="n">ContextReader</span><span class="o">&lt;</span><span class="n">C</span><span class="p">,</span><span class="w"> </span><span class="n">T</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">pub</span><span class="w"> </span><span class="k">fn</span><span class="w"> </span><span class="nf">zip</span><span class="o">&lt;</span><span class="n">U</span><span class="p">:</span><span class="w"> </span><span class="o">'</span><span class="nb">static</span><span class="o">&gt;</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span><span class="w"> </span><span class="n">other</span><span class="p">:</span><span class="w"> </span><span class="nc">ContextReader</span><span class="o">&lt;</span><span class="n">C</span><span class="p">,</span><span class="w"> </span><span class="n">U</span><span class="o">&gt;</span><span class="p">)</span><span class="w"> </span><span class="p">-&gt;</span><span class="w"> </span><span class="nc">ContextReader</span><span class="o">&lt;</span><span class="n">C</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="n">T</span><span class="p">,</span><span class="w"> </span><span class="n">U</span><span class="p">)</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">ContextReader</span><span class="p">::</span><span class="o">&lt;</span><span class="n">C</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="n">T</span><span class="p">,</span><span class="w"> </span><span class="n">U</span><span class="p">)</span><span class="o">&gt;</span><span class="p">::</span><span class="n">new</span><span class="p">(</span><span class="k">move</span><span class="w"> </span><span class="o">|</span><span class="n">ctx</span><span class="o">|</span><span class="w"> </span><span class="p">(</span><span class="bp">self</span><span class="p">.</span><span class="n">run_with</span><span class="p">(</span><span class="n">ctx</span><span class="p">),</span><span class="w"> </span><span class="n">other</span><span class="p">.</span><span class="n">run_with</span><span class="p">(</span><span class="n">ctx</span><span class="p">)))</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+
+<span class="cp">#[derive(Debug, PartialEq)]</span>
+<span class="k">struct</span><span class="w"> </span><span class="nc">Greeting</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">name</span><span class="p">:</span><span class="w"> </span><span class="nb">String</span><span class="p">,</span>
+<span class="w">    </span><span class="n">age</span><span class="p">:</span><span class="w"> </span><span class="kt">u32</span><span class="p">,</span>
+<span class="p">}</span>
+
+<span class="cp">#[test]</span>
+<span class="k">fn</span><span class="w"> </span><span class="nf">combines_readers_sharing_the_same_context</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">type</span><span class="w"> </span><span class="nc">Ctx</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">HashMap</span><span class="o">&lt;</span><span class="nb">String</span><span class="p">,</span><span class="w"> </span><span class="nb">String</span><span class="o">&gt;</span><span class="p">;</span>
+<span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">read_name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ContextReader</span><span class="p">::</span><span class="o">&lt;</span><span class="n">Ctx</span><span class="p">,</span><span class="w"> </span><span class="nb">String</span><span class="o">&gt;</span><span class="p">::</span><span class="n">new</span><span class="p">(</span><span class="o">|</span><span class="n">ctx</span><span class="o">|</span><span class="w"> </span><span class="n">ctx</span><span class="p">[</span><span class="s">"name"</span><span class="p">].</span><span class="n">clone</span><span class="p">());</span>
+<span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">read_age</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ContextReader</span><span class="p">::</span><span class="o">&lt;</span><span class="n">Ctx</span><span class="p">,</span><span class="w"> </span><span class="kt">u32</span><span class="o">&gt;</span><span class="p">::</span><span class="n">new</span><span class="p">(</span><span class="o">|</span><span class="n">ctx</span><span class="o">|</span><span class="w"> </span><span class="n">ctx</span><span class="p">[</span><span class="s">"age"</span><span class="p">].</span><span class="n">parse</span><span class="p">().</span><span class="n">unwrap</span><span class="p">());</span>
+
+<span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">reader</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">read_name</span><span class="p">.</span><span class="n">zip</span><span class="p">(</span><span class="n">read_age</span><span class="p">).</span><span class="n">map</span><span class="p">(</span><span class="o">|</span><span class="p">(</span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="n">age</span><span class="p">)</span><span class="o">|</span><span class="w"> </span><span class="n">Greeting</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="n">age</span><span class="w"> </span><span class="p">});</span>
+
+<span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">ctx</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">HashMap</span><span class="p">::</span><span class="n">from</span><span class="p">([(</span><span class="s">"name"</span><span class="p">.</span><span class="n">to_string</span><span class="p">(),</span><span class="w"> </span><span class="s">"Ann"</span><span class="p">.</span><span class="n">to_string</span><span class="p">()),</span><span class="w"> </span><span class="p">(</span><span class="s">"age"</span><span class="p">.</span><span class="n">to_string</span><span class="p">(),</span><span class="w"> </span><span class="s">"30"</span><span class="p">.</span><span class="n">to_string</span><span class="p">())]);</span>
+<span class="w">    </span><span class="fm">assert_eq!</span><span class="p">(</span><span class="n">reader</span><span class="p">.</span><span class="n">run_with</span><span class="p">(</span><span class="o">&amp;</span><span class="n">ctx</span><span class="p">),</span><span class="w"> </span><span class="n">Greeting</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">name</span><span class="p">:</span><span class="w"> </span><span class="s">"Ann"</span><span class="p">.</span><span class="n">to_string</span><span class="p">(),</span><span class="w"> </span><span class="n">age</span><span class="p">:</span><span class="w"> </span><span class="mi">30</span><span class="w"> </span><span class="p">});</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>発展の <code>retrieveOldAndNewListName()</code> は、古いリスト名と新しいリスト名を読む 2 つの <code>ContextReader</code> を <code>zip</code> でまとめると、<code>bind</code> の入れ子がなくなります。</p>
+</details>
+<h3 id="113-todo">演習 11.3: ToDo リストのアイテムを編集する<a class="headerlink" href="#113-todo" title="Permanent link">&para;</a></h3>
+<ul>
+<li>ユーザが ToDo リストのアイテムを 1 つ編集できる、新しいストーリーを実装します。</li>
+<li>手順は次のとおりです。</li>
+<li>まず DDT を書き、通るかを試します。</li>
+<li>コマンド <code>EditToDoItem</code> はコメントアウトされた状態で存在するので、コメントアウトを外してコンパイルできるように直します。</li>
+<li>新しいイベントは要りません。既存のイベントを正しい順序で発行します。</li>
+<li>ストーリーを完成させるには、射影のテストと、ユーザ向けの HTML の画面も追加します。</li>
+</ul>
+<details>
+<summary>解答例</summary>
+<p>決まったコードはないので、進め方を示します。</p>
+<ol>
+<li>DDT に「アイテムの説明を編集すると、新しい説明で表示される」シナリオを足し、失敗することを確かめます。</li>
+<li>編集コマンド（リスト名・元の説明・新しい説明を持つ）を足し、コマンドハンドラで受け付けます。対象のアイテムが無ければ失敗を返します。</li>
+<li>新しいイベントは作りません。「アイテムを削除した」と「アイテムを追加した」に相当する既存のイベントを、この順に発行します。順序を逆にすると、同じ説明のアイテムが一時的に 2 つになります。</li>
+<li>射影のテストで、編集後の行が 1 つだけで、説明が新しくなっていることを確かめます。</li>
+<li>最後に HTML の画面に編集フォームを足し、HTTP 経由の DDT も通します。</li>
+</ol>
+</details>
+<h3 id="114-todo">演習 11.4: ToDo リストのアイテムを削除する<a class="headerlink" href="#114-todo" title="Permanent link">&para;</a></h3>
+<ul>
+<li>ToDo リストからアイテムを 1 つ削除する、新しいストーリーを実装します。</li>
+<li>DDT から始め、演習 11.3 と同じ手順で進めます。</li>
+</ul>
+<details>
+<summary>解答例</summary>
+<p>演習 11.3 と同じ流れです。</p>
+<ol>
+<li>DDT に「アイテムを削除すると、一覧に出なくなる」シナリオを足します。存在しないアイテムを削除したときに失敗するシナリオも足します。</li>
+<li>削除コマンドを足し、コマンドハンドラで対象のアイテムを確かめます。</li>
+<li>「アイテムを削除した」イベントを発行します（既存に無ければ、ここで 1 つ足します）。</li>
+<li>射影のテストで、削除したアイテムの行が消えることを確かめます。</li>
+<li>HTML の画面に削除ボタンを足します。</li>
+</ol>
+</details>
 <hr />
-<h2 id="_8">この章で書いたコード<a class="headerlink" href="#_8" title="Permanent link">&para;</a></h2>
+<h2 id="_9">この章で書いたコード<a class="headerlink" href="#_9" title="Permanent link">&para;</a></h2>
 <ul>
 <li>検証: <code>apps/rust/zettai/zettai-step5-domain/src/validation.rs</code></li>
 <li>性質テスト: <code>apps/rust/zettai/zettai-step5-domain/tests/applicative_laws.rs</code></li>
@@ -13683,7 +13855,7 @@
 <li>つまずきの説明のために、わざと壊したコード</li>
 <li>比較のために引いた他言語のコード</li>
 </ul>
-<h2 id="_9">参照<a class="headerlink" href="#_9" title="Permanent link">&para;</a></h2>
+<h2 id="_10">参照<a class="headerlink" href="#_10" title="Permanent link">&para;</a></h2>
 <p>Uberto Barbini『From Objects to Functions』第 11 章。題材と章構成をこの本に拠っています。本連載のコードはすべて書き起こした自作実装で、原著のコードを転載したものではありません。</p>
 <ul>
 <li><a href="../">Zettai — Rust 版</a> / <a href="../chapter10/">第 10 章</a> / <a href="../../kotlin/chapter11/">Kotlin 版の第 11 章</a> / <a href="../../nadesiko/chapter11/">なでしこ3 版の第 11 章</a></li>

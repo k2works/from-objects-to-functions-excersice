@@ -433,6 +433,71 @@ end note
 
 次の章では、入力の検証を扱います。ここまで失敗は「最初の 1 つ」しか返していませんでしたが、複数の誤りをまとめて返せるようにします。そこで 4 つめの構造が現れます。
 
+## 演習問題
+
+書籍『Kotlinによる関数型プログラミング入門』第 10 章の演習問題です。
+
+- 問題文は要点をまとめた要約です。シグネチャとテストコードは書籍から書き起こしました
+- 開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります
+- 「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です
+
+※ 書籍の写真には、この章の節番号（「10.x 演習問題」）と冒頭のテーマ説明が写っていませんでした。
+
+> **本連載の実装との対応**: 書籍の `bind` は本連載の `flatMap` に、`transform` は `map` にあたります。`TaggedValue` は本連載には出てきません。演習 10.1 の `Logger` は、第 12 章で作るロガー（`zettai.logger.Logger`）とは別物です。
+
+### 演習 10.1: Logger モナド
+
+- 書籍の本文では、ファンクタ `TaggedValue` は、タグの型がモノイドのインスタンスを持たない限りモナドにならないことを確かめました。
+- タグの列挙型を、操作ログとして使う文字列のリストに置き換えた、似たものを考えます。
+- `Logger` モナドを実装し、モナド則を満たすことを確かめるテストを追加します。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```kotlin
+data class Logger<T>(val value: T, val log: List<String>) {
+    fun <U> transform(f: (T) -> U): Logger<U> = TODO()
+    fun <U> bind(f: (T) -> Logger<U>): Logger<U> = TODO()
+}
+```
+
+### 演習 10.2: Console モナド
+
+- 任意のストリームに読み書きするメソッドを持つインタフェース `ConsoleContext` を考えます。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```kotlin
+interface ConsoleContext {
+    fun printLine(msg: String): String
+    fun readLine(): String
+}
+```
+
+- `ConsoleContext` を実装する `SystemConsole` を作り、次のプログラムが動くようにします。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```kotlin
+fun contextPrintln(msg: String) =
+    ContextReader<ConsoleContext, String>{ ctx -> ctx.printLine(msg) }
+fun contextReadln() =
+    ContextReader<ConsoleContext, String>{ ctx -> ctx.readLine() }
+fun main() {
+    contextPrintln("Hello, what's your name?")
+        .bind { _ -> contextReadln() }
+        .bind { name -> contextPrintln("Hello, $name") }
+        .runWith(SystemConsole())
+}
+```
+
+- コマンドラインで動くことを確かめます。
+- `System.setOut()` と `System.setIn()` でストリームをリダイレクトし、ユニットテストも書きます。
+
+### 演習 10.3: Console モナドを用いた逆ポーランド記法計算機
+
+- 第 2 章の演習 2.3 で作った逆ポーランド記法の計算機を、入出力の管理に `ConsoleContext` を使う形で実装し直します。
+- ボーナス：内部のループを再帰で書き、続けて新しい計算をするかをユーザに尋ねられるようにします。
+
 ---
 
 ## この章で書いたコード

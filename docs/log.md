@@ -1,5 +1,8 @@
 # Docs Update Log
 
+## 2026-12-12
+* **Update**: [Kotlin 版 第 1〜12 章](/article/zettai/kotlin/index.md) に書籍の演習問題を追加（anthropic/claude-opus-5-5）
+
 ## 2026-11-28
 * **Verification**: [chapter01](/article/zettai/typescript-fp/chapter01.md) を human:kakimomokuri が検証
 * **Verification**: [ADR-066-typescript-logging-and-json-codec](/adr/ADR-066-typescript-logging-and-json-codec.md) を human:kakimomokuri が検証

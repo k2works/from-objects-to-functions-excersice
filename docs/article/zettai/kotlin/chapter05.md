@@ -437,6 +437,118 @@ private class EdgeRandom(private val edge: (Int, Int) -> Int) : Random() {
 
 次の章では、利用者の意図を**コマンド**として表し、コマンドからイベントを生成する仕組みを作ります。そこで `status` を使った状態遷移も扱います。
 
+## 演習問題
+
+書籍『Kotlinによる関数型プログラミング入門』5.7 節の演習問題です。再帰・畳み込み・ユニオン型・モノイドを 1 つずつ扱います。
+
+- 問題文は要点をまとめた要約です。シグネチャとテストコードは書籍から書き起こしました
+- 開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります
+- 「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です
+
+### 演習 5.1: 再帰
+
+- コラッツ予想の数列を、再帰で生成します。
+  - 1 より大きい正の整数 n から始めます。
+  - n が偶数なら 2 で割り、奇数なら 3 倍して 1 を足します。これを繰り返します。
+  - 予想では、どの数から始めても最終的に 1 に到達します（例：`6 -> 3 -> 10 -> 5 -> 16 -> 8 -> 4 -> 2 -> 1`）。
+- 次の `TODO()` を実装してください。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```kotlin
+fun Int.collatz() = collatzR(listOf(), this)
+tailrec fun collatzR(acc: List<Int>, x: Int): List<Int> = TODO()
+```
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```kotlin
+expectThat(13.collatz()).isEqualTo(listOf(13, 40, 20, 10, 5, 16, 8, 4, 2, 1))
+expectThat(8.collatz()).isEqualTo(listOf(8, 4, 2, 1))
+```
+
+### 演習 5.2: 畳み込み
+
+- `fold` を使い、エレベータの移動方向のイベントのリストから現在の階を計算します。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```kotlin
+data class Elevator(val floor: Int)
+sealed class Direction
+object Up : Direction()
+object Down : Direction()
+```
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```kotlin
+val values = listOf(Up, Up, Down, Up, Down, Down, Up, Up, Up, Down)
+val tot = values.fold(Elevator(0)){
+    TODO("implement this")
+}
+expectThat(tot).isEqualTo(Elevator(2))
+```
+
+### 演習 5.3: ユニオン型
+
+- シールドクラスの階層を状態として使い、JSON 文字列から不要なスペースを取り除きます。
+- 引用符の内側のスペースは残し、それ以外のスペースはすべて取り除きます。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```kotlin
+sealed class JsonCompactor{
+    abstract val jsonCompacted: String
+    abstract fun compact(c: Char): JsonCompactor
+}
+data class InQuotes(override val jsonCompacted: String): JsonCompactor() {
+    override fun compact(c: Char): JsonCompactor = TODO()
+}
+data class OutQuotes(override val jsonCompacted: String): JsonCompactor() {
+    override fun compact( c: Char): JsonCompactor = TODO()
+}
+data class Escaped(override val jsonCompacted: String): JsonCompactor() {
+    override fun compact( c: Char): JsonCompactor = TODO()
+}
+```
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```kotlin
+val jsonText = """{ "my greetings" : "hello world! \"How are you?\"" }"""
+val expected = """{"my greetings":"hello world! \"How are you?\""}"""
+expectThat(compactJson(jsonText)).isEqualTo(expected)
+```
+
+### 演習 5.4: モノイド
+
+- ジェネリックなデータクラス `Monoid<T: Any>` を作ります。単位元と結合用のラムダを受け取り、`T` のリストを畳み込めるようにします。
+- 次のテストを通してください。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```kotlin
+with( Monoid(0, Int::plus)){
+    expectThat( listOf(1,2,3,4,10).fold() ).isEqualTo(20)
+}
+with( Monoid("", String::plus)){
+    expectThat( listOf( "My", "Fair", "Lady").fold() )
+        .isEqualTo("MyFairLady")
+    }
+}
+private val zeroMoney = Money(0.0)
+data class Money(val amount: Double){
+    fun sum(other: Money) = Money(this.amount + other.amount)
+}
+with(Monoid(zeroMoney, Money::sum)) {
+    expectThat(listOf(Money(2.1), Money(3.9), Money(4.0)).fold())
+        .isEqualTo(Money(10.0))
+}
+```
+
+※ 2 つ目の `with` ブロックの閉じ括弧の数は、書籍の表記どおりにしています（`}` が 1 つ多く見えます）。
+
 ---
 
 ## この章で書いたコード

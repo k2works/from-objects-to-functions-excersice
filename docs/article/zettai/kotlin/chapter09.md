@@ -528,6 +528,35 @@ JSON のシリアライズは手書きです（第 12 章で双方向変換の�
 
 `flatMap` で「同じ接続を両方に渡す」ことを書きました。これを使えば、複数の操作を 1 つのトランザクションにまとめられます。次の章でそれをやります。
 
+## 演習問題
+
+書籍『Kotlinによる関数型プログラミング入門』9.8 節の演習問題です。テーマはモナドの使い方です。
+
+- 問題文は要点をまとめた要約です。シグネチャとテストコードは書籍から書き起こしました
+- 開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります
+- 「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です
+
+> **本連載の実装との対応**: 書籍の `bind` は本連載の `flatMap` に、`transform` は `map` にあたります。演習 9.1 の 3 つのテストは、本連載では `ContextReaderMonadTest`（`apps/kotlin/zettai/zettai-step3-persistence/src/test/kotlin/zettai/persistence/`）として既に書いています。自分で書いたあとの答え合わせに使えます。
+
+### 演習 9.1: ContextReader のモナド則
+
+- 書籍の本文では、`Outcome` と `List` でモナド則を確かめるテストを書きました。
+- 同じ 3 つのテスト（各法則に 1 つずつ）を、モナド `ContextReader` についても書きます。
+
+### 演習 9.2: join から bind を実装する
+
+- 書籍の本文では `bind` を使って `join` を実装しましたが、逆もできます。
+- `ContextReader` の `join` を `bind` を使わずに実装し直し、その `join` を使って `bind` を実装してください。
+
+<!-- code-check: ignore 演習問題（未実装の出発点。サンプル実装には無い） -->
+
+```kotlin
+fun <U> ContextReader<CTX, T>
+    .bind(f: (T) -> ContextReader<CTX, U>): ContextReader<CTX, U> = TODO()
+fun <CTX, T> ContextReader<CTX, ContextReader<CTX, T>>
+    .join(): ContextReader<CTX, T> = TODO()
+```
+
 ---
 
 ## この章で書いたコード

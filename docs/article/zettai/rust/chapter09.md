@@ -316,6 +316,7 @@ Phase 2 はここまでです。次の章から、境界とライフタイムに
 - 問題文は書籍の要約です。書籍のシグネチャとテストコードは Kotlin で書かれているので、Rust に置き換えて載せています（`todo!()` の箇所が演習で書く部分です）
 - 開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります（Kotlin）
 - 「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です
+- 各演習の末尾の「解答例」は折りたたんであり、クリックすると開きます。まず自分で解いてから開いてください
 
 > **本連載の実装との対応**: 本連載の Rust 版は、所有権の制約から `ContextReader` を移植できませんでした（第 10 章）。演習では、上のように関数を包む小さな `ContextReader` を作るところから始めてください。書籍の `bind` は、ほかの言語でいう `flatMap` です。
 
@@ -323,6 +324,61 @@ Phase 2 はここまでです。次の章から、境界とライフタイムに
 
 - 書籍の本文では、`Outcome` と `List` でモナド則を確かめるテストを書きました。
 - 同じ 3 つのテスト（各法則に 1 つずつ）を、モナド `ContextReader` についても書きます。
+
+<details markdown="1">
+<summary>解答例</summary>
+
+`ContextReader` は関数なので、そのまま等しさを比べられません。乱数で作った 1,000 個のコンテキストで両辺を実行し、結果を比べます。`bind` は書籍の本文と同じ形（演習 9.2 の問題文の `todo!()` を `ContextReader::new(move |ctx| f(self.run_with(ctx)).run_with(ctx))` にしたもの）を使います。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```rust
+#[cfg(test)]
+mod monad_laws {
+    use super::*;
+    use std::fmt::Debug;
+
+    fn pure<T: Clone + 'static>(value: T) -> ContextReader<i64, T> {
+        ContextReader::new(move |_: &i64| value.clone())
+    }
+
+    fn f(x: i64) -> ContextReader<i64, String> {
+        ContextReader::new(move |ctx: &i64| format!("{x}/{ctx}"))
+    }
+
+    fn g(s: String) -> ContextReader<i64, i64> {
+        ContextReader::new(move |ctx: &i64| s.len() as i64 * ctx)
+    }
+
+    fn m() -> ContextReader<i64, i64> {
+        ContextReader::new(|ctx: &i64| ctx * 2)
+    }
+
+    fn assert_same_results<T: PartialEq + Debug + 'static>(a: ContextReader<i64, T>, b: ContextReader<i64, T>) {
+        for _ in 0..1000 {
+            let ctx: i64 = rand::random_range(-1000..1000);
+            assert_eq!(a.run_with(&ctx), b.run_with(&ctx));
+        }
+    }
+
+    #[test]
+    fn left_identity() {
+        assert_same_results(pure(42).bind(f), f(42));
+    }
+
+    #[test]
+    fn right_identity() {
+        assert_same_results(m().bind(pure), m());
+    }
+
+    #[test]
+    fn associativity() {
+        assert_same_results(m().bind(f).bind(g), m().bind(|x| f(x).bind(g)));
+    }
+}
+```
+
+</details>
 
 ### 演習 9.2: join から bind を実装する
 
@@ -354,6 +410,31 @@ pub fn join<C: ?Sized + 'static, T: 'static>(nested: ContextReader<C, ContextRea
     todo!()
 }
 ```
+
+<details markdown="1">
+<summary>解答例</summary>
+
+`join` は「外側を実行して得た内側を、同じコンテキストでもう一度実行する」だけです。`bind` は `map` と `join` の組み合わせになります。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```rust
+impl<C: ?Sized + 'static, T: 'static> ContextReader<C, T> {
+    pub fn map<U: 'static>(self, f: impl Fn(T) -> U + 'static) -> ContextReader<C, U> {
+        ContextReader::<C, U>::new(move |ctx| f(self.run_with(ctx)))
+    }
+
+    pub fn bind<U: 'static>(self, f: impl Fn(T) -> ContextReader<C, U> + 'static) -> ContextReader<C, U> {
+        join(self.map(f))
+    }
+}
+
+pub fn join<C: ?Sized + 'static, T: 'static>(nested: ContextReader<C, ContextReader<C, T>>) -> ContextReader<C, T> {
+    ContextReader::<C, T>::new(move |ctx| nested.run_with(ctx).run_with(ctx))
+}
+```
+
+</details>
 
 ---
 

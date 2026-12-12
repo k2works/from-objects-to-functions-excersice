@@ -218,6 +218,7 @@ object Broken:
 - 問題文は書籍の要約です。書籍のシグネチャとテストコードは Kotlin で書かれているので、Scala 3 に置き換えて載せています（`???` の箇所が演習で書く部分です）
 - 開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります（Kotlin）
 - 「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です
+- 各演習の末尾の「解答例」は折りたたんであり、クリックすると開きます。まず自分で解いてから開いてください
 
 ### 演習 1.1: 食料品のイベントストーミング
 
@@ -225,6 +226,18 @@ object Broken:
 - 付箋をおおまかな時系列に並べ、関連するものをグループにまとめます。
 - 各イベントを引き起こすもの（トリガー）を特定します。
 - そのうえで、セルフレジのアプリケーションをどう設計するかを考えます。
+
+<details markdown="1">
+<summary>解答例</summary>
+
+正解は 1 つではありません。ここでは一例を示します。
+
+- 出来事（過去形で書きます）：客が入店した、かごを取った、商品をかごに入れた、商品を棚に戻した、店員に質問した、レジに並んだ、商品をスキャンした、割引が適用された、合計金額が表示された、支払いが済んだ、レシートを受け取った、退店した。
+- グループ：入店と商品選び／会計／退店の 3 つに分けると、会計の出来事が 1 か所にまとまります。
+- トリガー：客の操作（スキャン・支払い）、機器（スキャナ・決済端末）、店の決まり（プロモーション・タイムセール）。
+- セルフレジの設計：客の操作をコマンド（商品をスキャンする・取り消す・支払う）にし、コマンドが出来事（商品がスキャンされた・割引が適用された・支払いが済んだ）を生みます。会計の状態（スキャン中・支払い待ち・支払い済み）は出来事を順に畳み込んで求めます。本連載の Zettai と同じ形です。
+
+</details>
 
 ### 演習 1.2: TDD でディスカウント
 
@@ -241,10 +254,94 @@ object Broken:
 
 - テストには、固定値ではなくランダムな値を使ってみてください。
 
+<details markdown="1">
+<summary>解答例</summary>
+
+品物を品名ごとに数え、プロモーションがあれば「M 個ごとに N 個分」で払う個数を求めます。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```scala
+final class CashRegister(prices: Map[String, Double], promotions: Map[String, String]):
+  def checkout(items: List[String]): Double =
+    items
+      .groupMapReduce(identity)(_ => 1)(_ + _)
+      .map((item, qty) => priceFor(item, qty))
+      .sum
+
+  private def priceFor(item: String, qty: Int): Double =
+    val paidQty = promotions.get(item) match
+      case Some(promotion) =>
+        promotion.split("x").map(_.toInt) match
+          case Array(m, n) => (qty / m) * n + qty % m
+          case _           => qty
+      case None => qty
+    prices(item) * paidQty
+```
+
+テストでは個数を乱数で決め、期待値を「割引の定義」から計算します。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```scala
+import scala.util.Random
+
+class CashRegisterTest extends munit.FunSuite:
+  private val register = CashRegister(
+    Map("milk" -> 1.5, "bread" -> 0.9),
+    Map("milk" -> "3x2")
+  )
+
+  test("three milks cost two") {
+    assertEquals(register.checkout(List("milk", "milk", "milk")), 3.0)
+  }
+
+  test("items without promotion cost price times quantity") {
+    (1 to 100).foreach { _ =>
+      val qty = Random.between(0, 50)
+      assertEquals(register.checkout(List.fill(qty)("bread")), 0.9 * qty)
+    }
+  }
+
+  test("MxN promotion charges N for every M items") {
+    (1 to 100).foreach { _ =>
+      val groups = Random.between(0, 10)
+      val rest = Random.between(0, 3)
+      val items = List.fill(groups * 3 + rest)("milk")
+      assertEquals(register.checkout(items), 1.5 * (groups * 2 + rest))
+    }
+  }
+```
+
+</details>
+
 ### 演習 1.3: 1 を加算するテスト
 
 - 加算のテストをテストスイートに追加します。
 - ある範囲内のランダムな整数を 2 つ用意し、小さい方に 1 を繰り返し加算すると、いずれ大きい方と等しくなることを確かめます（プロパティテスト）。
+
+<details markdown="1">
+<summary>解答例</summary>
+
+小さい方から 1 ずつ増やす列を `Iterator.iterate` で作り、大きい方に届いた値を確かめます。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```scala
+import scala.util.Random
+
+class AddOneTest extends munit.FunSuite:
+  test("adding one repeatedly reaches the bigger number") {
+    (1 to 100).foreach { _ =>
+      val a = Random.between(0, 1000)
+      val b = Random.between(0, 1000)
+      val (low, high) = (a.min(b), a.max(b))
+      assertEquals(Iterator.iterate(low)(_ + 1).find(_ >= high), Some(high))
+    }
+  }
+```
+
+</details>
 
 ## この章で書いたコード
 

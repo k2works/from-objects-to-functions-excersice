@@ -449,6 +449,7 @@ export const makeApp =
 - 問題文は書籍の要約です。書籍のシグネチャとテストコードは Kotlin で書かれているので、TypeScript（Effect と vitest）に置き換えて載せています（`TODO` の例外を投げている箇所が演習で書く部分です）
 - 開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります（Kotlin）
 - 「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です
+- 各演習の末尾の「解答例」は折りたたんであり、クリックすると開きます。まず自分で解いてから開いてください
 
 ### 演習 6.1: ステートマシンとしてエレベータをモデル化する
 
@@ -461,16 +462,179 @@ export const makeApp =
 
 ※ 書籍の写真では 1 行目の右端（「コマンドと状態を定義する必要があります」付近）が一部切れていましたが、文意は読み取れました。
 
+<details markdown="1">
+<summary>解答例</summary>
+
+状態とコマンドを判別可能なユニオン型で表し、コマンドハンドラは「状態 × コマンド → 新しい状態」の関数にします。到着はセンサーから届くコマンドとして扱いました。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```typescript
+export type ElevatorCommand =
+  | { readonly _tag: "CallElevator"; readonly floor: number }
+  | { readonly _tag: "SelectFloor"; readonly floor: number }
+  | { readonly _tag: "ArriveAtDestination" }
+
+export type ElevatorState =
+  | { readonly _tag: "WaitingAtFloor"; readonly floor: number }
+  | { readonly _tag: "Traveling"; readonly from: number; readonly to: number }
+
+const waitingAt = (floor: number): ElevatorState => ({ _tag: "WaitingAtFloor", floor })
+const traveling = (from: number, to: number): ElevatorState => ({ _tag: "Traveling", from, to })
+
+const moveOrStay = (current: number, target: number): ElevatorState =>
+  current === target ? waitingAt(current) : traveling(current, target)
+
+export const handle = (state: ElevatorState, command: ElevatorCommand): ElevatorState => {
+  switch (state._tag) {
+    case "WaitingAtFloor":
+      return command._tag === "ArriveAtDestination" ? state : moveOrStay(state.floor, command.floor)
+    case "Traveling":
+      return command._tag === "ArriveAtDestination" ? waitingAt(state.to) : state
+  }
+}
+
+describe("elevator state machine", () => {
+  it("calling the elevator makes it travel", () => {
+    expect(handle(waitingAt(0), { _tag: "CallElevator", floor: 3 })).toEqual(traveling(0, 3))
+  })
+
+  it("calls while traveling are ignored", () => {
+    expect(handle(traveling(0, 3), { _tag: "SelectFloor", floor: 5 })).toEqual(traveling(0, 3))
+  })
+
+  it("a full trip ends waiting at the selected floor", () => {
+    const commands: ReadonlyArray<ElevatorCommand> = [
+      { _tag: "CallElevator", floor: 3 },
+      { _tag: "ArriveAtDestination" },
+      { _tag: "SelectFloor", floor: 1 },
+      { _tag: "ArriveAtDestination" }
+    ]
+    expect(commands.reduce(handle, waitingAt(0))).toEqual(waitingAt(1))
+  })
+})
+```
+
+</details>
+
 ### 演習 6.2: イベントを使用してエレベータの状態を保持する
 
 - 演習 6.1 に続けて、状態の変化を表すイベント（例：「ボタンが押された」「エレベータが別の階へ移動した」）を追加します。
 - Zettai と同じ形（イベントを畳み込んで現在の状態を決め、コマンドハンドラがイベントを生成する）で、コマンドハンドラを実装します。
+
+<details markdown="1">
+<summary>解答例</summary>
+
+演習 6.1 の状態とコマンドはそのまま使い、イベントを足します。状態はイベントを畳み込んで求め、コマンドハンドラは状態を見てイベントを返します。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```typescript
+export type ElevatorEvent =
+  | { readonly _tag: "ButtonPressed"; readonly floor: number }
+  | { readonly _tag: "ElevatorDeparted"; readonly from: number; readonly to: number }
+  | { readonly _tag: "ElevatorArrived"; readonly floor: number }
+
+export const combine = (state: ElevatorState, event: ElevatorEvent): ElevatorState => {
+  switch (event._tag) {
+    case "ButtonPressed":
+      return state
+    case "ElevatorDeparted":
+      return traveling(event.from, event.to)
+    case "ElevatorArrived":
+      return waitingAt(event.floor)
+  }
+}
+
+export const toState = (events: ReadonlyArray<ElevatorEvent>): ElevatorState => events.reduce(combine, waitingAt(0))
+
+export const handleCommand = (
+  events: ReadonlyArray<ElevatorEvent>,
+  command: ElevatorCommand
+): ReadonlyArray<ElevatorEvent> => {
+  const state = toState(events)
+  if (state._tag === "WaitingAtFloor" && command._tag !== "ArriveAtDestination") {
+    const pressed: ElevatorEvent = { _tag: "ButtonPressed", floor: command.floor }
+    return state.floor === command.floor
+      ? [pressed]
+      : [pressed, { _tag: "ElevatorDeparted", from: state.floor, to: command.floor }]
+  }
+  if (state._tag === "Traveling" && command._tag === "ArriveAtDestination") {
+    return [{ _tag: "ElevatorArrived", floor: state.to }]
+  }
+  return []
+}
+
+it("commands produce events and events rebuild the state", () => {
+  const commands: ReadonlyArray<ElevatorCommand> = [{ _tag: "CallElevator", floor: 3 }, { _tag: "ArriveAtDestination" }]
+  const events = commands.reduce<ReadonlyArray<ElevatorEvent>>(
+    (history, command) => [...history, ...handleCommand(history, command)],
+    []
+  )
+  expect(events).toEqual([
+    { _tag: "ButtonPressed", floor: 3 },
+    { _tag: "ElevatorDeparted", from: 0, to: 3 },
+    { _tag: "ElevatorArrived", floor: 3 }
+  ])
+  expect(toState(events)).toEqual(waitingAt(3))
+})
+```
+
+</details>
 
 ### 演習 6.3: 故障状態を追加する
 
 - エレベータのステートマシンに「故障中」の状態を追加します。
 - 「エレベータ故障」イベントと、「エレベータを修理する」コマンドが必要です。
 - イベント・状態・コマンドがすべて一貫して動くことを確かめるテストを書きます。
+
+<details markdown="1">
+<summary>解答例</summary>
+
+ユニオン型に状態・イベント・コマンドを 1 つずつ足すと、`switch` が網羅していない箇所を型検査が教えてくれます（戻り値の型を書いておくと、足りない分岐で型エラーになります）。演習 6.1・6.2 の定義に、次の差分を加えます。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```typescript
+// ElevatorState に追加する
+| { readonly _tag: "OutOfOrder"; readonly floor: number }
+// ElevatorEvent に追加する
+| { readonly _tag: "ElevatorBroke"; readonly floor: number }
+| { readonly _tag: "ElevatorRepaired"; readonly floor: number }
+// ElevatorCommand に追加する
+| { readonly _tag: "ReportBreakdown" }
+| { readonly _tag: "RepairElevator" }
+
+// combine に追加する分岐
+case "ElevatorBroke":
+  return { _tag: "OutOfOrder", floor: event.floor }
+case "ElevatorRepaired":
+  return waitingAt(event.floor)
+
+// handleCommand の先頭に追加する分岐
+if (state._tag === "OutOfOrder") {
+  return command._tag === "RepairElevator" ? [{ _tag: "ElevatorRepaired", floor: state.floor }] : []
+}
+if (command._tag === "ReportBreakdown") {
+  return [{ _tag: "ElevatorBroke", floor: state._tag === "Traveling" ? state.from : state.floor }]
+}
+```
+
+テストでは「故障中はどのコマンドも無視される」「修理すると同じ階で待機に戻る」を確かめます。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```typescript
+it("a broken elevator ignores calls until repaired", () => {
+  const history: ReadonlyArray<ElevatorEvent> = [{ _tag: "ElevatorBroke", floor: 2 }]
+  expect(toState(history)).toEqual({ _tag: "OutOfOrder", floor: 2 })
+  expect(handleCommand(history, { _tag: "CallElevator", floor: 5 })).toEqual([])
+  const repaired = [...history, ...handleCommand(history, { _tag: "RepairElevator" })]
+  expect(toState(repaired)).toEqual(waitingAt(2))
+})
+```
+
+</details>
 
 ## この章で書いたコード
 

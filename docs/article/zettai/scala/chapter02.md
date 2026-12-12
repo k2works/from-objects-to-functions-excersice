@@ -223,6 +223,7 @@ http4s の版は、Maven Central の最新が 1.0.0-M49 というマイルスト
 - 問題文は書籍の要約です。書籍のシグネチャとテストコードは Kotlin で書かれているので、Scala 3 に置き換えて載せています（`???` の箇所が演習で書く部分です）
 - 開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります（Kotlin）
 - 「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です
+- 各演習の末尾の「解答例」は折りたたんであり、クリックすると開きます。まず自分で解いてから開いてください
 
 ### 演習 2.1: 関数をチェーンする
 
@@ -260,6 +261,22 @@ extension [A, B](f: FUN[A, B])
   infix def andThen[C](other: FUN[B, C]): FUN[A, C] = ???
 ```
 
+<details markdown="1">
+<summary>解答例</summary>
+
+`f` を先に呼び、その結果を `other` に渡す関数を返します。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```scala
+type FUN[A, B] = A => B
+
+extension [A, B](f: FUN[A, B])
+  infix def andThen[C](other: FUN[B, C]): FUN[A, C] = a => other(f(a))
+```
+
+</details>
+
 ### 演習 2.2: 関数型のスタック
 
 - LIFO のスタック `FunStack` を作ります。関数型の原則に従い、不変にします。
@@ -286,6 +303,22 @@ test("push push pop") {
 }
 ```
 
+<details markdown="1">
+<summary>解答例</summary>
+
+要素を不変のリストで持ち、操作のたびに新しいスタックを作ります。リストの先頭をスタックの上にすると、`push` と `pop` が定数時間になります。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```scala
+final case class FunStack[T](private val elements: List[T] = Nil):
+  def push(element: T): FunStack[T] = FunStack(element :: elements)
+  def pop(): (T, FunStack[T]) = (elements.head, FunStack(elements.tail))
+  def size: Int = elements.size
+```
+
+</details>
+
 ### 演習 2.3: 逆ポーランド記法の計算機
 
 - 逆ポーランド記法（RPN、演算子がオペランドの後に来る記法）の計算機 `calc` を作ります。
@@ -301,6 +334,31 @@ calc("2 5 * 4 + 3 2 * 1 + /") // 2.0
 
 - アルゴリズム：トークンを左から順に読み、数値ならスタックに積みます。演算子なら 2 つ取り出して演算し、結果を積みます。
 - 演習 2.2 の関数型スタックを出発点にするとよいでしょう。
+
+<details markdown="1">
+<summary>解答例</summary>
+
+トークンをスタックに畳み込みます。演算子なら 2 つ取り出し、後から取り出した方を左辺にします。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```scala
+val operations: Map[String, (Double, Double) => Double] =
+  Map("+" -> (_ + _), "-" -> (_ - _), "*" -> (_ * _), "/" -> (_ / _))
+
+def calc(expression: String): Double =
+  expression.split(" ").foldLeft(FunStack[Double]())(step).pop()._1
+
+private def step(stack: FunStack[Double], token: String): FunStack[Double] =
+  operations.get(token) match
+    case Some(operation) =>
+      val (right, rest) = stack.pop()
+      val (left, remaining) = rest.pop()
+      remaining.push(operation(left, right))
+    case None => stack.push(token.toDouble)
+```
+
+</details>
 
 ## この章で書いたコード
 

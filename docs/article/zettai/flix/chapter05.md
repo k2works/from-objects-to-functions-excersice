@@ -303,6 +303,7 @@ Kotlin FP 版では、`andThen` と `identity` を自分で書き、法則はテ
 - 問題文は書籍の要約です。書籍のシグネチャとテストコードは Kotlin で書かれているので、Flix に置き換えて載せています（`???` の箇所が演習で書く部分です）
 - 開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります（Kotlin）
 - 「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です
+- 各演習の末尾の「解答例」は折りたたんであり、クリックすると開きます。まず自分で解いてから開いてください
 
 ### 演習 5.1: 再帰
 
@@ -326,6 +327,22 @@ def collatzR(acc: List[Int32], x: Int32): List[Int32] = ???
 Assert.assertEq(expected = List#{13, 40, 20, 10, 5, 16, 8, 4, 2, 1}, collatz(13));
 Assert.assertEq(expected = List#{8, 4, 2, 1}, collatz(8))
 ```
+
+<details markdown="1">
+<summary>解答例</summary>
+
+今の値をリストの先頭に積み、1 に着いたら逆順にして返します。Flix は末尾呼び出しを最適化します。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```flix
+def collatzR(acc: List[Int32], x: Int32): List[Int32] =
+    if (x == 1) List.reverse(1 :: acc)
+    else if (Int32.remainder(x, 2) == 0) collatzR(x :: acc, x / 2)
+    else collatzR(x :: acc, x * 3 + 1)
+```
+
+</details>
 
 ### 演習 5.2: 畳み込み
 
@@ -352,6 +369,22 @@ let values = List#{Direction.Up, Direction.Up, Direction.Down, Direction.Up, Dir
 let tot = List.foldLeft((elevator, direction) -> ???, Elevator.Elevator(0), values);
 Assert.assertEq(expected = Elevator.Elevator(2), tot)
 ```
+
+<details markdown="1">
+<summary>解答例</summary>
+
+方向ごとに階を 1 つ増減した新しい `Elevator` を返します。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```flix
+let tot = List.foldLeft((elevator, direction) -> match (elevator, direction) {
+    case (Elevator.Elevator(floor), Direction.Up)   => Elevator.Elevator(floor + 1)
+    case (Elevator.Elevator(floor), Direction.Down) => Elevator.Elevator(floor - 1)
+}, Elevator.Elevator(0), values);
+```
+
+</details>
 
 ### 演習 5.3: ユニオン型
 
@@ -383,6 +416,40 @@ let jsonText = "{ \"my greetings\" : \"hello world! \\\"How are you?\\\"\" }";
 let expected = "{\"my greetings\":\"hello world! \\\"How are you?\\\"\"}";
 Assert.assertEq(expected = expected, compactJson(jsonText))
 ```
+
+<details markdown="1">
+<summary>解答例</summary>
+
+引用符の外ではスペースを捨て、内側ではそのまま残します。バックスラッシュの次の 1 文字は、引用符でも文字列の終わりと見なしません。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```flix
+def jsonCompacted(state: JsonCompactor): String = match state {
+    case JsonCompactor.InQuotes(s)  => s
+    case JsonCompactor.OutQuotes(s) => s
+    case JsonCompactor.Escaped(s)   => s
+}
+
+def compact(c: Char, state: JsonCompactor): JsonCompactor = match state {
+    case JsonCompactor.InQuotes(s) =>
+        if (c == '\\') JsonCompactor.Escaped("${s}${c}")
+        else if (c == '"') JsonCompactor.OutQuotes("${s}${c}")
+        else JsonCompactor.InQuotes("${s}${c}")
+    case JsonCompactor.OutQuotes(s) =>
+        if (Char.isWhitespace(c)) state
+        else if (c == '"') JsonCompactor.InQuotes("${s}${c}")
+        else JsonCompactor.OutQuotes("${s}${c}")
+    case JsonCompactor.Escaped(s) => JsonCompactor.InQuotes("${s}${c}")
+}
+
+def compactJson(json: String): String =
+    String.toList(json)
+        |> List.foldLeft((state, c) -> compact(c, state), JsonCompactor.OutQuotes(""))
+        |> jsonCompacted
+```
+
+</details>
 
 ### 演習 5.4: モノイド
 
@@ -416,6 +483,23 @@ Assert.assertEq(expected = Money.Money(10.0),
 ```
 
 ※ 書籍の Kotlin コードは `with` で `Monoid` を文脈に置き、リストの `fold()` を呼んでいます。書籍のコードでは、2 つ目の `with` ブロックの閉じ括弧が 1 つ多く見えます。
+
+<details markdown="1">
+<summary>解答例</summary>
+
+単位元から始めて、結合の関数で畳み込みます。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```flix
+def foldWith(m: MonoidOf[t], list: List[t]): t = match m {
+    case MonoidOf.MonoidOf(zero, combination) => List.foldLeft(combination, zero, list)
+}
+```
+
+Flix の標準の型クラス `Monoid` を使うなら、`instance Monoid[Money]` を定義して `Monoid.fold` を呼ぶ形にもできます。
+
+</details>
 
 ## この章で書いたコード
 

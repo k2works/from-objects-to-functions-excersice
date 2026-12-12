@@ -303,6 +303,7 @@ const server = yield* serve(makeApp(findToDoList(store)), 0).pipe(Scope.provide(
 - 問題文は書籍の要約です。書籍のシグネチャとテストコードは Kotlin で書かれているので、TypeScript（Effect と vitest）に置き換えて載せています（`TODO` の例外を投げている箇所が演習で書く部分です）
 - 開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります（Kotlin）
 - 「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です
+- 各演習の末尾の「解答例」は折りたたんであり、クリックすると開きます。まず自分で解いてから開いてください
 
 ### 演習 3.1: キャッシャーの DDT
 
@@ -334,6 +335,36 @@ it("customer can buy an item", () => {
 })
 ```
 
+<details markdown="1">
+<summary>解答例</summary>
+
+ドメインだけで動く `CashierDriver` を、状態を閉じ込めた関数の組として作ります。HTTP の経路を足すときも、同じテストに別のドライバを渡すだけです。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```typescript
+export const domainOnlyCashier = (): CashierDriver => {
+  let prices: ReadonlyMap<Item, number> = new Map()
+  let carts: ReadonlyMap<string, ReadonlyMap<Item, number>> = new Map()
+  return {
+    setupPrices: (newPrices) => {
+      prices = newPrices
+    },
+    totalFor: (actorName) =>
+      [...(carts.get(actorName) ?? new Map<Item, number>())].reduce(
+        (total, [item, qty]) => total + (prices.get(item) ?? 0) * qty,
+        0
+      ),
+    addItem: (actorName, qty, item) => {
+      const cart = carts.get(actorName) ?? new Map<Item, number>()
+      carts = new Map(carts).set(actorName, new Map(cart).set(item, (cart.get(item) ?? 0) + qty))
+    }
+  }
+}
+```
+
+</details>
+
 ### 演習 3.2: ディスカウントの DDT
 
 - 割引のロジックを確かめる DDT を追加します。
@@ -357,6 +388,49 @@ it("customer can benefit from 3x2 offer", () => {
 })
 ```
 
+<details markdown="1">
+<summary>解答例</summary>
+
+`CashierDriver` に `setup3x2` を足し、対象の商品について 3 個ごとに 1 個分を引きます。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```typescript
+export interface CashierDriver {
+  readonly setupPrices: (prices: ReadonlyMap<Item, number>) => void
+  readonly setup3x2: (item: Item) => void
+  readonly totalFor: (actorName: string) => number
+  readonly addItem: (actorName: string, qty: number, item: Item) => void
+}
+
+export const domainOnlyCashier = (): CashierDriver => {
+  let prices: ReadonlyMap<Item, number> = new Map()
+  let promotions: ReadonlySet<Item> = new Set()
+  let carts: ReadonlyMap<string, ReadonlyMap<Item, number>> = new Map()
+  const paidQty = (item: Item, qty: number): number =>
+    promotions.has(item) ? qty - Math.floor(qty / 3) : qty
+  return {
+    setupPrices: (newPrices) => {
+      prices = newPrices
+    },
+    setup3x2: (item) => {
+      promotions = new Set(promotions).add(item)
+    },
+    totalFor: (actorName) =>
+      [...(carts.get(actorName) ?? new Map<Item, number>())].reduce(
+        (total, [item, qty]) => total + (prices.get(item) ?? 0) * paidQty(item, qty),
+        0
+      ),
+    addItem: (actorName, qty, item) => {
+      const cart = carts.get(actorName) ?? new Map<Item, number>()
+      carts = new Map(carts).set(actorName, new Map(cart).set(item, (cart.get(item) ?? 0) + qty))
+    }
+  }
+}
+```
+
+</details>
+
 ### 演習 3.3: 結果としての関数
 
 - 文字列を受け取り、「その文字列の指定位置の文字を返す関数」を返す関数を書きます。
@@ -377,6 +451,22 @@ export const buildCharAtPos =
 const myCharAtPos = buildCharAtPos("TypeScript")
 expect(myCharAtPos(0)).toBe("T")
 ```
+
+<details markdown="1">
+<summary>解答例</summary>
+
+引数 `s` を閉じ込めた関数を返します。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```typescript
+export const buildCharAtPos =
+  (s: string): ((pos: number) => string) =>
+  (pos) =>
+    s.charAt(pos)
+```
+
+</details>
 
 ### 演習 3.4: テンプレートエンジン
 
@@ -409,6 +499,22 @@ const expected = `Happy Birthday Uberto Barbini!
 from PragProg.`
 expect(actual).toBe(expected)
 ```
+
+<details markdown="1">
+<summary>解答例</summary>
+
+`tag` は組を作るだけです。`renderTemplate` はデータを順に畳み込み、`{キー}` を値に置き換えます。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```typescript
+export const tag = (key: string, value: string): readonly [string, StringTag] => [key, { text: value }]
+
+export const renderTemplate = (template: string, data: ReadonlyMap<string, StringTag>): string =>
+  [...data].reduce((text, [key, { text: value }]) => text.replaceAll(`{${key}}`, value), template)
+```
+
+</details>
 
 ## この章で書いたコード
 

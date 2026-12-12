@@ -191,6 +191,7 @@ Cucumber は使えました。それでも、決定は変えません。必要�
 - 問題文は書籍の要約です。書籍のシグネチャとテストコードは Kotlin で書かれているので、Scala 3 に置き換えて載せています（`???` の箇所が演習で書く部分です）
 - 開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります（Kotlin）
 - 「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です
+- 各演習の末尾の「解答例」は折りたたんであり、クリックすると開きます。まず自分で解いてから開いてください
 
 ### 演習 3.1: キャッシャーの DDT
 
@@ -216,6 +217,33 @@ def customerCanBuyAnItem(actions: CashierActions): Unit =
   assertEquals(actions.totalFor("alice"), 11.0)
 ```
 
+<details markdown="1">
+<summary>解答例</summary>
+
+ドメインだけで動く操作を `CashierActions` の値として組み立て、シナリオ関数に渡します。HTTP の経路を足すときも、同じシナリオ関数に別の `CashierActions` を渡すだけです。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```scala
+def domainOnlyActions(): CashierActions =
+  var prices = Map.empty[Item, Double]
+  var carts = Map.empty[String, Map[Item, Int]]
+  CashierActions(
+    setupPrices = newPrices => prices = newPrices,
+    totalFor = name => carts.getOrElse(name, Map.empty).map((item, qty) => prices(item) * qty).sum,
+    addItem = (name, qty, item) =>
+      val cart = carts.getOrElse(name, Map.empty)
+      carts = carts.updated(name, cart.updated(item, cart.getOrElse(item, 0) + qty))
+  )
+
+class CashierDdt extends munit.FunSuite:
+  test("customer can buy an item (domain only)") {
+    customerCanBuyAnItem(domainOnlyActions())
+  }
+```
+
+</details>
+
 ### 演習 3.2: ディスカウントの DDT
 
 - 割引のロジックを確かめる DDT を追加します。
@@ -231,6 +259,41 @@ def customerCanBenefitFrom3x2Offer(actions: CashierActions): Unit =
   actions.addItem("alice", 3, Item.Milk)
   assertEquals(actions.totalFor("alice"), 16.0)
 ```
+
+<details markdown="1">
+<summary>解答例</summary>
+
+`CashierActions` に `setup3x2` を足し、対象の商品について 3 個ごとに 1 個分を引きます。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```scala
+final case class CashierActions(
+    setupPrices: Map[Item, Double] => Unit,
+    setup3x2: Item => Unit,
+    totalFor: String => Double,
+    addItem: (String, Int, Item) => Unit
+)
+
+def domainOnlyActions(): CashierActions =
+  var prices = Map.empty[Item, Double]
+  var promotions = Set.empty[Item]
+  var carts = Map.empty[String, Map[Item, Int]]
+  CashierActions(
+    setupPrices = newPrices => prices = newPrices,
+    setup3x2 = item => promotions = promotions + item,
+    totalFor = name =>
+      carts.getOrElse(name, Map.empty).map { (item, qty) =>
+        val paidQty = if promotions.contains(item) then qty - qty / 3 else qty
+        prices(item) * paidQty
+      }.sum,
+    addItem = (name, qty, item) =>
+      val cart = carts.getOrElse(name, Map.empty)
+      carts = carts.updated(name, cart.updated(item, cart.getOrElse(item, 0) + qty))
+  )
+```
+
+</details>
 
 ### 演習 3.3: 結果としての関数
 
@@ -248,6 +311,19 @@ def buildCharAtPos(s: String): Int => Char = ???
 val myCharAtPos = buildCharAtPos("Scala")
 assertEquals(myCharAtPos(0), 'S')
 ```
+
+<details markdown="1">
+<summary>解答例</summary>
+
+引数 `s` を閉じ込めた関数を返します。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```scala
+def buildCharAtPos(s: String): Int => Char = pos => s.charAt(pos)
+```
+
+</details>
 
 ### 演習 3.4: テンプレートエンジン
 
@@ -280,6 +356,26 @@ val expected =
     |from PragProg.""".stripMargin
 assertEquals(actual, expected)
 ```
+
+<details markdown="1">
+<summary>解答例</summary>
+
+`tag` は組を作るだけです。`renderTemplate` はデータを順に畳み込み、`{キー}` を値に置き換えます。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```scala
+final case class StringTag(text: String)
+
+extension (key: String) infix def tag(value: String): (String, StringTag) = key -> StringTag(value)
+
+def renderTemplate(template: String, data: Map[String, StringTag]): String =
+  data.foldLeft(template) { case (text, (key, StringTag(value))) =>
+    text.replace(s"{$key}", value)
+  }
+```
+
+</details>
 
 ## この章で書いたコード
 

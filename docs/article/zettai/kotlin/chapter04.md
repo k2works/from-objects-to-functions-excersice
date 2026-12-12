@@ -290,6 +290,7 @@ data class ToDoItem(
 - 問題文は要点をまとめた要約です。シグネチャとテストコードは書籍から書き起こしました
 - 開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります
 - 「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です
+- 各演習の末尾の「解答例」は折りたたんであり、クリックすると開きます。まず自分で解いてから開いてください
 
 ### 演習 4.1: 関数 discardUnless
 
@@ -319,6 +320,20 @@ expectThat(
 
 ※ 書籍の本文には「true の場合に null を返す」とありますが、テストでは条件が true のとき元の値を返しています。ここではテストの振る舞いに合わせて要約しました。
 
+<details markdown="1">
+<summary>解答例</summary>
+
+述語をレシーバ付きで呼び、結果で分けます。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```kotlin
+fun <T> T.discardUnless(predicate: T.() -> Boolean): T? =
+    if (predicate()) this else null
+```
+
+</details>
+
 ### 演習 4.2: null 許容型を返す関数のチェーン呼び出し
 
 - null 許容型を返す関数をつなぐ `andUnlessNull` を実装します。途中の関数が `null` を返したら、後続の関数は呼ばずに `null` を返します。
@@ -335,6 +350,21 @@ val processUnlessNull = ::extractListData andUnlessNull
 fun fetchList(request: Request): Response = processUnlessNull(request)
     ?: Response(404, "Not found")
 ```
+
+<details markdown="1">
+<summary>解答例</summary>
+
+前の関数の結果が `null` でなければ、`let` で次の関数に渡します。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```kotlin
+infix fun <A : Any, B : Any, C : Any> FUN<A, B?>.andUnlessNull(
+    other: FUN<B, C?>
+): FUN<A, C?> = { a -> this(a)?.let(other) }
+```
+
+</details>
 
 ### 演習 4.3: カリー化
 
@@ -375,6 +405,27 @@ expectThat(curriedSum `+++` 4 `+++` 5).isEqualTo(9)
 
 - 同じ考え方で、3・4・5 引数の `curry` も定義できます。
 
+<details markdown="1">
+<summary>解答例</summary>
+
+1 つ目の引数を受け取ると、2 つ目の引数を待つ関数を返します。`+++` はただの関数適用です。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```kotlin
+fun <A, B, C> ((A, B) -> C).curry(): (A) -> (B) -> C =
+    { a -> { b -> this(a, b) } }
+
+fun <A, B, C, D> ((A, B, C) -> D).curry(): (A) -> (B) -> (C) -> D =
+    { a -> { b -> { c -> this(a, b, c) } } }
+
+infix fun <A, B> ((A) -> B).`+++`(a: A): B = this(a)
+```
+
+テストの `curriedConcat` は `val curriedConcat = ::strConcat.curry()` です。
+
+</details>
+
 ### 演習 4.4: 呼び出し可能なクラス
 
 - Kotlin で部分適用をするなら、呼び出し可能なクラスを使うのが慣用的で簡単です。
@@ -390,6 +441,36 @@ class EmailTemplate(templateText: String): (Person) -> String {
 ```
 
 ※ 書籍の写真では `}` の位置が斜めに写っていて読み取りにくいため、`invoke` をクラス内に置く形で書き起こしました。書籍の表記どおり `override` は付いていません（Kotlin としてコンパイルするには `override` が必要です）。
+
+<details markdown="1">
+<summary>解答例</summary>
+
+テンプレートの文字列をコンストラクタで受け取り、`invoke` で人物ごとの値を当てはめます。演習 3.4 の `tag` と `renderTemplate` を使います。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```kotlin
+data class Person(val firstName: String, val lastName: String)
+
+class EmailTemplate(private val templateText: String) : (Person) -> String {
+    override fun invoke(aPerson: Person): String =
+        renderTemplate(
+            templateText,
+            mapOf("name" tag aPerson.firstName, "surname" tag aPerson.lastName)
+        )
+}
+
+class EmailTemplateTest {
+    @Test
+    fun `template is personalised for each person`() {
+        val template = EmailTemplate("Dear {name}, welcome!")
+        expectThat(template(Person("Ann", "Smith"))).isEqualTo("Dear Ann, welcome!")
+        expectThat(template(Person("Bob", "Jones"))).isEqualTo("Dear Bob, welcome!")
+    }
+}
+```
+
+</details>
 
 ---
 

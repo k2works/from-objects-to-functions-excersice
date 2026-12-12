@@ -147,6 +147,7 @@ fun inMemoryFetcher(lists: Map<User, List<ToDoList>>): ToDoListFetcher =
 - 問題文は要点をまとめた要約です。シグネチャとテストコードは書籍から書き起こしました（書籍のコードは Arrow を使わない Kotlin です）
 - 開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります
 - 「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です
+- 各演習の末尾の「解答例」は折りたたんであり、クリックすると開きます。まず自分で解いてから開いてください
 
 ### 演習 2.1: 関数をチェーンする
 
@@ -182,6 +183,22 @@ typealias FUN<A, B> = (A) -> B
 infix fun <A, B, C> FUN<A, B>.andThen(other: FUN<B, C>): FUN<A, C> = TODO()
 ```
 
+<details markdown="1">
+<summary>解答例</summary>
+
+`this` を先に呼び、その結果を `other` に渡す関数を返します。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```kotlin
+typealias FUN<A, B> = (A) -> B
+
+infix fun <A, B, C> FUN<A, B>.andThen(other: FUN<B, C>): FUN<A, C> =
+    { a -> other(this(a)) }
+```
+
+</details>
+
 ### 演習 2.2: 関数型のスタック
 
 - LIFO のスタック `FunStack` を作ります。関数型の原則に従い、不変にします。
@@ -209,6 +226,25 @@ fun `push push pop`(){
 }
 ```
 
+<details markdown="1">
+<summary>解答例</summary>
+
+要素を不変のリストで持ち、操作のたびに新しいスタックを作ります。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```kotlin
+data class FunStack<T>(private val elements: List<T> = emptyList()) {
+    fun push(element: T): FunStack<T> = FunStack(elements + element)
+
+    fun pop(): Pair<T, FunStack<T>> = elements.last() to FunStack(elements.dropLast(1))
+
+    fun size(): Int = elements.size
+}
+```
+
+</details>
+
 ### 演習 2.3: 逆ポーランド記法の計算機
 
 - 逆ポーランド記法（RPN、演算子がオペランドの後に来る記法）の計算機 `calc` を作ります。
@@ -224,6 +260,36 @@ val res = calc("2 5 * 4 + 3 2 * 1 + /") // 2.0
 
 - アルゴリズム：トークンを左から順に読み、数値ならスタックに積みます。演算子なら 2 つ取り出して演算し、結果を積みます。
 - 演習 2.2 の関数型スタックを出発点にするとよいでしょう。
+
+<details markdown="1">
+<summary>解答例</summary>
+
+トークンをスタックに畳み込みます。演算子なら 2 つ取り出し、後から取り出した方を左辺にします。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```kotlin
+val operations: Map<String, (Double, Double) -> Double> = mapOf(
+    "+" to Double::plus,
+    "-" to Double::minus,
+    "*" to Double::times,
+    "/" to Double::div
+)
+
+fun calc(expression: String): Double =
+    expression.split(" ")
+        .fold(FunStack<Double>(), ::step)
+        .pop().first
+
+private fun step(stack: FunStack<Double>, token: String): FunStack<Double> {
+    val operation = operations[token] ?: return stack.push(token.toDouble())
+    val (right, rest) = stack.pop()
+    val (left, remaining) = rest.pop()
+    return remaining.push(operation(left, right))
+}
+```
+
+</details>
 
 ## この章で書いたコード
 

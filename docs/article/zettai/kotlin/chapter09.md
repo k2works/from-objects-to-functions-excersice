@@ -535,6 +535,7 @@ JSON のシリアライズは手書きです（第 12 章で双方向変換の�
 - 問題文は要点をまとめた要約です。シグネチャとテストコードは書籍から書き起こしました
 - 開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります
 - 「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です
+- 各演習の末尾の「解答例」は折りたたんであり、クリックすると開きます。まず自分で解いてから開いてください
 
 > **本連載の実装との対応**: 書籍の `bind` は本連載の `flatMap` に、`transform` は `map` にあたります。演習 9.1 の 3 つのテストは、本連載では `ContextReaderMonadTest`（`apps/kotlin/zettai/zettai-step3-persistence/src/test/kotlin/zettai/persistence/`）として既に書いています。自分で書いたあとの答え合わせに使えます。
 
@@ -542,6 +543,38 @@ JSON のシリアライズは手書きです（第 12 章で双方向変換の�
 
 - 書籍の本文では、`Outcome` と `List` でモナド則を確かめるテストを書きました。
 - 同じ 3 つのテスト（各法則に 1 つずつ）を、モナド `ContextReader` についても書きます。
+
+<details markdown="1">
+<summary>解答例</summary>
+
+`ContextReader` は関数なので、そのまま等しさを比べられません。乱数で作った 1,000 個のコンテキストで両辺を実行し、結果を比べます。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```kotlin
+class ContextReaderMonadLawsTest {
+    private fun <T> pure(value: T) = ContextReader<Int, T> { value }
+
+    private val f: (Int) -> ContextReader<Int, String> = { x -> ContextReader { ctx -> "$x/$ctx" } }
+    private val g: (String) -> ContextReader<Int, Int> = { s -> ContextReader { ctx -> s.length * ctx } }
+    private val m = ContextReader<Int, Int> { ctx -> ctx * 2 }
+    private val contexts = List(1000) { Random.nextInt(-1000, 1000) }
+
+    private fun <T> assertSameResults(a: ContextReader<Int, T>, b: ContextReader<Int, T>) =
+        contexts.forEach { ctx -> expectThat(a.runWith(ctx)).isEqualTo(b.runWith(ctx)) }
+
+    @Test
+    fun `left identity`() = assertSameResults(pure(42).bind(f), f(42))
+
+    @Test
+    fun `right identity`() = assertSameResults(m.bind { pure(it) }, m)
+
+    @Test
+    fun `associativity`() = assertSameResults(m.bind(f).bind(g), m.bind { x -> f(x).bind(g) })
+}
+```
+
+</details>
 
 ### 演習 9.2: join から bind を実装する
 
@@ -556,6 +589,24 @@ fun <U> ContextReader<CTX, T>
 fun <CTX, T> ContextReader<CTX, ContextReader<CTX, T>>
     .join(): ContextReader<CTX, T> = TODO()
 ```
+
+<details markdown="1">
+<summary>解答例</summary>
+
+`join` は「外側を実行して得た内側を、同じコンテキストでもう一度実行する」だけです。`bind` は `transform` と `join` の組み合わせになります。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```kotlin
+fun <CTX, T> ContextReader<CTX, ContextReader<CTX, T>>.join(): ContextReader<CTX, T> =
+    ContextReader { ctx -> runWith(ctx).runWith(ctx) }
+
+fun <CTX, T, U> ContextReader<CTX, T>.bind(
+    f: (T) -> ContextReader<CTX, U>
+): ContextReader<CTX, U> = transform(f).join()
+```
+
+</details>
 
 ---
 

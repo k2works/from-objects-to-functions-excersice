@@ -440,6 +440,7 @@ end note
 - 問題文は要点をまとめた要約です。シグネチャとテストコードは書籍から書き起こしました
 - 開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります
 - 「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です
+- 各演習の末尾の「解答例」は折りたたんであり、クリックすると開きます。まず自分で解いてから開いてください
 
 ※ 書籍の写真には、この章の節番号（「10.x 演習問題」）と冒頭のテーマ説明が写っていませんでした。
 
@@ -459,6 +460,53 @@ data class Logger<T>(val value: T, val log: List<String>) {
     fun <U> bind(f: (T) -> Logger<U>): Logger<U> = TODO()
 }
 ```
+
+<details markdown="1">
+<summary>解答例</summary>
+
+ログは文字列のリスト（連結を結合とし、空リストを単位元とするモノイド）なので、`bind` で 2 つのログをつなげられます。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```kotlin
+data class Logger<T>(val value: T, val log: List<String>) {
+    fun <U> transform(f: (T) -> U): Logger<U> = Logger(f(value), log)
+
+    fun <U> bind(f: (T) -> Logger<U>): Logger<U> {
+        val next = f(value)
+        return Logger(next.value, log + next.log)
+    }
+
+    companion object {
+        fun <T> pure(value: T): Logger<T> = Logger(value, emptyList())
+    }
+}
+
+class LoggerMonadLawsTest {
+    private val f: (Int) -> Logger<Int> = { Logger(it + 1, listOf("added 1 to $it")) }
+    private val g: (Int) -> Logger<String> = { Logger("#$it", listOf("formatted $it")) }
+    private val values = List(1000) { Random.nextInt() }
+
+    @Test
+    fun `left identity`() = values.forEach { x ->
+        expectThat(Logger.pure(x).bind(f)).isEqualTo(f(x))
+    }
+
+    @Test
+    fun `right identity`() = values.forEach { x ->
+        val m = Logger(x, listOf("start"))
+        expectThat(m.bind { Logger.pure(it) }).isEqualTo(m)
+    }
+
+    @Test
+    fun `associativity`() = values.forEach { x ->
+        val m = Logger(x, listOf("start"))
+        expectThat(m.bind(f).bind(g)).isEqualTo(m.bind { f(it).bind(g) })
+    }
+}
+```
+
+</details>
 
 ### 演習 10.2: Console モナド
 
@@ -493,10 +541,83 @@ fun main() {
 - コマンドラインで動くことを確かめます。
 - `System.setOut()` と `System.setIn()` でストリームをリダイレクトし、ユニットテストも書きます。
 
+<details markdown="1">
+<summary>解答例</summary>
+
+`SystemConsole` は標準入出力に読み書きするだけです。テストでは標準入出力を差し替えてから `main` を呼びます。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```kotlin
+class SystemConsole : ConsoleContext {
+    override fun printLine(msg: String): String = msg.also { println(it) }
+    override fun readLine(): String = readlnOrNull().orEmpty()
+}
+
+class ConsoleProgramTest {
+    @Test
+    fun `greets the user by name`() {
+        val output = ByteArrayOutputStream()
+        val originalOut = System.out
+        val originalIn = System.`in`
+        System.setOut(PrintStream(output))
+        System.setIn("Uberto\n".byteInputStream())
+        try {
+            main()
+        } finally {
+            System.setOut(originalOut)
+            System.setIn(originalIn)
+        }
+        expectThat(output.toString().lines())
+            .isEqualTo(listOf("Hello, what's your name?", "Hello, Uberto", ""))
+    }
+}
+```
+
+</details>
+
 ### 演習 10.3: Console モナドを用いた逆ポーランド記法計算機
 
 - 第 2 章の演習 2.3 で作った逆ポーランド記法の計算機を、入出力の管理に `ConsoleContext` を使う形で実装し直します。
 - ボーナス：内部のループを再帰で書き、続けて新しい計算をするかをユーザに尋ねられるようにします。
+
+<details markdown="1">
+<summary>解答例</summary>
+
+1 回分の計算を `ContextReader` で組み、続けるかどうかの答えで自分自身を呼び直します。再帰の呼び出しはラムダの中にあるので、実行するまで評価されません。演習 2.3 の `calc` を使います。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```kotlin
+fun calculatorProgram(): ContextReader<ConsoleContext, String> =
+    contextPrintln("Enter an RPN expression:")
+        .bind { _ -> contextReadln() }
+        .bind { expression -> contextPrintln("Result: ${calc(expression)}") }
+        .bind { _ -> contextPrintln("Another calculation? (y/n)") }
+        .bind { _ -> contextReadln() }
+        .bind { answer -> if (answer == "y") calculatorProgram() else contextPrintln("Bye") }
+
+class FakeConsole(inputs: List<String>) : ConsoleContext {
+    private val pending = inputs.toMutableList()
+    val printed = mutableListOf<String>()
+
+    override fun printLine(msg: String): String = msg.also { printed += it }
+    override fun readLine(): String = pending.removeAt(0)
+}
+
+class CalculatorProgramTest {
+    @Test
+    fun `runs calculations until the user stops`() {
+        val console = FakeConsole(listOf("4 5 +", "y", "6 2 /", "n"))
+        calculatorProgram().runWith(console)
+        expectThat(console.printed.filter { it.startsWith("Result") })
+            .isEqualTo(listOf("Result: 9.0", "Result: 3.0"))
+        expectThat(console.printed.last()).isEqualTo("Bye")
+    }
+}
+```
+
+</details>
 
 ---
 

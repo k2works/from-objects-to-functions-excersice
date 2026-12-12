@@ -311,6 +311,7 @@ web --> response
 - 問題文は要点をまとめた要約です。シグネチャとテストコードは書籍から書き起こしました（書籍のコードは Arrow を使わない Kotlin です）
 - 開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります
 - 「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です
+- 各演習の末尾の「解答例」は折りたたんであり、クリックすると開きます。まず自分で解いてから開いてください
 
 > **本連載の実装との対応**: 書籍の `Outcome` は、本連載の Kotlin FP 版では Arrow の `Either` にあたります（第 7 章）。書籍の `transform` は `map`、`transformFailure` は `mapLeft`、`onFailure { return ... }` は Raise の `bind()`、`recover` は `getOrElse`、`tryAndCatch` は `Either.catch` です。演習では、まず Arrow を使わずに書き、それから Arrow の対応する関数と見比べてください。`Holder` は本連載には出てきません。
 
@@ -335,11 +336,62 @@ h.combine(w) { a,b -> "$a $b" } // "hello world"
 
 - 発展：`Holder` のコンストラクタを直接使わずに実装できるかを考えてみてください。
 
+<details markdown="1">
+<summary>解答例</summary>
+
+`transform` で `other` の値を取り出し、自分の値と組み合わせます。`Holder` のコンストラクタを直接呼ばずに済みます。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```kotlin
+data class Holder<T>(private val value: T) {
+    fun <U> transform(f: (T) -> U): Holder<U> = Holder(f(value))
+
+    fun combine(other: Holder<T>, f: (T, T) -> T): Holder<T> =
+        other.transform { otherValue -> f(value, otherValue) }
+}
+```
+
+</details>
+
 ### 演習 7.2: ファンクタの規則を検証する
 
 - 書籍の本文では、`Holder` でファンクタの規則が成り立つことを確かめました。
 - 同じ規則を、ファンクタ `Outcome` について確かめます。
 - プロパティテストの考え方にならい、乱数で作った 1,000 個の値で各規則を確かめてください。
+
+<details markdown="1">
+<summary>解答例</summary>
+
+成功と失敗を乱数で混ぜた 1,000 個の `Outcome` を作り、恒等則と合成則を確かめます。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```kotlin
+data class SomeError(override val msg: String) : OutcomeError
+
+class OutcomeFunctorLawsTest {
+    private val outcomes: List<Outcome<SomeError, Int>> = List(1000) { i ->
+        if (Random.nextBoolean()) Random.nextInt().asSuccess() else SomeError("error $i").asFailure()
+    }
+    private val f: (Int) -> Int = { it * 2 }
+    private val g: (Int) -> String = { "#$it" }
+
+    @Test
+    fun `identity law`() {
+        outcomes.forEach { o -> expectThat(o.transform { it }).isEqualTo(o) }
+    }
+
+    @Test
+    fun `composition law`() {
+        outcomes.forEach { o ->
+            expectThat(o.transform(f).transform(g)).isEqualTo(o.transform { g(f(it)) })
+        }
+    }
+}
+```
+
+</details>
 
 ### 演習 7.3: 失敗を変換する
 
@@ -367,6 +419,24 @@ fun readFile(fileName: String): Outcome<FileError, String> = ...
 fun sendTextByEmail(text: String): Outcome<EmailError, Unit> = ...
 ```
 
+<details markdown="1">
+<summary>解答例</summary>
+
+成功はそのまま返し、失敗だけ `f` でエラーを変換します。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```kotlin
+fun <E : OutcomeError, F : OutcomeError, T> Outcome<E, T>.transformFailure(
+    f: (E) -> F
+): Outcome<F, T> = when (this) {
+    is Success -> this
+    is Failure -> Failure(f(error))
+}
+```
+
+</details>
+
 ### 演習 7.4: 例外を捕捉する
 
 - 例外を失敗（`Failure`）に変換する try-catch 用のメソッド `tryAndCatch` を、`Outcome` に追加します。
@@ -392,6 +462,24 @@ fun todayGreetings(dateString: String) =
 println(todayGreetings("12/3/2020")) // Error...
 println(todayGreetings("2020-03-12")) // Today is...
 ```
+
+<details markdown="1">
+<summary>解答例</summary>
+
+`block` を try で囲み、例外を `ThrowableError` の失敗に包みます。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```kotlin
+fun <T> tryAndCatch(block: () -> T): Outcome<ThrowableError, T> =
+    try {
+        block().asSuccess()
+    } catch (t: Throwable) {
+        ThrowableError(t).asFailure()
+    }
+```
+
+</details>
 
 ## この章で書いたコード
 

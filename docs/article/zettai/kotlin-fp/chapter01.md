@@ -126,6 +126,7 @@ suspend fun loadGreeting(load: suspend () -> String): String = load()
 - 問題文は要点をまとめた要約です。シグネチャとテストコードは書籍から書き起こしました（書籍のコードは Arrow を使わない Kotlin です）
 - 開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります
 - 「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です
+- 各演習の末尾の「解答例」は折りたたんであり、クリックすると開きます。まず自分で解いてから開いてください
 
 ### 演習 1.1: 食料品のイベントストーミング
 
@@ -133,6 +134,18 @@ suspend fun loadGreeting(load: suspend () -> String): String = load()
 - 付箋をおおまかな時系列に並べ、関連するものをグループにまとめます。
 - 各イベントを引き起こすもの（トリガー）を特定します。
 - そのうえで、セルフレジのアプリケーションをどう設計するかを考えます。
+
+<details markdown="1">
+<summary>解答例</summary>
+
+正解は 1 つではありません。ここでは一例を示します。
+
+- 出来事（過去形で書きます）：客が入店した、かごを取った、商品をかごに入れた、商品を棚に戻した、店員に質問した、レジに並んだ、商品をスキャンした、割引が適用された、合計金額が表示された、支払いが済んだ、レシートを受け取った、退店した。
+- グループ：入店と商品選び／会計／退店の 3 つに分けると、会計の出来事が 1 か所にまとまります。
+- トリガー：客の操作（スキャン・支払い）、機器（スキャナ・決済端末）、店の決まり（プロモーション・タイムセール）。
+- セルフレジの設計：客の操作をコマンド（商品をスキャンする・取り消す・支払う）にし、コマンドが出来事（商品がスキャンされた・割引が適用された・支払いが済んだ）を生みます。会計の状態（スキャン中・支払い待ち・支払い済み）は出来事を順に畳み込んで求めます。本連載の Zettai と同じ形です。
+
+</details>
 
 ### 演習 1.2: TDD でディスカウント
 
@@ -149,10 +162,98 @@ suspend fun loadGreeting(load: suspend () -> String): String = load()
 
 - テストには、固定値ではなくランダムな値を使ってみてください。
 
+<details markdown="1">
+<summary>解答例</summary>
+
+品物を品名ごとに数え、プロモーションがあれば「M 個ごとに N 個分」で払う個数を求めます。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```kotlin
+class CashRegister(
+    private val prices: Map<String, Double>,
+    private val promotions: Map<String, String>
+) {
+    fun checkout(items: List<String>): Double =
+        items.groupingBy { it }.eachCount()
+            .map { (item, qty) -> priceFor(item, qty) }
+            .sum()
+
+    private fun priceFor(item: String, qty: Int): Double {
+        val unitPrice = prices[item] ?: error("unknown item: $item")
+        val promotion = promotions[item] ?: return unitPrice * qty
+        val (m, n) = promotion.split("x").map(String::toInt)
+        val paidQty = (qty / m) * n + qty % m
+        return unitPrice * paidQty
+    }
+}
+```
+
+テストでは個数を乱数で決め、期待値を「割引の定義」から計算します。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```kotlin
+class CashRegisterTest {
+    private val prices = mapOf("milk" to 1.5, "bread" to 0.9, "eggs" to 0.2)
+    private val promotions = mapOf("milk" to "3x2", "eggs" to "8x6")
+    private val register = CashRegister(prices, promotions)
+
+    @Test
+    fun `three milks cost two`() {
+        expectThat(register.checkout(listOf("milk", "milk", "milk"))).isEqualTo(3.0)
+    }
+
+    @Test
+    fun `items without promotion cost price times quantity`() {
+        repeat(100) {
+            val qty = Random.nextInt(0, 50)
+            expectThat(register.checkout(List(qty) { "bread" })).isEqualTo(0.9 * qty)
+        }
+    }
+
+    @Test
+    fun `MxN promotion charges N for every M items`() {
+        repeat(100) {
+            val groups = Random.nextInt(0, 10)
+            val rest = Random.nextInt(0, 3)
+            val items = List(groups * 3 + rest) { "milk" }
+            expectThat(register.checkout(items)).isEqualTo(1.5 * (groups * 2 + rest))
+        }
+    }
+}
+```
+
+</details>
+
 ### 演習 1.3: 1 を加算するテスト
 
 - 加算のテストをテストスイートに追加します。
 - ある範囲内のランダムな整数を 2 つ用意し、小さい方に 1 を繰り返し加算すると、いずれ大きい方と等しくなることを確かめます（プロパティテスト）。
+
+<details markdown="1">
+<summary>解答例</summary>
+
+小さい方から 1 ずつ増やす数列を作り、大きい方に届いた値を確かめます。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```kotlin
+class AddOneTest {
+    @Test
+    fun `adding one repeatedly reaches the bigger number`() {
+        repeat(100) {
+            val a = Random.nextInt(0, 1000)
+            val b = Random.nextInt(0, 1000)
+            val (low, high) = minOf(a, b) to maxOf(a, b)
+            val reached = generateSequence(low) { it + 1 }.first { it >= high }
+            expectThat(reached).isEqualTo(high)
+        }
+    }
+}
+```
+
+</details>
 
 ## この章で書いたコード
 

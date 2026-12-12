@@ -272,6 +272,7 @@ or use the effect in the function body
 - 問題文は書籍の要約です。書籍のシグネチャとテストコードは Kotlin で書かれているので、Flix に置き換えて載せています（`???` の箇所が演習で書く部分です）
 - 開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります（Kotlin）
 - 「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です
+- 各演習の末尾の「解答例」は折りたたんであり、クリックすると開きます。まず自分で解いてから開いてください
 
 ### 演習 2.1: 関数をチェーンする
 
@@ -308,6 +309,21 @@ type alias FUN[a, b] = a -> b
 def andThen(f: FUN[a, b], other: FUN[b, c]): FUN[a, c] = ???
 ```
 
+<details markdown="1">
+<summary>解答例</summary>
+
+`f` を先に呼び、その結果を `other` に渡す関数を返します。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```flix
+type alias FUN[a, b] = a -> b
+
+def andThen(f: FUN[a, b], other: FUN[b, c]): FUN[a, c] = x -> other(f(x))
+```
+
+</details>
+
 ### 演習 2.2: 関数型のスタック
 
 - LIFO のスタック `FunStack` を作ります。関数型の原則に従い、不変にします。書籍のメソッドは、Flix ではモジュール `FunStack` の関数にします。
@@ -336,6 +352,38 @@ def pushPushPop(): Unit \ Assert = {
 }
 ```
 
+<details markdown="1">
+<summary>解答例</summary>
+
+要素を不変のリストで持ち、操作のたびに新しいスタックを作ります。リストの先頭をスタックの上にすると、`push` と `pop` が定数時間になります。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```flix
+enum FunStack[t] {
+    case Stack(List[t])
+}
+
+mod FunStack {
+    pub def empty(): FunStack[t] = Stack(Nil)
+
+    pub def push(element: t, stack: FunStack[t]): FunStack[t] = match stack {
+        case Stack(xs) => Stack(element :: xs)
+    }
+
+    pub def pop(stack: FunStack[t]): (t, FunStack[t]) = match stack {
+        case Stack(x :: xs) => (x, Stack(xs))
+        case Stack(Nil)     => bug!("空のスタックからは取り出せない")
+    }
+
+    pub def size(stack: FunStack[t]): Int32 = match stack {
+        case Stack(xs) => List.length(xs)
+    }
+}
+```
+
+</details>
+
 ### 演習 2.3: 逆ポーランド記法の計算機
 
 - 逆ポーランド記法（RPN、演算子がオペランドの後に来る記法）の計算機 `calc` を作ります。
@@ -351,6 +399,41 @@ calc("2 5 * 4 + 3 2 * 1 + /") // 2.0
 
 - アルゴリズム：トークンを左から順に読み、数値ならスタックに積みます。演算子なら 2 つ取り出して演算し、結果を積みます。
 - 演習 2.2 の関数型スタックを出発点にするとよいでしょう。
+
+<details markdown="1">
+<summary>解答例</summary>
+
+トークンをスタックに畳み込みます。演算子なら 2 つ取り出し、後から取り出した方を左辺にします。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```flix
+def operation(token: String): Option[(Float64, Float64) -> Float64] = match token {
+    case "+" => Some((a, b) -> a + b)
+    case "-" => Some((a, b) -> a - b)
+    case "*" => Some((a, b) -> a * b)
+    case "/" => Some((a, b) -> a / b)
+    case _   => None
+}
+
+def step(stack: FunStack[Float64], token: String): FunStack[Float64] = match operation(token) {
+    case Some(op) => {
+        let (right, rest) = FunStack.pop(stack);
+        let (left, remaining) = FunStack.pop(rest);
+        FunStack.push(op(left, right), remaining)
+    }
+    case None => FunStack.push(Float64.fromString(token) |> Option.getWithDefault(0.0), stack)
+}
+
+def calc(expression: String): Float64 = {
+    let (result, _) = String.splitOn(substr = " ", expression)
+        |> List.foldLeft(step, FunStack.empty())
+        |> FunStack.pop;
+    result
+}
+```
+
+</details>
 
 ## この章で書いたコード
 

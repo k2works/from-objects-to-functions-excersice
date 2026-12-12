@@ -254,6 +254,7 @@ Kotlin 版は、この章で `Outcome` を自作しました。Scala では、�
 - 問題文は書籍の要約です。書籍のシグネチャとテストコードは Kotlin で書かれているので、Scala 3 に置き換えて載せています（`???` の箇所が演習で書く部分です）
 - 開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります（Kotlin）
 - 「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です
+- 各演習の末尾の「解答例」は折りたたんであり、クリックすると開きます。まず自分で解いてから開いてください
 
 > **本連載の実装との対応**: 書籍は失敗を自作の `Outcome` で表します。本連載の Scala 版は標準の `Either` を使っています（第 7 章）。書籍の `transform` は `map`、`onFailure` と `recover` は `fold` や `getOrElse` にあたります。`Holder` は本連載には出てきません。上の `Holder` は `map` だけを持つ最小の形です。
 
@@ -280,11 +281,55 @@ h.combine(w)((a, b) => s"$a $b") // "hello world"
 
 - 発展：`Holder` のコンストラクタを直接使わずに実装できるかを考えてみてください。
 
+<details markdown="1">
+<summary>解答例</summary>
+
+`map` で `other` の値を取り出し、自分の値と組み合わせます。`Holder` のコンストラクタを直接呼ばずに済みます。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```scala
+final case class Holder[T](value: T):
+  def map[U](f: T => U): Holder[U] = Holder(f(value))
+  def combine(other: Holder[T])(f: (T, T) => T): Holder[T] =
+    other.map(otherValue => f(value, otherValue))
+```
+
+</details>
+
 ### 演習 7.2: ファンクタの規則を検証する
 
 - 書籍の本文では、`Holder` でファンクタの規則が成り立つことを確かめました。
 - 同じ規則を、ファンクタ `Outcome` について確かめます。
 - プロパティテストの考え方にならい、乱数で作った 1,000 個の値で各規則を確かめてください。
+
+<details markdown="1">
+<summary>解答例</summary>
+
+成功と失敗を乱数で混ぜた 1,000 個の `Either` で、恒等則と合成則を確かめます。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```scala
+import scala.util.Random
+
+class EitherFunctorLawsTest extends munit.FunSuite:
+  private val outcomes: List[Either[String, Int]] = List.tabulate(1000) { i =>
+    if Random.nextBoolean() then Right(Random.nextInt()) else Left(s"error $i")
+  }
+  private val f: Int => Int = _ * 2
+  private val g: Int => String = n => s"#$n"
+
+  test("identity law") {
+    outcomes.foreach(o => assertEquals(o.map(identity), o))
+  }
+
+  test("composition law") {
+    outcomes.foreach(o => assertEquals(o.map(f).map(g), o.map(f.andThen(g))))
+  }
+```
+
+</details>
 
 ### 演習 7.3: 失敗を変換する
 
@@ -313,6 +358,22 @@ def readFile(fileName: String): Either[FileError, String] = ...
 def sendTextByEmail(text: String): Either[EmailError, Unit] = ...
 ```
 
+<details markdown="1">
+<summary>解答例</summary>
+
+成功はそのまま返し、失敗だけ `f` でエラーを変換します。標準の `left.map` と同じ働きです。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```scala
+extension [E, T](outcome: Either[E, T])
+  def transformFailure[F](f: E => F): Either[F, T] = outcome match
+    case Left(error)  => Left(f(error))
+    case Right(value) => Right(value)
+```
+
+</details>
+
 ### 演習 7.4: 例外を捕捉する
 
 - 例外を失敗（`Left`）に変換する try-catch 用の関数 `tryAndCatch` を作ります。標準の `Try` や `Either.catchNonFatal` を使わずに書いてみてください。
@@ -339,6 +400,25 @@ def todayGreetings(dateString: String): String =
 println(todayGreetings("12/3/2020")) // Error...
 println(todayGreetings("2020-03-12")) // Today is...
 ```
+
+<details markdown="1">
+<summary>解答例</summary>
+
+名前渡しの引数 `block` を try で囲み、例外を `ThrowableError` の失敗に包みます。`NonFatal` で、仮想マシンの致命的なエラーは捕まえないようにします。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```scala
+import scala.util.control.NonFatal
+
+def tryAndCatch[T](block: => T): Either[ThrowableError, T] =
+  try Right(block)
+  catch case NonFatal(t) => Left(ThrowableError(t))
+```
+
+標準ライブラリの `Try(block).toEither` でも同じことができます。
+
+</details>
 
 ## この章で書いたコード
 

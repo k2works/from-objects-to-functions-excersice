@@ -259,6 +259,7 @@ Flix 版は、この章で設計の見立てを 2 回直しました。Scala 版
 - 問題文は書籍の要約です。書籍のシグネチャとテストコードは Kotlin で書かれているので、Scala 3 に置き換えて載せています（`???` の箇所が演習で書く部分です）
 - 開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります（Kotlin）
 - 「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です
+- 各演習の末尾の「解答例」は折りたたんであり、クリックすると開きます。まず自分で解いてから開いてください
 
 ※ 書籍の写真には、この章の節番号（「10.x 演習問題」）と冒頭のテーマ説明が写っていませんでした。
 
@@ -277,6 +278,49 @@ final case class Logger[T](value: T, log: List[String]):
   def transform[U](f: T => U): Logger[U] = ???
   def bind[U](f: T => Logger[U]): Logger[U] = ???
 ```
+
+<details markdown="1">
+<summary>解答例</summary>
+
+ログは文字列のリスト（連結を結合とし、空リストを単位元とするモノイド）なので、`bind` で 2 つのログをつなげられます。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```scala
+final case class Logger[T](value: T, log: List[String]):
+  def transform[U](f: T => U): Logger[U] = Logger(f(value), log)
+  def bind[U](f: T => Logger[U]): Logger[U] =
+    val next = f(value)
+    Logger(next.value, log ++ next.log)
+
+object Logger:
+  def pure[T](value: T): Logger[T] = Logger(value, Nil)
+
+class LoggerMonadLawsTest extends munit.FunSuite:
+  private val f: Int => Logger[Int] = x => Logger(x + 1, List(s"added 1 to $x"))
+  private val g: Int => Logger[String] = x => Logger(s"#$x", List(s"formatted $x"))
+  private val values = List.fill(1000)(scala.util.Random.nextInt())
+
+  test("left identity") {
+    values.foreach(x => assertEquals(Logger.pure(x).bind(f), f(x)))
+  }
+
+  test("right identity") {
+    values.foreach { x =>
+      val m = Logger(x, List("start"))
+      assertEquals(m.bind(Logger.pure), m)
+    }
+  }
+
+  test("associativity") {
+    values.foreach { x =>
+      val m = Logger(x, List("start"))
+      assertEquals(m.bind(f).bind(g), m.bind(y => f(y).bind(g)))
+    }
+  }
+```
+
+</details>
 
 ### 演習 10.2: Console モナド
 
@@ -310,10 +354,85 @@ def contextReadln(): ContextReader[ConsoleContext, String] =
 - コマンドラインで動くことを確かめます。
 - `System.setOut()` と `System.setIn()`（Scala なら `Console.withOut` と `Console.withIn` も使えます）でストリームをリダイレクトし、ユニットテストも書きます。
 
+<details markdown="1">
+<summary>解答例</summary>
+
+`SystemConsole` は標準入出力に読み書きするだけです。プログラムを値に切り出しておくと、テストでは `Console.withOut` と `Console.withIn` で入出力を差し替えて実行できます。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```scala
+final class SystemConsole extends ConsoleContext:
+  def printLine(msg: String): String =
+    println(msg)
+    msg
+  def readLine(): String = scala.io.StdIn.readLine()
+
+val greetingProgram: ContextReader[ConsoleContext, String] =
+  contextPrintln("Hello, what's your name?")
+    .bind(_ => contextReadln())
+    .bind(name => contextPrintln(s"Hello, $name"))
+
+@main def hello(): Unit = greetingProgram.runWith(SystemConsole())
+
+class ConsoleProgramTest extends munit.FunSuite:
+  test("greets the user by name") {
+    val output = java.io.ByteArrayOutputStream()
+    Console.withOut(output) {
+      Console.withIn(java.io.StringReader("Uberto\n")) {
+        greetingProgram.runWith(SystemConsole())
+      }
+    }
+    assertEquals(output.toString.linesIterator.toList, List("Hello, what's your name?", "Hello, Uberto"))
+  }
+```
+
+</details>
+
 ### 演習 10.3: Console モナドを用いた逆ポーランド記法計算機
 
 - 第 2 章の演習 2.3 で作った逆ポーランド記法の計算機を、入出力の管理に `ConsoleContext` を使う形で実装し直します。
 - ボーナス：内部のループを再帰で書き、続けて新しい計算をするかをユーザに尋ねられるようにします。
+
+<details markdown="1">
+<summary>解答例</summary>
+
+1 回分の計算を `ContextReader` で組み、続けるかどうかの答えで自分自身を呼び直します。再帰の呼び出しはラムダの中にあるので、実行するまで評価されません。演習 2.3 の `calc` を使います。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```scala
+def calculatorProgram(): ContextReader[ConsoleContext, String] =
+  contextPrintln("Enter an RPN expression:")
+    .bind(_ => contextReadln())
+    .bind(expression => contextPrintln(s"Result: ${calc(expression)}"))
+    .bind(_ => contextPrintln("Another calculation? (y/n)"))
+    .bind(_ => contextReadln())
+    .bind(answer => if answer == "y" then calculatorProgram() else contextPrintln("Bye"))
+
+final class FakeConsole(inputs: List[String]) extends ConsoleContext:
+  private var pending = inputs
+  var printed: List[String] = Nil
+
+  def printLine(msg: String): String =
+    printed = printed :+ msg
+    msg
+
+  def readLine(): String =
+    val next = pending.head
+    pending = pending.tail
+    next
+
+class CalculatorProgramTest extends munit.FunSuite:
+  test("runs calculations until the user stops") {
+    val console = FakeConsole(List("4 5 +", "y", "6 2 /", "n"))
+    calculatorProgram().runWith(console)
+    assertEquals(console.printed.filter(_.startsWith("Result")), List("Result: 9.0", "Result: 3.0"))
+    assertEquals(console.printed.last, "Bye")
+  }
+```
+
+</details>
 
 ## この章で書いたコード
 

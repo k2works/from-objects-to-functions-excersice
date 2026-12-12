@@ -200,6 +200,7 @@ Kotlin FP 版では、インメモリの取得関数を作るときに、受け�
 - 問題文は書籍の要約です。書籍のシグネチャとテストコードは Kotlin で書かれているので、Scala 3 に置き換えて載せています（`???` の箇所が演習で書く部分です）
 - 開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります（Kotlin）
 - 「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です
+- 各演習の末尾の「解答例」は折りたたんであり、クリックすると開きます。まず自分で解いてから開いてください
 
 ### 演習 4.1: 関数 discardUnless
 
@@ -229,6 +230,20 @@ assertEquals(
 
 ※ 書籍の本文には「true の場合に null を返す」とありますが、テストでは条件が true のとき元の値を返しています。ここではテストの振る舞いに合わせて要約しました。
 
+<details markdown="1">
+<summary>解答例</summary>
+
+`Option.when` は、条件が真のときだけ値を `Some` に包みます。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```scala
+extension [T](value: T) def discardUnless(predicate: T => Boolean): Option[T] =
+  Option.when(predicate(value))(value)
+```
+
+</details>
+
 ### 演習 4.2: null 許容型を返す関数のチェーン呼び出し
 
 - `Option` を返す関数をつなぐ `andUnlessNone` を実装します（書籍の `andUnlessNull`）。途中の関数が `None` を返したら、後続の関数は呼ばずに `None` を返します。
@@ -247,6 +262,21 @@ val processUnlessNone = extractListData andUnlessNone
 def fetchList(request: Request): Response =
   processUnlessNone(request).getOrElse(Response(404, "Not found"))
 ```
+
+<details markdown="1">
+<summary>解答例</summary>
+
+前の関数の結果に `flatMap` を使うと、`None` のときは後続を呼びません。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```scala
+extension [A, B](f: FUN[A, Option[B]])
+  infix def andUnlessNone[C](other: FUN[B, Option[C]]): FUN[A, Option[C]] =
+    a => f(a).flatMap(other)
+```
+
+</details>
 
 ### 演習 4.3: カリー化
 
@@ -289,6 +319,23 @@ assertEquals(curriedSum +++ 4 +++ 5, 9)
 
 - 同じ考え方で、3・4・5 引数の `curry` も定義できます。
 
+<details markdown="1">
+<summary>解答例</summary>
+
+1 つ目の引数を受け取ると、2 つ目の引数を待つ関数を返します。`+++` はただの関数適用です。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```scala
+extension [A, B, C](f: (A, B) => C) def curry: A => B => C = a => b => f(a, b)
+
+extension [A, B](f: A => B) infix def +++(a: A): B = f(a)
+```
+
+Scala の関数には標準で `curried` もあり、`(sum _).curried` と書けます。
+
+</details>
+
 ### 演習 4.4: 呼び出し可能なクラス
 
 - 書籍は、部分適用の慣用的な書き方として Kotlin の呼び出し可能なクラスを使います。Scala では関数型 `Person => String` を継承し、`apply` を実装したクラスが同じものです。
@@ -303,6 +350,30 @@ final class EmailTemplate(templateText: String) extends (Person => String):
 ```
 
 ※ 書籍の Kotlin コードは、写真では `}` の位置が斜めに写っていて読み取りにくい箇所でした。また `invoke` に `override` が付いておらず、そのままではコンパイルできません。
+
+<details markdown="1">
+<summary>解答例</summary>
+
+テンプレートの文字列をコンストラクタで受け取り、`apply` で人物ごとの値を当てはめます。演習 3.4 の `tag` と `renderTemplate` を使います。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```scala
+final case class Person(firstName: String, lastName: String)
+
+final class EmailTemplate(templateText: String) extends (Person => String):
+  def apply(aPerson: Person): String =
+    renderTemplate(templateText, Map("name" tag aPerson.firstName, "surname" tag aPerson.lastName))
+
+class EmailTemplateTest extends munit.FunSuite:
+  test("template is personalised for each person") {
+    val template = EmailTemplate("Dear {name}, welcome!")
+    assertEquals(template(Person("Ann", "Smith")), "Dear Ann, welcome!")
+    assertEquals(template(Person("Bob", "Jones")), "Dear Bob, welcome!")
+  }
+```
+
+</details>
 
 ## この章で書いたコード
 

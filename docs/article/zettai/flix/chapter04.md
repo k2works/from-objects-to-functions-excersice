@@ -269,6 +269,7 @@ Flix の `Map` と `List` は不変です。可変な参照を受け取る口が
 - 問題文は書籍の要約です。書籍のシグネチャとテストコードは Kotlin で書かれているので、Flix に置き換えて載せています（`???` の箇所が演習で書く部分です）
 - 開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります（Kotlin）
 - 「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です
+- 各演習の末尾の「解答例」は折りたたんであり、クリックすると開きます。まず自分で解いてから開いてください
 
 ### 演習 4.1: 関数 discardUnless
 
@@ -295,6 +296,20 @@ Assert.assertEq(expected = None, itemBlocked |> discardUnless(isInProgress))
 
 ※ 書籍の本文には「true の場合に null を返す」とありますが、テストでは条件が true のとき元の値を返しています。ここではテストの振る舞いに合わせて要約しました。
 
+<details markdown="1">
+<summary>解答例</summary>
+
+述語の結果で分けます。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```flix
+def discardUnless(predicate: t -> Bool, value: t): Option[t] =
+    if (predicate(value)) Some(value) else None
+```
+
+</details>
+
 ### 演習 4.2: null 許容型を返す関数のチェーン呼び出し
 
 - `Option` を返す関数をつなぐ `andUnlessNone` を実装します（書籍の `andUnlessNull`）。途中の関数が `None` を返したら、後続の関数は呼ばずに `None` を返します。
@@ -312,6 +327,20 @@ def fetchList(request: Request): Response = {
     processUnlessNone(request) |> Option.getWithDefault(Response.Response(404, "Not found"))
 }
 ```
+
+<details markdown="1">
+<summary>解答例</summary>
+
+前の関数の結果に `Option.flatMap` を使うと、`None` のときは後続を呼びません。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```flix
+def andUnlessNone(f: FUN[a, Option[b]], other: FUN[b, Option[c]]): FUN[a, Option[c]] =
+    x -> f(x) |> Option.flatMap(other)
+```
+
+</details>
 
 ### 演習 4.3: カリー化
 
@@ -355,6 +384,21 @@ Assert.assertEq(expected = 9, (curriedSum `applyArg` 4) `applyArg` 5)
 
 - 同じ考え方で、3・4・5 引数の `curry` も定義できます。
 
+<details markdown="1">
+<summary>解答例</summary>
+
+1 つ目の引数を受け取ると、2 つ目の引数を待つ関数を返します。`applyArg` はただの関数適用です。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```flix
+def curry(f: (a, b) -> c): a -> (b -> c) = x -> y -> f(x, y)
+
+def applyArg(f: a -> b, x: a): b = f(x)
+```
+
+</details>
+
 ### 演習 4.4: 呼び出し可能なクラス
 
 - 書籍は、部分適用の慣用的な書き方として Kotlin の呼び出し可能なクラスを使います。Flix にクラスはないので、テンプレートを閉じ込めた関数を返す関数で表します。
@@ -368,6 +412,33 @@ def emailTemplate(templateText: String): Person -> String = ???
 ```
 
 ※ 書籍の Kotlin コードは、写真では `}` の位置が斜めに写っていて読み取りにくい箇所でした。また `invoke` に `override` が付いておらず、そのままではコンパイルできません。
+
+<details markdown="1">
+<summary>解答例</summary>
+
+テンプレートの文字列を閉じ込めた関数を返し、呼ばれたら人物ごとの値を当てはめます。演習 3.4 の `tag` と `renderTemplate` を使います。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```flix
+enum Person {
+    case Person(String, String)
+}
+
+def emailTemplate(templateText: String): Person -> String = person -> match person {
+    case Person.Person(firstName, lastName) =>
+        renderTemplate(templateText, List.toMap(List#{"name" `tag` firstName, "surname" `tag` lastName}))
+}
+
+@Test
+def templateIsPersonalisedForEachPerson(): Unit \ Assert = {
+    let template = emailTemplate("Dear {name}, welcome!");
+    Assert.assertEq(expected = "Dear Ann, welcome!", template(Person.Person("Ann", "Smith")));
+    Assert.assertEq(expected = "Dear Bob, welcome!", template(Person.Person("Bob", "Jones")))
+}
+```
+
+</details>
 
 ## この章で書いたコード
 

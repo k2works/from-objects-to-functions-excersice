@@ -261,6 +261,7 @@ Phase 2 の前半はここまでです。次の章から、コマンドとイベ
 - 問題文は書籍の要約です。書籍のシグネチャとテストコードは Kotlin で書かれているので、Rust に置き換えて載せています（`todo!()` の箇所が演習で書く部分です）
 - 開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります（Kotlin）
 - 「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です
+- 各演習の末尾の「解答例」は折りたたんであり、クリックすると開きます。まず自分で解いてから開いてください
 
 ### 演習 5.1: 再帰
 
@@ -288,6 +289,26 @@ fn collatz_r(acc: Vec<u64>, x: u64) -> Vec<u64> {
 assert_eq!(collatz(13), vec![13, 40, 20, 10, 5, 16, 8, 4, 2, 1]);
 assert_eq!(collatz(8), vec![8, 4, 2, 1]);
 ```
+
+<details markdown="1">
+<summary>解答例</summary>
+
+今の値を積み、1 に着いたら止めます。Rust は末尾呼び出しの最適化を保証しませんが、この長さなら問題ありません。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```rust
+fn collatz_r(mut acc: Vec<u64>, x: u64) -> Vec<u64> {
+    acc.push(x);
+    match x {
+        1 => acc,
+        x if x % 2 == 0 => collatz_r(acc, x / 2),
+        x => collatz_r(acc, x * 3 + 1),
+    }
+}
+```
+
+</details>
 
 ### 演習 5.2: 畳み込み
 
@@ -318,6 +339,22 @@ let tot = values.iter().fold(Elevator { floor: 0 }, |elevator, direction| {
 });
 assert_eq!(tot, Elevator { floor: 2 });
 ```
+
+<details markdown="1">
+<summary>解答例</summary>
+
+方向ごとに階を 1 つ増減した新しい `Elevator` を返します。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```rust
+let tot = values.iter().fold(Elevator { floor: 0 }, |elevator, direction| match direction {
+    Up => Elevator { floor: elevator.floor + 1 },
+    Down => Elevator { floor: elevator.floor - 1 },
+});
+```
+
+</details>
 
 ### 演習 5.3: ユニオン型
 
@@ -351,6 +388,56 @@ let json_text = r#"{ "my greetings" : "hello world! \"How are you?\"" }"#;
 let expected = r#"{"my greetings":"hello world! \"How are you?\""}"#;
 assert_eq!(compact_json(json_text), expected);
 ```
+
+<details markdown="1">
+<summary>解答例</summary>
+
+引用符の外ではスペースを捨て、内側ではそのまま残します。バックスラッシュの次の 1 文字は、引用符でも文字列の終わりと見なしません。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```rust
+use JsonCompactor::*;
+
+impl JsonCompactor {
+    pub fn json_compacted(&self) -> &str {
+        match self {
+            InQuotes(s) | OutQuotes(s) | Escaped(s) => s,
+        }
+    }
+
+    pub fn compact(self, c: char) -> JsonCompactor {
+        match self {
+            InQuotes(mut s) => {
+                s.push(c);
+                match c {
+                    '\\' => Escaped(s),
+                    '"' => OutQuotes(s),
+                    _ => InQuotes(s),
+                }
+            }
+            OutQuotes(s) if c.is_whitespace() => OutQuotes(s),
+            OutQuotes(mut s) => {
+                s.push(c);
+                if c == '"' { InQuotes(s) } else { OutQuotes(s) }
+            }
+            Escaped(mut s) => {
+                s.push(c);
+                InQuotes(s)
+            }
+        }
+    }
+}
+
+pub fn compact_json(json: &str) -> String {
+    json.chars()
+        .fold(OutQuotes(String::new()), JsonCompactor::compact)
+        .json_compacted()
+        .to_string()
+}
+```
+
+</details>
 
 ### 演習 5.4: モノイド
 
@@ -399,6 +486,23 @@ assert_eq!(
 ```
 
 ※ 書籍の Kotlin コードでは、2 つ目の `with` ブロックの閉じ括弧が 1 つ多く見えます。
+
+<details markdown="1">
+<summary>解答例</summary>
+
+単位元から始めて、結合の関数で畳み込みます。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```rust
+impl<T: Clone> Monoid<T> {
+    pub fn fold(&self, list: Vec<T>) -> T {
+        list.into_iter().fold(self.zero.clone(), self.combination)
+    }
+}
+```
+
+</details>
 
 ---
 

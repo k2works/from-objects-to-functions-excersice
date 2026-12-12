@@ -474,6 +474,7 @@ ZETTAI_PORT=18123 npm run start
 - 問題文は書籍の要約です。書籍のシグネチャとテストコードは Kotlin で書かれているので、TypeScript（Effect と vitest）に置き換えて載せています（`TODO` の例外を投げている箇所が演習で書く部分です）
 - 開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります（Kotlin）
 - 「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です
+- 各演習の末尾の「解答例」は折りたたんであり、クリックすると開きます。まず自分で解いてから開いてください
 
 ### 演習 2.1: 関数をチェーンする
 
@@ -510,6 +511,24 @@ export const andThen =
   }
 ```
 
+<details markdown="1">
+<summary>解答例</summary>
+
+`f` を先に呼び、その結果を `other` に渡す関数を返します。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```typescript
+type FUN<A, B> = (a: A) => B
+
+export const andThen =
+  <A, B, C>(f: FUN<A, B>, other: FUN<B, C>): FUN<A, C> =>
+  (a) =>
+    other(f(a))
+```
+
+</details>
+
 ### 演習 2.2: 関数型のスタック
 
 - LIFO のスタック `FunStack` を作ります。関数型の原則に従い、不変にします。
@@ -533,6 +552,36 @@ it("push push pop", () => {
 })
 ```
 
+<details markdown="1">
+<summary>解答例</summary>
+
+要素を読み取り専用の配列で持ち、操作のたびに新しいスタックを作ります。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```typescript
+export interface FunStack<T> {
+  readonly push: (element: T) => FunStack<T>
+  readonly pop: () => readonly [T, FunStack<T>]
+  readonly size: () => number
+}
+
+const make = <T>(elements: ReadonlyArray<T>): FunStack<T> => ({
+  push: (element) => make([...elements, element]),
+  pop: () => {
+    if (elements.length === 0) throw new Error("空のスタックからは取り出せない")
+    return [elements[elements.length - 1], make(elements.slice(0, -1))]
+  },
+  size: () => elements.length
+})
+
+export const FunStack = {
+  empty: <T>(): FunStack<T> => make<T>([])
+}
+```
+
+</details>
+
 ### 演習 2.3: 逆ポーランド記法の計算機
 
 - 逆ポーランド記法（RPN、演算子がオペランドの後に来る記法）の計算機 `calc` を作ります。
@@ -548,6 +597,35 @@ calc("2 5 * 4 + 3 2 * 1 + /") // 2
 
 - アルゴリズム：トークンを左から順に読み、数値ならスタックに積みます。演算子なら 2 つ取り出して演算し、結果を積みます。
 - 演習 2.2 の関数型スタックを出発点にするとよいでしょう。
+
+<details markdown="1">
+<summary>解答例</summary>
+
+トークンをスタックに畳み込みます。演算子なら 2 つ取り出し、後から取り出した方を左辺にします。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```typescript
+const operations: Readonly<Record<string, (a: number, b: number) => number>> = {
+  "+": (a, b) => a + b,
+  "-": (a, b) => a - b,
+  "*": (a, b) => a * b,
+  "/": (a, b) => a / b
+}
+
+const step = (stack: FunStack<number>, token: string): FunStack<number> => {
+  const operation = operations[token]
+  if (operation === undefined) return stack.push(Number(token))
+  const [right, rest] = stack.pop()
+  const [left, remaining] = rest.pop()
+  return remaining.push(operation(left, right))
+}
+
+export const calc = (expression: string): number =>
+  expression.split(" ").reduce(step, FunStack.empty<number>()).pop()[0]
+```
+
+</details>
 
 ## この章で書いたコード
 

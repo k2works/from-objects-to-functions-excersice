@@ -326,6 +326,7 @@ Kotlin 版は、`ToDoListProjection` に自作の `map` を持たせ、その法
 - 問題文は書籍の要約です。書籍のシグネチャとテストコードは Kotlin で書かれているので、Flix に置き換えて載せています（`???` の箇所が演習で書く部分です）
 - 開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります（Kotlin）
 - 「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です
+- 各演習の末尾の「解答例」は折りたたんであり、クリックすると開きます。まず自分で解いてから開いてください
 
 ### 演習 8.1: 遅延計算機
 
@@ -350,6 +351,33 @@ def sumOfOddSquares(lo: Int64, hi: Int64): Int64 = region rc {
 - 3 つの実装（ループ、`List`、遅延評価）の性能を比べてもよいでしょう。ただし、ループがやはり最速になりやすい点に注意してください。
 
 ※ `sumOfOddSquares` の宣言行は書籍の写真の上端で切れており、引数リストが読めませんでした。本体の `numbers` から、範囲を表す引数があると考えられます。ここでは範囲の両端を受け取る形にしています。
+
+<details markdown="1">
+<summary>解答例</summary>
+
+`DelayList` は要素を必要になるまで作らない、遅延評価のリストです。`filter`・`map`・合計を 1 要素ずつ流し、途中の `List` を作りません。標準の `range` は `Int32` を取るので、範囲は `Int32` で受け取り、二乗する前に `Int64` に広げます。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```flix
+def sumOfOddSquaresLazy(lo: Int32, hi: Int32): Int64 =
+    DelayList.range(lo, hi + 1)
+        |> DelayList.map(Int32.toInt64)
+        |> DelayList.filter(isOdd)
+        |> DelayList.map(i -> i * i)
+        |> DelayList.foldLeft((a, b) -> a + b, 0i64)
+
+def sumOfOddSquaresList(lo: Int32, hi: Int32): Int64 =
+    List.range(lo, hi + 1)
+        |> List.map(Int32.toInt64)
+        |> List.filter(isOdd)
+        |> List.map(i -> i * i)
+        |> List.foldLeft((a, b) -> a + b, 0i64)
+```
+
+時間を測るには `Time.Epoch.nanoseconds()` などを前後で呼びます。`List` 版だけが途中で大きなリストを作ります。
+
+</details>
 
 ### 演習 8.2: ステートフルな関数
 
@@ -379,6 +407,26 @@ region rc {
 ```
 
 ※ 書籍の Kotlin コードでは `invoke()` の戻り値が `T` になっていますが、テストでは最後に `null` を返すため `T?` にする必要があります。ここでは最初から `Option[t]` にしています。
+
+<details markdown="1">
+<summary>解答例</summary>
+
+次に返す位置を、領域 `rc` の中の `Ref` に持ちます。返す関数はその `Ref` を読み書きするので、効果 `r` を持ちます。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```flix
+def nextFunction(rc: Region[r], list: List[t]): (Unit -> Option[t] \ r) \ r = {
+    let index = Ref.fresh(rc, 0);
+    () -> {
+        let i = Ref.get(index);
+        Ref.put(i + 1, index);
+        List.nth(i, list)
+    }
+}
+```
+
+</details>
 
 ### 演習 8.3: エレベータの射影
 
@@ -410,6 +458,72 @@ type alias ElevatorProjection = {
 - 射影が期待どおりに動くことを確かめるユニットテストを追加します。
 
 ※ 書籍の Kotlin コードの `interface ElevatorProjection: {` には、余分なコロンが付いています。
+
+<details markdown="1">
+<summary>解答例</summary>
+
+イベントにエレベータの ID を持たせ、射影は ID ごとの行を更新します。射影はレコードの関数にし、行と読んだ位置は領域の中の `Ref` に持ちます。レコードには等しさが定義されていないので、テストでは行を組に直して比べます。まだ読んでいないイベントだけを処理する形は Zettai の射影と同じです。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```flix
+enum ElevatorState with Eq, ToString {
+    case Waiting,
+    case Traveling,
+    case OutOfOrder
+}
+
+enum ElevatorEvent {
+    case Departed(Int32, Int32, Int32),
+    case Arrived(Int32, Int32),
+    case Broke(Int32, Int32)
+}
+
+type alias ElevatorProjection[ef: Eff] = {
+    allRows = Unit -> List[ElevatorProjectionRow] \ ef,
+    getRow = Int32 -> Option[ElevatorProjectionRow] \ ef
+}
+
+def rowFor(event: ElevatorEvent): ElevatorProjectionRow = match event {
+    case ElevatorEvent.Departed(id, origin, _) => { elevatorId = id, floor = origin, state = ElevatorState.Traveling }
+    case ElevatorEvent.Arrived(id, floor)    => { elevatorId = id, floor = floor, state = ElevatorState.Waiting }
+    case ElevatorEvent.Broke(id, floor)      => { elevatorId = id, floor = floor, state = ElevatorState.OutOfOrder }
+}
+
+def inMemoryProjection(rc: Region[r], fetchEvents: Unit -> List[ElevatorEvent] \ r): ElevatorProjection[r] \ r = {
+    let rows = Ref.fresh(rc, Map.empty());
+    let processed = Ref.fresh(rc, 0);
+    let update = () -> {
+        let events = fetchEvents();
+        let newRows = List.drop(Ref.get(processed), events)
+            |> List.map(rowFor)
+            |> List.foldLeft((acc, row) -> Map.insert(row#elevatorId, row, acc), Ref.get(rows));
+        Ref.put(newRows, rows);
+        Ref.put(List.length(events), processed)
+    };
+    {
+        allRows = () -> { update(); Map.valuesOf(Ref.get(rows)) },
+        getRow = id -> { update(); Map.get(id, Ref.get(rows)) }
+    }
+}
+
+@Test
+def projectionKeepsOneRowPerElevator(): Unit \ Assert = region rc {
+    let events = Ref.fresh(rc, List#{
+        ElevatorEvent.Departed(1, 0, 4), ElevatorEvent.Departed(2, 0, 2), ElevatorEvent.Arrived(2, 2)
+    });
+    let projection = inMemoryProjection(rc, () -> Ref.get(events));
+    let asTuple = row -> (row#elevatorId, row#floor, row#state);
+    Assert.assertEq(expected = List#{(1, 0, ElevatorState.Traveling), (2, 2, ElevatorState.Waiting)},
+        List.map(asTuple, projection#allRows()));
+
+    Ref.put(Ref.get(events) ::: List#{ElevatorEvent.Broke(1, 3)}, events);
+    Assert.assertEq(expected = Some((1, 3, ElevatorState.OutOfOrder)), Option.map(asTuple, projection#getRow(1)));
+    Assert.assertEq(expected = None, Option.map(asTuple, projection#getRow(3)))
+}
+```
+
+</details>
 
 ## この章で書いたコード
 

@@ -151,6 +151,7 @@ error[E0308]: mismatched types
 - 問題文は書籍の要約です。書籍のシグネチャとテストコードは Kotlin で書かれているので、Rust に置き換えて載せています（`todo!()` の箇所が演習で書く部分です）
 - 開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります（Kotlin）
 - 「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です
+- 各演習の末尾の「解答例」は折りたたんであり、クリックすると開きます。まず自分で解いてから開いてください
 
 ### 演習 8.1: 遅延計算機
 
@@ -179,6 +180,29 @@ fn sum_of_odd_squares(numbers: std::ops::RangeInclusive<u64>) -> u64 {
 - 3 つの実装（for ループ、`Vec`、イテレータ）の性能を比べてもよいでしょう。書籍は for ループが最速になりやすいと書いていますが、Rust ではイテレータもループと同じ程度に速くなることが多いので、測って確かめてください。
 
 ※ `sumOfOddSquares` の宣言行は書籍の写真の上端で切れており、引数リストが読めませんでした。本体の `numbers` から、範囲を表す引数があると考えられます。ここでは範囲を受け取る形にしています。
+
+<details markdown="1">
+<summary>解答例</summary>
+
+Rust の範囲とイテレータは最初から遅延評価です。`filter`・`map`・`sum` をつなぐと、途中の `Vec` を作りません。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```rust
+fn sum_of_odd_squares_lazy(numbers: std::ops::RangeInclusive<u64>) -> u64 {
+    numbers.filter(|&i| is_odd(i)).map(|i| i * i).sum()
+}
+
+fn sum_of_odd_squares_vec(numbers: std::ops::RangeInclusive<u64>) -> u64 {
+    let all: Vec<u64> = numbers.collect();
+    let odds: Vec<u64> = all.into_iter().filter(|&i| is_odd(i)).collect();
+    odds.iter().map(|i| i * i).sum()
+}
+```
+
+`std::time::Instant::now()` と `elapsed()` で 3 つを比べると、遅延版は for ループとほぼ同じ速さになり、`Vec` 版だけが途中のメモリを使います。
+
+</details>
 
 ### 演習 8.2: ステートフルな関数
 
@@ -220,6 +244,34 @@ assert_eq!(next_name.call(), None);
 
 ※ 書籍の Kotlin コードでは `invoke()` の戻り値が `T` になっていますが、テストでは最後に `null` を返すため `T?` にする必要があります。ここでは最初から `Option<T>` にしています。
 
+<details markdown="1">
+<summary>解答例</summary>
+
+次に返す位置を構造体のフィールドに持ち、`call` で進めます。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```rust
+pub struct NextFunction<T> {
+    list: Vec<T>,
+    index: usize,
+}
+
+impl<T: Clone> NextFunction<T> {
+    pub fn new(list: Vec<T>) -> Self {
+        NextFunction { list, index: 0 }
+    }
+
+    pub fn call(&mut self) -> Option<T> {
+        let next = self.list.get(self.index).cloned();
+        self.index += 1;
+        next
+    }
+}
+```
+
+</details>
+
 ### 演習 8.3: エレベータの射影
 
 - 第 6 章の演習のエレベータの続きです。複数のエレベータが同時に動いている前提で、各エレベータの現在の状態を追う射影を作ります。
@@ -250,6 +302,114 @@ pub trait ElevatorProjection {
 - 射影が期待どおりに動くことを確かめるユニットテストを追加します。
 
 ※ 書籍の Kotlin コードの `interface ElevatorProjection: {` には、余分なコロンが付いています。
+
+<details markdown="1">
+<summary>解答例</summary>
+
+イベントにエレベータの ID を持たせ、射影は ID ごとの行を更新します。トレイトのメソッドは `&self` を取るので、行と読んだ位置は `RefCell` と `Cell` に入れます。まだ読んでいないイベントだけを処理する形は Zettai の射影と同じです。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```rust
+use std::cell::{Cell, RefCell};
+use std::collections::BTreeMap;
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum ElevatorEvent {
+    Departed { elevator_id: u32, from: i32, to: i32 },
+    Arrived { elevator_id: u32, floor: i32 },
+    Broke { elevator_id: u32, floor: i32 },
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum ElevatorState {
+    Waiting,
+    Traveling,
+    OutOfOrder,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ElevatorProjectionRow {
+    pub elevator_id: u32,
+    pub floor: i32,
+    pub state: ElevatorState,
+}
+
+pub struct InMemoryElevatorProjection {
+    fetch_events: Box<dyn Fn() -> Vec<ElevatorEvent>>,
+    rows: RefCell<BTreeMap<u32, ElevatorProjectionRow>>,
+    processed: Cell<usize>,
+}
+
+impl InMemoryElevatorProjection {
+    pub fn new(fetch_events: impl Fn() -> Vec<ElevatorEvent> + 'static) -> Self {
+        InMemoryElevatorProjection {
+            fetch_events: Box::new(fetch_events),
+            rows: RefCell::new(BTreeMap::new()),
+            processed: Cell::new(0),
+        }
+    }
+
+    fn update(&self) {
+        let events = (self.fetch_events)();
+        let mut rows = self.rows.borrow_mut();
+        for event in &events[self.processed.get()..] {
+            let row = row_for(event);
+            rows.insert(row.elevator_id, row);
+        }
+        self.processed.set(events.len());
+    }
+}
+
+fn row_for(event: &ElevatorEvent) -> ElevatorProjectionRow {
+    let (elevator_id, floor, state) = match *event {
+        ElevatorEvent::Departed { elevator_id, from, .. } => (elevator_id, from, ElevatorState::Traveling),
+        ElevatorEvent::Arrived { elevator_id, floor } => (elevator_id, floor, ElevatorState::Waiting),
+        ElevatorEvent::Broke { elevator_id, floor } => (elevator_id, floor, ElevatorState::OutOfOrder),
+    };
+    ElevatorProjectionRow { elevator_id, floor, state }
+}
+
+impl ElevatorProjection for InMemoryElevatorProjection {
+    fn all_rows(&self) -> Vec<ElevatorProjectionRow> {
+        self.update();
+        self.rows.borrow().values().cloned().collect()
+    }
+
+    fn get_row(&self, elevator_id: u32) -> Option<ElevatorProjectionRow> {
+        self.update();
+        self.rows.borrow().get(&elevator_id).cloned()
+    }
+}
+
+#[test]
+fn projection_keeps_one_row_per_elevator() {
+    use std::rc::Rc;
+    let events = Rc::new(RefCell::new(vec![
+        ElevatorEvent::Departed { elevator_id: 1, from: 0, to: 4 },
+        ElevatorEvent::Departed { elevator_id: 2, from: 0, to: 2 },
+        ElevatorEvent::Arrived { elevator_id: 2, floor: 2 },
+    ]));
+    let source = Rc::clone(&events);
+    let projection = InMemoryElevatorProjection::new(move || source.borrow().clone());
+    assert_eq!(
+        projection.all_rows(),
+        vec![
+            ElevatorProjectionRow { elevator_id: 1, floor: 0, state: ElevatorState::Traveling },
+            ElevatorProjectionRow { elevator_id: 2, floor: 2, state: ElevatorState::Waiting },
+        ]
+    );
+
+    events.borrow_mut().push(ElevatorEvent::Broke { elevator_id: 1, floor: 3 });
+    assert_eq!(
+        projection.get_row(1),
+        Some(ElevatorProjectionRow { elevator_id: 1, floor: 3, state: ElevatorState::OutOfOrder })
+    );
+    assert_eq!(projection.get_row(3), None);
+}
+```
+
+</details>
 
 ---
 

@@ -286,6 +286,7 @@ path = "src/bin/zettai.rs"
 - 問題文は書籍の要約です。書籍のシグネチャとテストコードは Kotlin で書かれているので、Rust に置き換えて載せています（`todo!()` の箇所が演習で書く部分です）
 - 開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります（Kotlin）
 - 「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です
+- 各演習の末尾の「解答例」は折りたたんであり、クリックすると開きます。まず自分で解いてから開いてください
 
 ### 演習 4.1: 関数 discardUnless
 
@@ -321,6 +322,29 @@ assert_eq!(
 
 ※ 書籍の本文には「true の場合に null を返す」とありますが、テストでは条件が true のとき元の値を返しています。ここではテストの振る舞いに合わせて要約しました。
 
+<details markdown="1">
+<summary>解答例</summary>
+
+述語に自分への参照を渡し、結果で分けます。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```rust
+pub trait DiscardUnless: Sized {
+    fn discard_unless(self, predicate: impl FnOnce(&Self) -> bool) -> Option<Self> {
+        if predicate(&self) {
+            Some(self)
+        } else {
+            None
+        }
+    }
+}
+
+impl<T> DiscardUnless for T {}
+```
+
+</details>
+
 ### 演習 4.2: null 許容型を返す関数のチェーン呼び出し
 
 - `Option` を返す関数をつなぐ `and_unless_none` を実装します（書籍の `andUnlessNull`）。途中の関数が `None` を返したら、後続の関数は呼ばずに `None` を返します。
@@ -344,6 +368,25 @@ fn fetch_list(request: Request) -> Response {
     process_unless_none(request).unwrap_or_else(|| Response::new(404, "Not found"))
 }
 ```
+
+<details markdown="1">
+<summary>解答例</summary>
+
+前の関数の結果に `Option::and_then` を使うと、`None` のときは後続を呼びません。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```rust
+pub trait AndUnlessNone<A, B>: Fn(A) -> Option<B> + Sized {
+    fn and_unless_none<C>(self, other: impl Fn(B) -> Option<C>) -> impl Fn(A) -> Option<C> {
+        move |a| self(a).and_then(&other)
+    }
+}
+
+impl<A, B, F: Fn(A) -> Option<B>> AndUnlessNone<A, B> for F {}
+```
+
+</details>
 
 ### 演習 4.3: カリー化
 
@@ -402,6 +445,35 @@ assert_eq!(curried_sum.apply(4).apply(5), 9);
 
 - 同じ考え方で、3・4・5 引数の `curry` も定義できます。
 
+<details markdown="1">
+<summary>解答例</summary>
+
+1 つ目の引数を受け取ると、それを閉じ込めた 2 つ目の関数を `Box` で返します。返す関数は何度でも呼べるように、`a` を呼び出しのたびに複製します。`apply` はただの関数適用です。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```rust
+pub fn curry<A, B, C>(f: impl Fn(A, B) -> C + Clone + 'static) -> impl Fn(A) -> Box<dyn Fn(B) -> C>
+where
+    A: Clone + 'static,
+{
+    move |a| {
+        let f = f.clone();
+        Box::new(move |b| f(a.clone(), b))
+    }
+}
+
+pub trait Apply<A, B>: Fn(A) -> B {
+    fn apply(&self, a: A) -> B {
+        self(a)
+    }
+}
+
+impl<A, B, F: Fn(A) -> B> Apply<A, B> for F {}
+```
+
+</details>
+
 ### 演習 4.4: 呼び出し可能なクラス
 
 - 書籍は、部分適用の慣用的な書き方として Kotlin の呼び出し可能なクラス（関数型を実装したクラス）を使います。Rust の stable では構造体に `Fn` を実装できないので、テンプレートを持つ構造体とメソッド `apply` で表します。
@@ -427,6 +499,45 @@ impl EmailTemplate {
 ```
 
 ※ 書籍の Kotlin コードは、写真では `}` の位置が斜めに写っていて読み取りにくい箇所でした。また `invoke` に `override` が付いておらず、そのままではコンパイルできません。
+
+<details markdown="1">
+<summary>解答例</summary>
+
+テンプレートの文字列を構造体に持ち、`apply` で人物ごとの値を当てはめます。演習 3.4 の `tag` と `render_template` を使います。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```rust
+pub struct Person {
+    pub first_name: String,
+    pub last_name: String,
+}
+
+impl EmailTemplate {
+    pub fn new(template_text: &str) -> Self {
+        EmailTemplate { template_text: template_text.to_string() }
+    }
+
+    pub fn apply(&self, a_person: &Person) -> String {
+        let data = HashMap::from([
+            tag("name", &a_person.first_name),
+            tag("surname", &a_person.last_name),
+        ]);
+        render_template(&self.template_text, &data)
+    }
+}
+
+#[test]
+fn template_is_personalised_for_each_person() {
+    let template = EmailTemplate::new("Dear {name}, welcome!");
+    let ann = Person { first_name: "Ann".to_string(), last_name: "Smith".to_string() };
+    let bob = Person { first_name: "Bob".to_string(), last_name: "Jones".to_string() };
+    assert_eq!(template.apply(&ann), "Dear Ann, welcome!");
+    assert_eq!(template.apply(&bob), "Dear Bob, welcome!");
+}
+```
+
+</details>
 
 ---
 

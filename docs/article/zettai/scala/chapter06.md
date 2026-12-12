@@ -282,6 +282,7 @@ Flix 版では、可変な箱は領域（`region`）の中にだけ存在でき�
 - 問題文は書籍の要約です。書籍のシグネチャとテストコードは Kotlin で書かれているので、Scala 3 に置き換えて載せています（`???` の箇所が演習で書く部分です）
 - 開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります（Kotlin）
 - 「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です
+- 各演習の末尾の「解答例」は折りたたんであり、クリックすると開きます。まず自分で解いてから開いてください
 
 ### 演習 6.1: ステートマシンとしてエレベータをモデル化する
 
@@ -294,16 +295,148 @@ Flix 版では、可変な箱は領域（`region`）の中にだけ存在でき�
 
 ※ 書籍の写真では 1 行目の右端（「コマンドと状態を定義する必要があります」付近）が一部切れていましたが、文意は読み取れました。
 
+<details markdown="1">
+<summary>解答例</summary>
+
+状態とコマンドを `enum` で表し、コマンドハンドラは「状態 × コマンド → 新しい状態」の関数にします。到着はセンサーから届くコマンドとして扱いました。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```scala
+enum ElevatorCommand:
+  case CallElevator(floor: Int)
+  case SelectFloor(floor: Int)
+  case ArriveAtDestination
+
+enum ElevatorState:
+  case WaitingAtFloor(floor: Int)
+  case Traveling(from: Int, to: Int)
+
+import ElevatorCommand.*
+import ElevatorState.*
+
+def handle(state: ElevatorState, command: ElevatorCommand): ElevatorState =
+  (state, command) match
+    case (WaitingAtFloor(floor), CallElevator(target)) => moveOrStay(floor, target)
+    case (WaitingAtFloor(floor), SelectFloor(target))  => moveOrStay(floor, target)
+    case (WaitingAtFloor(_), ArriveAtDestination)      => state
+    case (Traveling(_, to), ArriveAtDestination)       => WaitingAtFloor(to)
+    case (Traveling(_, _), _)                          => state
+
+private def moveOrStay(current: Int, target: Int): ElevatorState =
+  if current == target then WaitingAtFloor(current) else Traveling(current, target)
+
+class ElevatorStateMachineTest extends munit.FunSuite:
+  test("calling the elevator makes it travel") {
+    assertEquals(handle(WaitingAtFloor(0), CallElevator(3)), Traveling(0, 3))
+  }
+
+  test("calls while traveling are ignored") {
+    assertEquals(handle(Traveling(0, 3), SelectFloor(5)), Traveling(0, 3))
+  }
+
+  test("a full trip ends waiting at the selected floor") {
+    val commands = List(CallElevator(3), ArriveAtDestination, SelectFloor(1), ArriveAtDestination)
+    assertEquals(commands.foldLeft(WaitingAtFloor(0): ElevatorState)(handle), WaitingAtFloor(1))
+  }
+```
+
+</details>
+
 ### 演習 6.2: イベントを使用してエレベータの状態を保持する
 
 - 演習 6.1 に続けて、状態の変化を表すイベント（例：「ボタンが押された」「エレベータが別の階へ移動した」）を追加します。
 - Zettai と同じ形（イベントを畳み込んで現在の状態を決め、コマンドハンドラがイベントを生成する）で、コマンドハンドラを実装します。
+
+<details markdown="1">
+<summary>解答例</summary>
+
+演習 6.1 の状態とコマンドはそのまま使い、イベントを足します。状態はイベントを畳み込んで求め、コマンドハンドラは状態を見てイベントを返します。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```scala
+enum ElevatorEvent:
+  case ButtonPressed(floor: Int)
+  case ElevatorDeparted(from: Int, to: Int)
+  case ElevatorArrived(floor: Int)
+
+import ElevatorEvent.*
+
+def combine(state: ElevatorState, event: ElevatorEvent): ElevatorState = event match
+  case ButtonPressed(_)           => state
+  case ElevatorDeparted(from, to) => Traveling(from, to)
+  case ElevatorArrived(floor)     => WaitingAtFloor(floor)
+
+def toState(events: List[ElevatorEvent]): ElevatorState =
+  events.foldLeft(WaitingAtFloor(0): ElevatorState)(combine)
+
+def handleCommand(events: List[ElevatorEvent], command: ElevatorCommand): List[ElevatorEvent] =
+  (toState(events), command) match
+    case (WaitingAtFloor(floor), CallElevator(target)) => ButtonPressed(target) :: departure(floor, target)
+    case (WaitingAtFloor(floor), SelectFloor(target))  => ButtonPressed(target) :: departure(floor, target)
+    case (Traveling(_, to), ArriveAtDestination)       => List(ElevatorArrived(to))
+    case _                                             => Nil
+
+private def departure(current: Int, target: Int): List[ElevatorEvent] =
+  if current == target then Nil else List(ElevatorDeparted(current, target))
+
+class ElevatorEventsTest extends munit.FunSuite:
+  test("commands produce events and events rebuild the state") {
+    val events = List(CallElevator(3), ArriveAtDestination)
+      .foldLeft(List.empty[ElevatorEvent])((history, command) => history ++ handleCommand(history, command))
+    assertEquals(events, List(ButtonPressed(3), ElevatorDeparted(0, 3), ElevatorArrived(3)))
+    assertEquals(toState(events), WaitingAtFloor(3))
+  }
+```
+
+</details>
 
 ### 演習 6.3: 故障状態を追加する
 
 - エレベータのステートマシンに「故障中」の状態を追加します。
 - 「エレベータ故障」イベントと、「エレベータを修理する」コマンドが必要です。
 - イベント・状態・コマンドがすべて一貫して動くことを確かめるテストを書きます。
+
+<details markdown="1">
+<summary>解答例</summary>
+
+`enum` に状態・イベント・コマンドを 1 つずつ足すと、網羅していない `match` をコンパイラが警告します。演習 6.1・6.2 の定義に、次の差分を加えます。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```scala
+// enum に追加する
+// ElevatorState:   case OutOfOrder(floor: Int)
+// ElevatorEvent:   case ElevatorBroke(floor: Int)、case ElevatorRepaired(floor: Int)
+// ElevatorCommand: case ReportBreakdown、case RepairElevator
+
+// combine に追加する分岐
+case ElevatorBroke(floor)    => OutOfOrder(floor)
+case ElevatorRepaired(floor) => WaitingAtFloor(floor)
+
+// handleCommand に追加する分岐（`case _ => Nil` より前に置く）
+case (WaitingAtFloor(floor), ReportBreakdown) => List(ElevatorBroke(floor))
+case (Traveling(from, _), ReportBreakdown)    => List(ElevatorBroke(from))
+case (OutOfOrder(floor), RepairElevator)      => List(ElevatorRepaired(floor))
+case (OutOfOrder(_), _)                       => Nil
+```
+
+テストでは「故障中はどのコマンドも無視される」「修理すると同じ階で待機に戻る」を確かめます。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```scala
+test("a broken elevator ignores calls until repaired") {
+  val history = List(ElevatorBroke(2))
+  assertEquals(toState(history), OutOfOrder(2))
+  assertEquals(handleCommand(history, CallElevator(5)), Nil)
+  val repaired = history ++ handleCommand(history, RepairElevator)
+  assertEquals(toState(repaired), WaitingAtFloor(2))
+}
+```
+
+</details>
 
 ## この章で書いたコード
 

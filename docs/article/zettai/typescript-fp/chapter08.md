@@ -279,6 +279,7 @@ Projection --> Rows
 - 問題文は書籍の要約です。書籍のシグネチャとテストコードは Kotlin で書かれているので、TypeScript（Effect と vitest）に置き換えて載せています（`TODO` の例外を投げている箇所が演習で書く部分です）
 - 開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります（Kotlin）
 - 「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です
+- 各演習の末尾の「解答例」は折りたたんであり、クリックすると開きます。まず自分で解いてから開いてください
 
 ### 演習 8.1: 遅延計算機
 
@@ -303,6 +304,46 @@ export const sumOfOddSquares = (from: number, to: number): number => {
 - 3 つの実装（for ループ、配列、ジェネレータ）の性能を比べてもよいでしょう。ただし、for ループがやはり最速になりやすい点に注意してください。大きな範囲では `number` の精度（`Number.MAX_SAFE_INTEGER`）にも注意してください（`bigint` で書く手もあります）。
 
 ※ `sumOfOddSquares` の宣言行は書籍の写真の上端で切れており、引数リストが読めませんでした。本体の `numbers` から、範囲を表す引数があると考えられます。ここでは範囲の両端を受け取る形にしています。
+
+<details markdown="1">
+<summary>解答例</summary>
+
+ジェネレータ関数で数を 1 つずつ作り、`filter`・`map`・合計を 1 要素ずつ流します。途中の配列を作りません。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```typescript
+function* range(from: number, to: number): Generator<number> {
+  for (let i = from; i <= to; i++) yield i
+}
+
+function* filter<T>(xs: Iterable<T>, p: (x: T) => boolean): Generator<T> {
+  for (const x of xs) if (p(x)) yield x
+}
+
+function* map<T, U>(xs: Iterable<T>, f: (x: T) => U): Generator<U> {
+  for (const x of xs) yield f(x)
+}
+
+const sumAll = (xs: Iterable<number>): number => {
+  let tot = 0
+  for (const x of xs) tot += x
+  return tot
+}
+
+export const sumOfOddSquaresLazy = (from: number, to: number): number =>
+  sumAll(map(filter(range(from, to), isOdd), (i) => i * i))
+
+export const sumOfOddSquaresArray = (from: number, to: number): number =>
+  Array.from({ length: to - from + 1 }, (_, i) => from + i)
+    .filter(isOdd)
+    .map((i) => i * i)
+    .reduce((a, b) => a + b, 0)
+```
+
+`performance.now()` で 3 つを比べると、配列版だけが途中で大きな配列を作ります。数が大きいと `number` の精度（2^53）を超えるので、そのときは `bigint` を使います。
+
+</details>
 
 ### 演習 8.2: ステートフルな関数
 
@@ -332,6 +373,22 @@ expect(nextName()).toBeUndefined()
 ```
 
 ※ 書籍の Kotlin コードでは `invoke()` の戻り値が `T` になっていますが、テストでは最後に `null` を返すため `T?` にする必要があります。ここでは最初から `T | undefined` にしています。
+
+<details markdown="1">
+<summary>解答例</summary>
+
+次に返す位置を、クロージャに閉じ込めた変数に持ちます。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```typescript
+export const nextFunction = <T>(list: ReadonlyArray<T>): (() => T | undefined) => {
+  let index = 0
+  return () => list[index++]
+}
+```
+
+</details>
 
 ### 演習 8.3: エレベータの射影
 
@@ -363,6 +420,77 @@ export interface ElevatorProjection {
 - 射影が期待どおりに動くことを確かめるユニットテストを追加します。
 
 ※ 書籍の Kotlin コードの `interface ElevatorProjection: {` には、余分なコロンが付いています。
+
+<details markdown="1">
+<summary>解答例</summary>
+
+イベントにエレベータの ID を持たせ、射影は ID ごとの行を更新します。まだ読んでいないイベントだけを処理する形は Zettai の射影と同じです。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```typescript
+type ElevatorState = "Waiting" | "Traveling" | "OutOfOrder"
+
+export type ElevatorEvent =
+  | { readonly _tag: "Departed"; readonly elevatorId: number; readonly from: number; readonly to: number }
+  | { readonly _tag: "Arrived"; readonly elevatorId: number; readonly floor: number }
+  | { readonly _tag: "Broke"; readonly elevatorId: number; readonly floor: number }
+
+const rowFor = (event: ElevatorEvent): ElevatorProjectionRow => {
+  switch (event._tag) {
+    case "Departed":
+      return { elevatorId: event.elevatorId, floor: event.from, state: "Traveling" }
+    case "Arrived":
+      return { elevatorId: event.elevatorId, floor: event.floor, state: "Waiting" }
+    case "Broke":
+      return { elevatorId: event.elevatorId, floor: event.floor, state: "OutOfOrder" }
+  }
+}
+
+export const inMemoryElevatorProjection = (
+  fetchEvents: () => ReadonlyArray<ElevatorEvent>
+): ElevatorProjection => {
+  let rows: ReadonlyMap<number, ElevatorProjectionRow> = new Map()
+  let processed = 0
+  const update = (): void => {
+    const events = fetchEvents()
+    rows = events
+      .slice(processed)
+      .map(rowFor)
+      .reduce((acc, row) => new Map(acc).set(row.elevatorId, row), rows)
+    processed = events.length
+  }
+  return {
+    allRows: () => {
+      update()
+      return [...rows.values()].sort((a, b) => a.elevatorId - b.elevatorId)
+    },
+    getRow: (elevatorId) => {
+      update()
+      return Option.fromNullishOr(rows.get(elevatorId))
+    }
+  }
+}
+
+it("projection keeps one row per elevator", () => {
+  let events: ReadonlyArray<ElevatorEvent> = [
+    { _tag: "Departed", elevatorId: 1, from: 0, to: 4 },
+    { _tag: "Departed", elevatorId: 2, from: 0, to: 2 },
+    { _tag: "Arrived", elevatorId: 2, floor: 2 }
+  ]
+  const projection = inMemoryElevatorProjection(() => events)
+  expect(projection.allRows()).toEqual([
+    { elevatorId: 1, floor: 0, state: "Traveling" },
+    { elevatorId: 2, floor: 2, state: "Waiting" }
+  ])
+
+  events = [...events, { _tag: "Broke", elevatorId: 1, floor: 3 }]
+  expect(projection.getRow(1)).toEqual(Option.some({ elevatorId: 1, floor: 3, state: "OutOfOrder" }))
+  expect(projection.getRow(3)).toEqual(Option.none())
+})
+```
+
+</details>
 
 ## この章で書いたコード
 

@@ -267,6 +267,7 @@ nope:     404
 - 問題文は書籍の要約です。書籍のシグネチャとテストコードは Kotlin で書かれているので、Rust に置き換えて載せています（`todo!()` の箇所が演習で書く部分です）
 - 開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります（Kotlin）
 - 「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です
+- 各演習の末尾の「解答例」は折りたたんであり、クリックすると開きます。まず自分で解いてから開いてください
 
 ### 演習 2.1: 関数をチェーンする
 
@@ -303,6 +304,25 @@ pub trait AndThen<A, B>: Fn(A) -> B + Sized {
 impl<A, B, F: Fn(A) -> B> AndThen<A, B> for F {}
 ```
 
+<details markdown="1">
+<summary>解答例</summary>
+
+`self` を先に呼び、その結果を `other` に渡すクロージャを返します。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```rust
+pub trait AndThen<A, B>: Fn(A) -> B + Sized {
+    fn and_then<C>(self, other: impl Fn(B) -> C) -> impl Fn(A) -> C {
+        move |a| other(self(a))
+    }
+}
+
+impl<A, B, F: Fn(A) -> B> AndThen<A, B> for F {}
+```
+
+</details>
+
 ### 演習 2.2: 関数型のスタック
 
 - LIFO のスタック `FunStack` を作ります。関数型の原則に従い、不変にします。
@@ -328,6 +348,43 @@ fn push_push_pop() {
 }
 ```
 
+<details markdown="1">
+<summary>解答例</summary>
+
+`push` と `pop` は `&self` を取り、元のスタックを変えずに新しいスタックを返します。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```rust
+#[derive(Clone, Debug, PartialEq)]
+pub struct FunStack<T> {
+    elements: Vec<T>,
+}
+
+impl<T: Clone> FunStack<T> {
+    pub fn new() -> Self {
+        FunStack { elements: Vec::new() }
+    }
+
+    pub fn push(&self, element: T) -> FunStack<T> {
+        let mut elements = self.elements.clone();
+        elements.push(element);
+        FunStack { elements }
+    }
+
+    pub fn pop(&self) -> (T, FunStack<T>) {
+        let (last, rest) = self.elements.split_last().expect("空のスタックからは取り出せない");
+        (last.clone(), FunStack { elements: rest.to_vec() })
+    }
+
+    pub fn size(&self) -> usize {
+        self.elements.len()
+    }
+}
+```
+
+</details>
+
 ### 演習 2.3: 逆ポーランド記法の計算機
 
 - 逆ポーランド記法（RPN、演算子がオペランドの後に来る記法）の計算機 `calc` を作ります。
@@ -343,6 +400,43 @@ assert_eq!(calc("2 5 * 4 + 3 2 * 1 + /"), 2.0);
 
 - アルゴリズム：トークンを左から順に読み、数値ならスタックに積みます。演算子なら 2 つ取り出して演算し、結果を積みます。
 - 演習 2.2 の関数型スタックを出発点にするとよいでしょう。
+
+<details markdown="1">
+<summary>解答例</summary>
+
+トークンをスタックに畳み込みます。演算子なら 2 つ取り出し、後から取り出した方を左辺にします。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```rust
+pub fn calc(expression: &str) -> f64 {
+    expression.split(' ').fold(FunStack::new(), step).pop().0
+}
+
+fn step(stack: FunStack<f64>, token: &str) -> FunStack<f64> {
+    match operation(token) {
+        Some(op) => {
+            let (right, rest) = stack.pop();
+            let (left, remaining) = rest.pop();
+            remaining.push(op(left, right))
+        }
+        None => stack.push(token.parse().expect("数か演算子を書く")),
+    }
+}
+
+fn operation(token: &str) -> Option<fn(f64, f64) -> f64> {
+    let op: fn(f64, f64) -> f64 = match token {
+        "+" => |a, b| a + b,
+        "-" => |a, b| a - b,
+        "*" => |a, b| a * b,
+        "/" => |a, b| a / b,
+        _ => return None,
+    };
+    Some(op)
+}
+```
+
+</details>
 
 ---
 

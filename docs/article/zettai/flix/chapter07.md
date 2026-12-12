@@ -254,6 +254,7 @@ Kotlin 版は、この章で `Outcome` を自作しました。Flix では、作
 - 問題文は書籍の要約です。書籍のシグネチャとテストコードは Kotlin で書かれているので、Flix に置き換えて載せています（`???` の箇所が演習で書く部分です）
 - 開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります（Kotlin）
 - 「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です
+- 各演習の末尾の「解答例」は折りたたんであり、クリックすると開きます。まず自分で解いてから開いてください
 
 > **本連載の実装との対応**: 書籍は失敗を自作の `Outcome` で表します。本連載の Flix 版は標準の `Result` を使い、`Outcome` を作っていません（第 7 章）。書籍の `transform` は `Result.map`、`onFailure` は `forM` の連鎖、`recover` は `Result.getWithDefault` にあたります。`Holder` は本連載には出てきません。上の `Holder` は `map` だけを持つ最小の形です。
 
@@ -286,11 +287,52 @@ h |> combine((a, b) -> "${a} ${b}", w) // Holder("hello world")
 
 - 発展：`Holder.Holder` を直接使わずに（`mapHolder` だけで）実装できるかを考えてみてください。
 
+<details markdown="1">
+<summary>解答例</summary>
+
+`mapHolder` で `other` の値を取り出し、自分の値と組み合わせます。`Holder` のコンストラクタを直接呼ばずに済みます。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```flix
+def combine(f: (t, t) -> t, other: Holder[t], h: Holder[t]): Holder[t] = match h {
+    case Holder.Holder(value) => other |> mapHolder(otherValue -> f(value, otherValue))
+}
+```
+
+</details>
+
 ### 演習 7.2: ファンクタの規則を検証する
 
 - 書籍の本文では、`Holder` でファンクタの規則が成り立つことを確かめました。
 - 同じ規則を、ファンクタ `Outcome` について確かめます。
 - プロパティテストの考え方にならい、乱数で作った 1,000 個の値で各規則を確かめてください。
+
+<details markdown="1">
+<summary>解答例</summary>
+
+成功と失敗を乱数で混ぜた 1,000 個の `Result` で、恒等則と合成則を確かめます。乱数は種を固定した `Math.Random` の効果で作ります。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```flix
+def randomOutcome(i: Int32): Result[String, Int64] \ Math.Random.Random =
+    if (Math.Random.randomFloat64() < 0.5) Ok(Math.Random.randomInt64()) else Err("error ${i}")
+
+@Test
+def resultSatisfiesTheFunctorLaws(): Unit \ Assert =
+    Math.Random.runWithSeed(42i64, () -> {
+        let f = x -> x * 2i64;
+        let g = x -> "#${x}";
+        List.forEach(i -> {
+            let o = randomOutcome(i);
+            Assert.assertEq(expected = o, Result.map(x -> x, o));
+            Assert.assertEq(expected = Result.map(x -> g(f(x)), o), o |> Result.map(f) |> Result.map(g))
+        }, List.range(0, 1000))
+    })
+```
+
+</details>
 
 ### 演習 7.3: 失敗を変換する
 
@@ -318,6 +360,22 @@ def sendEmail(fileName: String): Result[EmailError, Unit] = forM (
 def readFile(fileName: String): Result[FileError, String] = ...
 def sendTextByEmail(text: String): Result[EmailError, Unit] = ...
 ```
+
+<details markdown="1">
+<summary>解答例</summary>
+
+成功はそのまま返し、失敗だけ `f` でエラーを変換します。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```flix
+def transformFailure(f: e -> e1, outcome: Result[e, t]): Result[e1, t] = match outcome {
+    case Ok(value) => Ok(value)
+    case Err(error) => Err(f(error))
+}
+```
+
+</details>
 
 ### 演習 7.4: 例外を捕捉する
 
@@ -350,6 +408,24 @@ def todayGreetings(dateString: String): String \ IO =
 println(todayGreetings("12/3/2020")); // Error...
 println(todayGreetings("2020-03-12")) // Today is...
 ```
+
+<details markdown="1">
+<summary>解答例</summary>
+
+Flix の `try`/`catch` で Java の例外を受け止め、`ThrowableError` の失敗に包みます。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```flix
+def tryAndCatch(block: Unit -> t \ IO): Result[ThrowableError, t] \ IO =
+    try {
+        Ok(block())
+    } catch {
+        case e: Exception => Err(ThrowableError.ThrowableError(e.getMessage()))
+    }
+```
+
+</details>
 
 ## この章で書いたコード
 

@@ -342,6 +342,7 @@ generated: { by: anthropic/claude-sonnet-5-5, at: 2026-11-02T21:00:00Z }
 - 問題文は書籍の要約です。書籍のシグネチャとテストコードは Kotlin で書かれているので、Flix に置き換えて載せています（`???` の箇所が演習で書く部分です）
 - 開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります（Kotlin）
 - 「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です
+- 各演習の末尾の「解答例」は折りたたんであり、クリックすると開きます。まず自分で解いてから開いてください
 
 ### 演習 6.1: ステートマシンとしてエレベータをモデル化する
 
@@ -354,16 +355,157 @@ generated: { by: anthropic/claude-sonnet-5-5, at: 2026-11-02T21:00:00Z }
 
 ※ 書籍の写真では 1 行目の右端（「コマンドと状態を定義する必要があります」付近）が一部切れていましたが、文意は読み取れました。
 
+<details markdown="1">
+<summary>解答例</summary>
+
+状態とコマンドを `enum` で表し、コマンドハンドラは「状態 × コマンド → 新しい状態」の関数にします。到着はセンサーから届くコマンドとして扱いました。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```flix
+enum ElevatorCommand {
+    case CallElevator(Int32),
+    case SelectFloor(Int32),
+    case ArriveAtDestination
+}
+
+enum ElevatorState with Eq, ToString {
+    case WaitingAtFloor(Int32),
+    case Traveling(Int32, Int32)
+}
+
+def moveOrStay(current: Int32, target: Int32): ElevatorState =
+    if (current == target) ElevatorState.WaitingAtFloor(current) else ElevatorState.Traveling(current, target)
+
+def handle(state: ElevatorState, command: ElevatorCommand): ElevatorState = match (state, command) {
+    case (ElevatorState.WaitingAtFloor(floor), ElevatorCommand.CallElevator(target)) => moveOrStay(floor, target)
+    case (ElevatorState.WaitingAtFloor(floor), ElevatorCommand.SelectFloor(target))  => moveOrStay(floor, target)
+    case (ElevatorState.WaitingAtFloor(_), ElevatorCommand.ArriveAtDestination)      => state
+    case (ElevatorState.Traveling(_, to), ElevatorCommand.ArriveAtDestination)       => ElevatorState.WaitingAtFloor(to)
+    case (ElevatorState.Traveling(_, _), _)                                           => state
+}
+
+@Test
+def callingTheElevatorMakesItTravel(): Unit \ Assert =
+    Assert.assertEq(expected = ElevatorState.Traveling(0, 3),
+        handle(ElevatorState.WaitingAtFloor(0), ElevatorCommand.CallElevator(3)))
+
+@Test
+def callsWhileTravelingAreIgnored(): Unit \ Assert =
+    Assert.assertEq(expected = ElevatorState.Traveling(0, 3),
+        handle(ElevatorState.Traveling(0, 3), ElevatorCommand.SelectFloor(5)))
+
+@Test
+def aFullTripEndsWaitingAtTheSelectedFloor(): Unit \ Assert = {
+    let commands = List#{ElevatorCommand.CallElevator(3), ElevatorCommand.ArriveAtDestination,
+                         ElevatorCommand.SelectFloor(1), ElevatorCommand.ArriveAtDestination};
+    Assert.assertEq(expected = ElevatorState.WaitingAtFloor(1),
+        List.foldLeft(handle, ElevatorState.WaitingAtFloor(0), commands))
+}
+```
+
+</details>
+
 ### 演習 6.2: イベントを使用してエレベータの状態を保持する
 
 - 演習 6.1 に続けて、状態の変化を表すイベント（例：「ボタンが押された」「エレベータが別の階へ移動した」）を追加します。
 - Zettai と同じ形（イベントを畳み込んで現在の状態を決め、コマンドハンドラがイベントを生成する）で、コマンドハンドラを実装します。
+
+<details markdown="1">
+<summary>解答例</summary>
+
+演習 6.1 の状態とコマンドはそのまま使い、イベントを足します。状態はイベントを畳み込んで求め、コマンドハンドラは状態を見てイベントを返します。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```flix
+enum ElevatorEvent with Eq, ToString {
+    case ButtonPressed(Int32),
+    case ElevatorDeparted(Int32, Int32),
+    case ElevatorArrived(Int32)
+}
+
+def combine(state: ElevatorState, event: ElevatorEvent): ElevatorState = match event {
+    case ElevatorEvent.ButtonPressed(_)          => state
+    case ElevatorEvent.ElevatorDeparted(origin, to) => ElevatorState.Traveling(origin, to)
+    case ElevatorEvent.ElevatorArrived(floor)     => ElevatorState.WaitingAtFloor(floor)
+}
+
+def toState(events: List[ElevatorEvent]): ElevatorState =
+    List.foldLeft(combine, ElevatorState.WaitingAtFloor(0), events)
+
+def departure(current: Int32, target: Int32): List[ElevatorEvent] =
+    if (current == target) Nil else List#{ElevatorEvent.ElevatorDeparted(current, target)}
+
+def handleCommand(events: List[ElevatorEvent], command: ElevatorCommand): List[ElevatorEvent] =
+    match (toState(events), command) {
+        case (ElevatorState.WaitingAtFloor(floor), ElevatorCommand.CallElevator(target)) =>
+            ElevatorEvent.ButtonPressed(target) :: departure(floor, target)
+        case (ElevatorState.WaitingAtFloor(floor), ElevatorCommand.SelectFloor(target)) =>
+            ElevatorEvent.ButtonPressed(target) :: departure(floor, target)
+        case (ElevatorState.Traveling(_, to), ElevatorCommand.ArriveAtDestination) =>
+            List#{ElevatorEvent.ElevatorArrived(to)}
+        case _ => Nil
+    }
+
+@Test
+def commandsProduceEventsAndEventsRebuildTheState(): Unit \ Assert = {
+    let events = List.foldLeft((history, command) -> history ::: handleCommand(history, command), Nil,
+        List#{ElevatorCommand.CallElevator(3), ElevatorCommand.ArriveAtDestination});
+    Assert.assertEq(expected = List#{ElevatorEvent.ButtonPressed(3), ElevatorEvent.ElevatorDeparted(0, 3),
+                                     ElevatorEvent.ElevatorArrived(3)}, events);
+    Assert.assertEq(expected = ElevatorState.WaitingAtFloor(3), toState(events))
+}
+```
+
+</details>
 
 ### 演習 6.3: 故障状態を追加する
 
 - エレベータのステートマシンに「故障中」の状態を追加します。
 - 「エレベータ故障」イベントと、「エレベータを修理する」コマンドが必要です。
 - イベント・状態・コマンドがすべて一貫して動くことを確かめるテストを書きます。
+
+<details markdown="1">
+<summary>解答例</summary>
+
+`enum` に状態・イベント・コマンドを 1 つずつ足すと、網羅していない `match` をコンパイラがエラーにします。演習 6.1・6.2 の定義に、次の差分を加えます。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```flix
+// enum に追加する
+// ElevatorState:   case OutOfOrder(Int32)
+// ElevatorEvent:   case ElevatorBroke(Int32)、case ElevatorRepaired(Int32)
+// ElevatorCommand: case ReportBreakdown、case RepairElevator
+
+// combine に追加する分岐
+case ElevatorEvent.ElevatorBroke(floor)    => ElevatorState.OutOfOrder(floor)
+case ElevatorEvent.ElevatorRepaired(floor) => ElevatorState.WaitingAtFloor(floor)
+
+// handleCommand に追加する分岐（`case _ => Nil` より前に置く）
+case (ElevatorState.WaitingAtFloor(floor), ElevatorCommand.ReportBreakdown) => List#{ElevatorEvent.ElevatorBroke(floor)}
+case (ElevatorState.Traveling(origin, _), ElevatorCommand.ReportBreakdown)  => List#{ElevatorEvent.ElevatorBroke(origin)}
+case (ElevatorState.OutOfOrder(floor), ElevatorCommand.RepairElevator)      => List#{ElevatorEvent.ElevatorRepaired(floor)}
+case (ElevatorState.OutOfOrder(_), _)                                        => Nil
+```
+
+テストでは「故障中はどのコマンドも無視される」「修理すると同じ階で待機に戻る」を確かめます。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```flix
+@Test
+def aBrokenElevatorIgnoresCallsUntilRepaired(): Unit \ Assert = {
+    let history = List#{ElevatorEvent.ElevatorBroke(2)};
+    Assert.assertEq(expected = ElevatorState.OutOfOrder(2), toState(history));
+    Assert.assertEq(expected = Nil, handleCommand(history, ElevatorCommand.CallElevator(5)));
+    let repaired = history ::: handleCommand(history, ElevatorCommand.RepairElevator);
+    Assert.assertEq(expected = ElevatorState.WaitingAtFloor(2), toState(repaired))
+}
+```
+
+</details>
 
 ## この章で書いたコード
 

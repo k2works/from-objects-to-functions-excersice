@@ -246,6 +246,7 @@ Projection --> Page
 - 問題文は書籍の要約です。書籍のシグネチャとテストコードは Kotlin で書かれているので、TypeScript（Effect と vitest）に置き換えて載せています（`TODO` の例外を投げている箇所が演習で書く部分です）
 - 開始点とヒントは、書籍のコードリポジトリの演習フォルダにあります（Kotlin）
 - 「※」は、書き起こしで読み取れなかった箇所や、書籍のコードと本文が食い違う箇所の注記です
+- 各演習の末尾の「解答例」は折りたたんであり、クリックすると開きます。まず自分で解いてから開いてください
 
 ※ 書籍の写真には、この章の節番号（「10.x 演習問題」）と冒頭のテーマ説明が写っていませんでした。
 
@@ -273,6 +274,48 @@ export const bind = <T, U>(logger: Logger<T>, f: (value: T) => Logger<U>): Logge
   throw new Error("TODO")
 }
 ```
+
+<details markdown="1">
+<summary>解答例</summary>
+
+ログは文字列の配列（連結を結合とし、空配列を単位元とするモノイド）なので、`bind` で 2 つのログをつなげられます。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```typescript
+export const pure = <T>(value: T): Logger<T> => ({ value, log: [] })
+
+export const transform = <T, U>(logger: Logger<T>, f: (value: T) => U): Logger<U> => ({
+  value: f(logger.value),
+  log: logger.log
+})
+
+export const bind = <T, U>(logger: Logger<T>, f: (value: T) => Logger<U>): Logger<U> => {
+  const next = f(logger.value)
+  return { value: next.value, log: [...logger.log, ...next.log] }
+}
+
+describe("Logger monad laws", () => {
+  const f = (x: number): Logger<number> => ({ value: x + 1, log: [`added 1 to ${x}`] })
+  const g = (x: number): Logger<string> => ({ value: `#${x}`, log: [`formatted ${x}`] })
+  const values = Array.from({ length: 1000 }, () => Math.floor(Math.random() * 1_000_000))
+  const start = (x: number): Logger<number> => ({ value: x, log: ["start"] })
+
+  it("left identity", () => {
+    values.forEach((x) => expect(bind(pure(x), f)).toEqual(f(x)))
+  })
+
+  it("right identity", () => {
+    values.forEach((x) => expect(bind(start(x), pure)).toEqual(start(x)))
+  })
+
+  it("associativity", () => {
+    values.forEach((x) => expect(bind(bind(start(x), f), g)).toEqual(bind(start(x), (y) => bind(f(y), g))))
+  })
+})
+```
+
+</details>
 
 ### 演習 10.2: Console モナド
 
@@ -309,10 +352,94 @@ program.runWith(systemConsole)
 - コマンドラインで動くことを確かめます。
 - 書籍は `System.setOut()` と `System.setIn()` で標準入出力を差し替えてテストします。TypeScript では、メモリ上の配列に読み書きする `ConsoleContext` の実装を別に作り、ユニットテストを書きます。`systemConsole` で標準入力から 1 行読むには、Node の `fs.readFileSync(0)` などの同期の読み取りが要ります。
 
+<details markdown="1">
+<summary>解答例</summary>
+
+`systemConsole` は標準出力に書き、標準入力から同期で 1 行読みます。テスト用には、入力を先に渡しておき、出力をためる `bufferConsole` を作ります。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```typescript
+import { readSync } from "node:fs"
+
+const readLineFromStdin = (): string => {
+  const buffer = Buffer.alloc(1)
+  let line = ""
+  while (readSync(0, buffer, 0, 1, null) === 1 && buffer.toString() !== "\n") {
+    line += buffer.toString()
+  }
+  return line
+}
+
+export const systemConsole: ConsoleContext = {
+  printLine: (msg) => {
+    console.log(msg)
+    return msg
+  },
+  readLine: readLineFromStdin
+}
+
+export const bufferConsole = (inputs: ReadonlyArray<string>) => {
+  const pending = [...inputs]
+  const printed: Array<string> = []
+  const context: ConsoleContext = {
+    printLine: (msg) => {
+      printed.push(msg)
+      return msg
+    },
+    readLine: () => pending.shift() ?? ""
+  }
+  return { context, printed }
+}
+
+it("greets the user by name", () => {
+  const fake = bufferConsole(["Uberto"])
+  program.runWith(fake.context)
+  expect(fake.printed).toEqual(["Hello, what's your name?", "Hello, Uberto"])
+})
+```
+
+</details>
+
 ### 演習 10.3: Console モナドを用いた逆ポーランド記法計算機
 
 - 第 2 章の演習 2.3 で作った逆ポーランド記法の計算機を、入出力の管理に `ConsoleContext` を使う形で実装し直します。
 - ボーナス：内部のループを再帰で書き、続けて新しい計算をするかをユーザに尋ねられるようにします。
+
+<details markdown="1">
+<summary>解答例</summary>
+
+1 回分の計算を `ContextReader` で組み、続けるかどうかの答えで自分自身を呼び直します。再帰の呼び出しは関数の中にあるので、実行するまで評価されません。演習 2.3 の `calc` と演習 10.2 の `bufferConsole` を使います。
+
+<!-- code-check: ignore 演習問題の解答例（サンプル実装には無い） -->
+
+```typescript
+export const calculatorProgram = (): ContextReader<ConsoleContext, string> =>
+  bind(
+    bind(
+      bind(
+        bind(
+          bind(contextPrintln("Enter an RPN expression:"), () => contextReadln()),
+          (expression) => contextPrintln(`Result: ${calc(expression)}`)
+        ),
+        () => contextPrintln("Another calculation? (y/n)")
+      ),
+      () => contextReadln()
+    ),
+    (answer) => (answer === "y" ? calculatorProgram() : contextPrintln("Bye"))
+  )
+
+it("runs calculations until the user stops", () => {
+  const fake = bufferConsole(["4 5 +", "y", "6 2 /", "n"])
+  calculatorProgram().runWith(fake.context)
+  expect(fake.printed.filter((line) => line.startsWith("Result"))).toEqual(["Result: 9", "Result: 3"])
+  expect(fake.printed[fake.printed.length - 1]).toBe("Bye")
+})
+```
+
+`bind` の入れ子が深くなるので、Effect の `pipe` に合わせて `bind` をデータ後置の形（`(f) => (reader) => …`）でも用意すると、上から下へ読める形になります。
+
+</details>
 
 ## この章で書いたコード
 
